@@ -140,7 +140,7 @@ export const ShellEditor = forwardRef<ShellEditorHandle, ShellEditorProps>(funct
   // drive native commands (undo/redo/select-all, search) and to
   // read the selection / locate the current statement for "Run Current Statement".
   const viewRef = useRef<EditorView | null>(null)
-  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
+  const [menu, setMenu] = useState<{ x: number; y: number; editorState: EditorState } | null>(null)
 
   useImperativeHandle(ref, () => ({ getSelectedCode: () => selectionCode(viewRef.current?.state) }), [])
 
@@ -276,9 +276,10 @@ export const ShellEditor = forwardRef<ShellEditorHandle, ShellEditorProps>(funct
         if (__WEB__) tsAutocomplete.warm()
       }}
       onContextMenu={(e) => {
-        if (!viewRef.current) return
+        const editorState = viewRef.current?.state
+        if (!editorState) return
         e.preventDefault()
-        setMenu({ x: e.clientX, y: e.clientY })
+        setMenu({ x: e.clientX, y: e.clientY, editorState })
       }}
     >
       <CodeMirror
@@ -300,7 +301,7 @@ export const ShellEditor = forwardRef<ShellEditorHandle, ShellEditorProps>(funct
         <ContextMenu
           x={menu.x}
           y={menu.y}
-          items={buildMenu()}
+          items={buildMenu(menu.editorState)}
           onClose={() => {
             setMenu(null)
             requestAnimationFrame(() => {
@@ -364,7 +365,7 @@ export const ShellEditor = forwardRef<ShellEditorHandle, ShellEditorProps>(funct
     })
   }
 
-  async function paste(): Promise<void> {
+  async function paste(editorState: EditorState): Promise<void> {
     const view = viewRef.current
     if (!view) return
     let text: string
@@ -379,18 +380,18 @@ export const ShellEditor = forwardRef<ShellEditorHandle, ShellEditorProps>(funct
       })
       return
     }
-    if (!text || !view.dom.isConnected) return
-    // Replace CodeMirror's selection directly; execCommand('paste') is blocked
-    // by Chromium. Keep the operation in the editor's normal undo history.
+    if (!text || !view.dom.isConnected || view.state.doc !== editorState.doc) return
+    // The context menu can collapse the live selection while reading the clipboard.
+    // Dispatch an undoable edit using the selection captured when the menu opened.
     view.dispatch({
-      ...view.state.replaceSelection(text),
+      ...editorState.replaceSelection(text),
       scrollIntoView: true,
       userEvent: 'input.paste'
     })
     view.focus()
   }
 
-  function buildMenu(): ContextMenuEntry[] {
+  function buildMenu(editorState: EditorState): ContextMenuEntry[] {
     const { busy: isBusy, saveBusy: isSaveBusy, running: isRunning } = handlers.current
     const view = viewRef.current
     const hasSel = view ? !view.state.selection.main.empty : false
@@ -401,7 +402,7 @@ export const ShellEditor = forwardRef<ShellEditorHandle, ShellEditorProps>(funct
     return [
       { label: t('shell.menu.cut'), shortcut: `${primary}X`, disabled: !hasText, onClick: () => withView(() => document.execCommand('cut')) },
       { label: t('shell.menu.copy'), shortcut: `${primary}C`, disabled: !hasText, onClick: () => withView(() => document.execCommand('copy')) },
-      { label: t('shell.menu.paste'), shortcut: `${primary}V`, onClick: () => void paste() },
+      { label: t('shell.menu.paste'), shortcut: `${primary}V`, onClick: () => void paste(editorState) },
       { label: t('shell.menu.selectAll'), shortcut: `${primary}A`, disabled: !hasText, onClick: () => withView((v) => selectAll(v)) },
       'separator',
       { label: t('shell.menu.undo'), shortcut: `${primary}Z`, disabled: !view || undoDepth(view.state) === 0, onClick: () => withView((v) => undo(v)) },
