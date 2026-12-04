@@ -67,9 +67,14 @@ test('Query context menu editing commands preserve text, selection, and focus', 
     try {
       const original = 'db.items.find({ n: 1 })'
       const replacement = 'db.items.find({ n: 2 })'
-      async function pasteFromMenu(text) {
+      const expectSelection = text => waitForExpression(renderer, `window.getSelection().toString() === ${JSON.stringify(text)}`)
+      async function pasteFromMenu(text, selection) {
+        await expectSelection(selection)
         await main.evaluate(`pasteTest.clipboard.writeText(${JSON.stringify(text)})`)
-        await queryMenuCommand(renderer, 'Paste')
+        await openQueryMenu(renderer)
+        await expectSelection(selection)
+        await clickElement(renderer, queryMenuItem('Paste'))
+        await waitForExpression(renderer, '!document.querySelector(".ctx-menu")')
       }
       const expectCode = code => waitForExpression(renderer, `document.querySelector('.cm-content')?.textContent === ${JSON.stringify(code)}`)
       await clickElement(renderer, 'document.querySelector(".cm-content")')
@@ -103,7 +108,7 @@ test('Query context menu editing commands preserve text, selection, and focus', 
 
       await enterQuery(original)
       await key('a', 'KeyA', 65, modifier)
-      await pasteFromMenu(replacement)
+      await pasteFromMenu(replacement, original)
       await expectCode(replacement)
       assert.equal(await renderer.evaluate('document.activeElement?.classList.contains("cm-content")'), true)
       await key('z', 'KeyZ', 90, modifier)
@@ -113,18 +118,18 @@ test('Query context menu editing commands preserve text, selection, and focus', 
       await enterQuery(original)
       for (let i = 0; i < 3; i++) await key('ArrowLeft', 'ArrowLeft', 37)
       await key('ArrowLeft', 'ArrowLeft', 37, 8)
-      assert.equal(await renderer.evaluate('window.getSelection().toString()'), '1')
-      await pasteFromMenu('2')
+      await pasteFromMenu('2', '1')
       await expectCode(replacement)
       report.steps.push('Paste replaces a partial selection without changing the surrounding code')
 
       await enterQuery(original)
-      await pasteFromMenu('\n// pasted')
+      await pasteFromMenu('\n// pasted', '')
       await expectCode(original + '// pasted') // textContent omits CodeMirror line boundaries.
       report.steps.push('Paste inserts multiline text at an empty cursor')
 
       await enterQuery(original)
       await key('a', 'KeyA', 65, modifier)
+      await expectSelection(original)
       await main.evaluate(`pasteTest.clipboard.writeText(${JSON.stringify(replacement)})`)
       await main.evaluate('pasteTest.contents.paste(); true')
       await expectCode(replacement)
@@ -132,7 +137,7 @@ test('Query context menu editing commands preserve text, selection, and focus', 
 
       await enterQuery(original)
       await queryMenuCommand(renderer, 'Select all')
-      await waitForExpression(renderer, `window.getSelection().toString() === ${JSON.stringify(original)}`)
+      await expectSelection(original)
       await queryMenuCommand(renderer, 'Copy')
       await waitForExpression(main, `pasteTest.clipboard.readText().then(text => text === ${JSON.stringify(original)})`)
       await expectCode(original)
