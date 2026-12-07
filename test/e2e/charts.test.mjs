@@ -11,6 +11,12 @@ test('Chart examples teach a configuration and map it to compatible result field
     const dialog = 'document.querySelector("[role=dialog]")'
     const button = (label, root = 'document') => `[...${root}.querySelectorAll('button')].find(button => (button.getAttribute('aria-label') || button.textContent.trim()) === ${JSON.stringify(label)})`
     const option = (name) => `[...document.querySelectorAll('.amdm-field-select-popup [role=option]')].find(option => option.textContent.trim() === ${JSON.stringify(name)})`
+    async function selectRegion() {
+      await waitForExpression(renderer, `${dialog}?.contains(document.activeElement) && document.activeElement.getAttribute('aria-label') === 'Add dimension'`)
+      await key('ArrowDown', 'ArrowDown', 40)
+      await waitForExpression(renderer, '!!document.querySelector(".amdm-field-select-popup input:focus")')
+      await clickElement(renderer, option('region'))
+    }
     await enterQuery('[{region:"north",price:100},{region:"north",price:50},{region:"south",price:80},{region:null,orphan:200}]')
     await key('Enter', 'Enter', 13, modifier)
     await clickElement(renderer, button('Chart'))
@@ -36,8 +42,7 @@ test('Chart examples teach a configuration and map it to compatible result field
     const mappedBounds = await renderer.evaluate(dialogBounds)
     assert.deepEqual([mappedBounds.y, mappedBounds.height], [y, height])
     assert.ok(await renderer.evaluate(`${button('Apply chart', dialog)}.disabled`))
-    await clickElement(renderer, button('Add dimension', dialog))
-    await clickElement(renderer, option('region'))
+    await selectRegion()
     await clickElement(renderer, button('Add metric', dialog))
     await waitForExpression(renderer, `!!(${option('price')})`)
     assert.equal(await renderer.evaluate(`!!(${option('orphan')})`), false)
@@ -49,16 +54,14 @@ test('Chart examples teach a configuration and map it to compatible result field
 
     await clickElement(renderer, button('Examples'))
     await clickElement(renderer, button('Use with current result', dialog))
-    await clickElement(renderer, button('Add dimension', dialog))
-    await clickElement(renderer, option('region'))
+    await selectRegion()
     await clickElement(renderer, button('Back to examples', dialog))
     await key('Escape', 'Escape', 27)
     await waitForExpression(renderer, `!${dialog}`)
     assert.match(await renderer.evaluate(`document.querySelector('[data-chart-type]').getAttribute('aria-label')`), /region \/ price · Average/)
     await clickElement(renderer, button('Examples'))
     await clickElement(renderer, button('Use with current result', dialog))
-    await clickElement(renderer, button('Add dimension', dialog))
-    await clickElement(renderer, option('region'))
+    await selectRegion()
     await clickElement(renderer, button('Apply chart', dialog))
     await waitForExpression(renderer, `!${dialog} && document.querySelector('[data-chart-type]')?.getAttribute('aria-label').includes('region / Record count')`)
     report.steps.push('leaving the example preserves the chart and applying record count needs just a dimension')
@@ -68,8 +71,7 @@ test('Chart examples teach a configuration and map it to compatible result field
     await clickElement(renderer, button('Aggregation for amount', dialog))
     await clickElement(renderer, '[...document.querySelectorAll(".amdm-select-popup [role=option]")].find(el => el.checkVisibility() && el.textContent.trim() === "Raw")')
     await clickElement(renderer, button('Use with current result', dialog))
-    await clickElement(renderer, button('Add dimension', dialog))
-    await clickElement(renderer, option('region'))
+    await selectRegion()
     await clickElement(renderer, button('Add metric', dialog))
     await clickElement(renderer, option('price'))
     await clickElement(renderer, button('Apply chart', dialog))
