@@ -306,19 +306,21 @@ export interface ShellPageRequest {
 }
 
 /**
- * One captured shell-output line (print / printjson / console.*). Text lines
- * carry a ready-to-display string; printjson payloads stay EJSON-canonical so
+ * One captured shell-output entry. Text entries
+ * carry a ready-to-display string; structured payloads stay EJSON-canonical so
  * the Console view renders them with the same shell-style formatting as the
  * JSON view.
  */
 export interface ShellOutputLine {
-  /** Single-line source excerpt of the printing call. */
+  /** Single-line source excerpt of the call or expression. */
   source?: string
   kind: 'text' | 'json'
   /** Display string when kind === 'text'. */
   text?: string
   /** EJSON-canonical value when kind === 'json'. */
   data?: unknown
+  /** True when this entry shows a bounded result preview. */
+  truncated?: boolean
   /** Console channel; 'warn'/'error' tint the line. Defaults to 'log'. */
   level?: 'log' | 'warn' | 'error'
 }
@@ -359,9 +361,10 @@ export interface ShellResult {
   /** Set by the `use <db>` REPL command — tells the renderer to switch the
       active database for the tab (mongosh-style). */
   useDatabase?: string
-  /** Captured print/printjson/console output, in call order (bounded). Present
+  /** Captured output and statement results, in execution order (bounded). Present
       for every kind — an error still carries the output produced before it. */
   output?: ShellOutputLine[]
+  preferConsole?: boolean
   /** True when output hit the capture cap and further lines were dropped. */
   outputTruncated?: boolean
 }

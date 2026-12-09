@@ -39,6 +39,7 @@ export function toConsoleLines(output: ShellOutputLine[], timeZone?: string, sor
           level
         })
       }
+      if (entry.truncated) lines.push({ depth: 0, text: '…', level })
     } else {
       // A printed string may itself contain newlines — one display line each.
       for (const text of String(entry.text ?? '').split('\n')) {

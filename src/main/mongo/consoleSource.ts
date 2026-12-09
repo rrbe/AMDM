@@ -5,6 +5,11 @@ import type { CallExpression, Node, OptionalCallExpression, Program } from '@bab
 const activeSource = new AsyncLocalStorage<string>()
 export const currentConsoleSource = (): string | undefined => activeSource.getStore()
 
+export function consoleSourceExcerpt(code: string): string {
+  const summary = code.split(/[\r\n\u2028\u2029]+/).map(line => line.trim()).filter(Boolean).join(' ')
+  return summary.length > 120 ? summary.slice(0, 119) + '…' : summary
+}
+
 /** Tag the callable, so arguments (including nested prints) evaluate in their own context. */
 export function annotateConsoleCalls(code: string, program: Program, context: Record<string, unknown>): string {
   const helper = '__amdmPrint_' + randomUUID().replaceAll('-', '')
@@ -15,8 +20,7 @@ export function annotateConsoleCalls(code: string, program: Program, context: Re
 
   function tag(call: CallExpression | OptionalCallExpression, method?: string): void {
     const fn = call.callee
-    const summary = code.slice(call.start!, call.end!).split(/[\r\n\u2028\u2029]+/).map(line => line.trim()).filter(Boolean).join(' ')
-    const index = sources.push(summary.length > 120 ? summary.slice(0, 119) + '…' : summary) - 1
+    const index = sources.push(consoleSourceExcerpt(code.slice(call.start!, call.end!))) - 1
     if (method && fn.type === 'MemberExpression') {
       edits.push({ start: fn.start!, end: fn.object.start!, text: `${helper}(${index}, (` })
       edits.push({ start: fn.object.end!, end: fn.end!, text: `), "${method}")` })

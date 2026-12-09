@@ -1,7 +1,10 @@
 import { parse as parseJs } from '@babel/parser'
+import type { Expression } from '@babel/types'
+import { randomUUID } from 'node:crypto'
+import { types } from 'node:util'
 import type { Collection, Db, DistinctOptions, Document, FindOptions } from 'mongodb'
 import type { ShellOutputLine } from '../../shared/types'
-import { annotateConsoleCalls, currentConsoleSource } from './consoleSource'
+import { annotateConsoleCalls, consoleSourceExcerpt, currentConsoleSource } from './consoleSource'
 import { documentSource } from './documentSource'
 import { serializerPool } from '../workers/serializerPool'
 
@@ -31,7 +34,22 @@ export function withAbort<T>(promise: Promise<T>, signal?: AbortSignal): Promise
   })
 }
 
-export function prepareShellInput(code: string, database: string, outputContext?: Record<string, unknown>) {
+function directDatabaseCall(node: Expression): boolean {
+  if (node.type === 'AwaitExpression') return directDatabaseCall(node.argument)
+  if (node.type === 'CallExpression' && node.callee.type === 'MemberExpression') {
+    const receiver = node.callee.object
+    return receiver.type !== 'Super' && directDatabaseCall(receiver)
+  }
+  if (node.type === 'MemberExpression' && node.object.type !== 'Super') return directDatabaseCall(node.object)
+  return node.type === 'Identifier' && (node.name === 'db' || node.name === 'driverDb')
+}
+
+export function prepareShellInput(
+  code: string,
+  database: string,
+  outputContext?: Record<string, unknown>,
+  captureResult?: (value: unknown, source: string, direct: boolean) => Promise<void>
+) {
   let ast: ReturnType<typeof parseJs>
   let wrapAwait = false
   try {
@@ -42,18 +60,50 @@ export function prepareShellInput(code: string, database: string, outputContext?
     wrapAwait = true
   }
   const source = documentSource(ast.program, database)
+  const statements = ast.program.body.filter(statement => statement.type !== 'EmptyStatement')
+  const last = statements.at(-1)
+  const results = captureResult && outputContext
+    ? statements.slice(0, -1).filter(statement => statement.type === 'ExpressionStatement')
+    : []
+  const completionSource = results.length && last?.type === 'ExpressionStatement'
+    ? consoleSourceExcerpt(code.slice(last.start!, last.end!))
+    : undefined
   if (wrapAwait) {
-    const last = ast.program.body.at(-1)
     if (last?.type === 'ExpressionStatement') {
       code = code.slice(0, last.start!) + 'return (' + code.slice(last.expression.start!, last.expression.end!) +
         ');' + code.slice(last.end!)
     }
-    code = `(async () => { ${code}\n})()`
   }
+  if (results.length && captureResult && outputContext) {
+    const helper = '__amdmResult_' + randomUUID().replaceAll('-', '')
+    const sources = results.map(statement => ({
+      source: consoleSourceExcerpt(code.slice(statement.start!, statement.end!)),
+      direct: directDatabaseCall(statement.expression)
+    }))
+    Object.defineProperty(outputContext, helper, {
+      value(index: number, value: unknown) {
+        if (value === undefined || types.isPromise(value)) return value
+        const { source, direct } = sources[index]
+        // Mongosh implicitly awaits its marked promises. Preserve the value
+        // and await the capture before running the following statement.
+        return Object.defineProperty(captureResult(value, source, direct).then(() => value),
+          Symbol.for('@@mongosh.syntheticPromise'), { value: true })
+      }
+    })
+    const parts: string[] = []
+    let offset = 0
+    for (const [i, { start, end }] of results.entries()) {
+      const finish = code[end! - 1] === ';' ? end! - 1 : end!
+      parts.push(code.slice(offset, start!), `${helper}(${i}, (`, code.slice(start!, finish), '))')
+      offset = finish
+    }
+    code = parts.join('') + code.slice(offset)
+  }
+  if (wrapAwait) code = `(async () => { ${code}\n})()`
   if (outputContext && /print|console/.test(code)) {
-    code = annotateConsoleCalls(code, wrapAwait ? parseJs(code).program : ast.program, outputContext)
+    code = annotateConsoleCalls(code, wrapAwait || results.length ? parseJs(code).program : ast.program, outputContext)
   }
-  return { code, documentSource: source }
+  return { code, documentSource: source, completionSource }
 }
 
 function withReadOptions(
@@ -122,15 +172,28 @@ export function makeDriverDbProxy(db: Db, signal?: AbortSignal, timeoutMS?: numb
 }
 
 export class OutputCollector {
-  private entries: { kind: 'print' | 'printjson'; values: unknown[]; source?: string; level: 'log' | 'warn' | 'error' }[] = []
+  private entries: (
+    | { kind: 'print' | 'printjson'; values: unknown[]; source: string; level: 'log' | 'warn' | 'error' }
+    | { kind: 'result'; data: unknown; source: string; truncated: boolean }
+  )[] = []
   truncated = false
+  hasStatementResults = false
 
-  push(kind: 'print' | 'printjson', values: unknown[], level: 'log' | 'warn' | 'error' = 'log', source = String(kind)): void {
+  private hasCapacity(): boolean {
     if (this.entries.length >= MAX_OUTPUT_LINES) {
       this.truncated = true
-      return
+      return false
     }
-    this.entries.push({ kind, values, level, source: currentConsoleSource() ?? source })
+    return true
+  }
+
+  push(kind: 'print' | 'printjson', values: unknown[], level: 'log' | 'warn' | 'error' = 'log', source = String(kind)): void {
+    if (this.hasCapacity()) this.entries.push({ kind, values, level, source: currentConsoleSource() ?? source })
+  }
+
+  pushResult(data: unknown, source: string, truncated = false): void {
+    this.hasStatementResults = true
+    if (this.hasCapacity()) this.entries.push({ kind: 'result', data, source, truncated })
   }
 
   get size(): number {
@@ -141,6 +204,10 @@ export class OutputCollector {
   async toLines(): Promise<ShellOutputLine[]> {
     const lines: ShellOutputLine[] = []
     for (const e of this.entries) {
+      if (e.kind === 'result') {
+        lines.push({ kind: 'json', data: e.data, level: 'log', source: e.source, ...(e.truncated && { truncated: true }) })
+        continue
+      }
       if (e.kind === 'printjson') {
         lines.push({ kind: 'json', data: await serializerPool.serializeOne(e.values[0] ?? null), level: e.level, source: e.source })
         continue

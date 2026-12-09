@@ -575,6 +575,55 @@ describe('collection detection (drives doc edit/delete)', () => {
 
 // ---------------------------------------------------------------------------
 describe('console output capture (print / printjson / console.*)', () => {
+  it('shows both results of dropping an index and unsetting its field', async () => {
+    const candidates = db.collection('candidates')
+    await candidates.insertMany([{ expiresAt: new Date('2099-01-01') }, {}])
+    await candidates.createIndex({ expiresAt: 1 })
+    const result = await run(`db.candidates.dropIndex('expiresAt_1')
+
+    db.candidates.updateMany(
+      { expiresAt: { $exists: true } },
+      { $unset: { expiresAt: '' } }
+    )`)
+    expect(result).toMatchObject({
+      kind: 'ack',
+      preferConsole: true,
+      output: [
+        { source: "db.candidates.dropIndex('expiresAt_1')", data: { ok: { $numberInt: '1' } } },
+        { source: "db.candidates.updateMany( { expiresAt: { $exists: true } }, { $unset: { expiresAt: '' } } )",
+          data: { matchedCount: { $numberInt: '1' }, modifiedCount: { $numberInt: '1' } } }
+      ]
+    })
+    expect(await candidates.indexExists('expiresAt_1')).toBe(false)
+    expect(await candidates.countDocuments({ expiresAt: { $exists: true } })).toBe(0)
+  })
+
+  it('keeps earlier results when a statement fails and stops the rest of the script', async () => {
+    const result = await run(`await db.nums.countDocuments()
+    db.nums.updateMany({}, { $invalidUpdateOperator: { n: 99 } })
+    db.nums.deleteMany({})`)
+    expect(result).toMatchObject({
+      kind: 'error',
+      output: [{ kind: 'json', source: 'await db.nums.countDocuments()', data: { $numberInt: '5' } }]
+    })
+    expect(await db.collection('nums').countDocuments()).toBe(5)
+  })
+
+  it('previews a cursor before the next statement and preserves stored cursor position', async () => {
+    const result = await run(`const cursor = db.nums.find().sort({ n: 1 })
+    cursor
+    db.nums.find({}, { _id: 0, n: 1 }).sort({ n: 1 })
+    cursor.next().n`, { limit: 2 })
+    expect(result).toMatchObject({
+      data: { $numberInt: '1' },
+      output: [
+        { data: 'Cursor' },
+        { data: [{ n: { $numberInt: '1' } }, { n: { $numberInt: '2' } }], truncated: true },
+        { data: { $numberInt: '1' } }
+      ]
+    })
+  })
+
   it('captures print lines in call order and still returns the completion value', async () => {
     const r = await run(`print('start'); print('n =', 42); db.nums.countDocuments({})`)
     expect(r.kind).toBe('value')

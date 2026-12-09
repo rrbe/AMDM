@@ -76,7 +76,14 @@ describe('execution-owned result pages', () => {
     await page(result, 5, 5)
     await page(result, 0, 2)
     expect(await client.db('paging').collection('effects').findOne({ _id: 1 } as never)).toMatchObject({ runs: 1 })
-    expect(result.output).toHaveLength(1)
+    expect(result).toMatchObject({
+      preferConsole: true,
+      output: [
+        { kind: 'json', data: { acknowledged: true } },
+        { kind: 'text', text: 'once' },
+        { kind: 'json', data: [{ n: { $numberInt: '0' } }, { n: { $numberInt: '1' } }], truncated: true }
+      ]
+    })
     expect(numbers(await page(result, 0))).toEqual([0, 1])
   })
 

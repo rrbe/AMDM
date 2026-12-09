@@ -211,9 +211,7 @@ function ResultPanelContent({
   )
 
   const hasOutput = !!result?.output?.length
-  // Scripts that only print (REPL completion value null/undefined) open on
-  // Console; everything else opens on the data view with Console one click away.
-  const autoConsole = hasOutput && result!.kind === 'value' && result!.data == null
+  const autoConsole = result?.preferConsole || (result?.kind === 'value' && result.data == null)
   // The user's explicit Console-vs-data choice, per result tab (so switching
   // result tabs restores each one's view). Pruned to live ids on update.
   const [consoleChoice, setConsoleChoice] = useState<Record<string, boolean>>({})

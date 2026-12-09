@@ -89,7 +89,18 @@ export interface MongoshEvaluationOptions {
 export interface MongoshEvaluation {
   result: MongoshResult
   documentSource?: ShellResult['documentSource']
+  completionSource?: string
   database: string
+}
+
+async function readDriverCursor(cursor: AbstractCursor, limit: number) {
+  const documents: unknown[] = []
+  try {
+    while (documents.length < limit && await cursor.hasNext()) documents.push(await cursor.next())
+    return { documents, cursorHasMore: await cursor.hasNext() }
+  } finally {
+    await cursor.close()
+  }
 }
 
 export async function evaluateMongosh(
@@ -138,7 +149,40 @@ export async function evaluateMongosh(
     contextObject.console = { log: log('log'), info: log('info'), warn: log('warn'), error: log('error') }
   }
 
-  const input = prepareShellInput(code, database, options.output ? contextObject : undefined)
+  const limit = options.limit ?? DEFAULT_LIMIT
+  const output = options.output
+  const captureResult = output && !options.explain ? async (value: unknown, source: string, direct: boolean) => {
+    const type = runtime.getShellApiType(value)
+    const nativeCursor = value instanceof AbstractCursor
+    const shellCursor = type === 'Cursor' || type === 'AggregationCursor' || type === 'RunCommandCursor'
+    let printable: unknown
+    let truncated = false
+    if (nativeCursor || shellCursor) {
+      if (!direct) {
+        // A stored cursor can still be used by the rest of the script.
+        printable = type ?? 'DriverCursor'
+      } else {
+        const preview = nativeCursor
+          ? await readDriverCursor(value, limit)
+          : await runtime.toShellResult(value).then(result => result.printable as Awaited<ReturnType<typeof readDriverCursor>>)
+            .finally(() => (value as { close(): Promise<void> }).close())
+        printable = preview.documents
+        truncated = preview.cursorHasMore
+      }
+    } else {
+      printable = (await runtime.toShellResult(value)).printable
+    }
+    if (Array.isArray(printable) && printable.length > limit) {
+      printable = printable.slice(0, limit)
+      truncated = true
+    }
+    try {
+      output.pushResult(await serializerPool.serializeOne(printable), source, truncated)
+    } catch (error) {
+      output.push('print', [describeError(error).error], 'error', source)
+    }
+  } : undefined
+  const input = prepareShellInput(code, database, output ? contextObject : undefined, captureResult)
   const evaluator = new runtime.ShellEvaluator(state, async (value) => {
     const type = runtime.getShellApiType(value)
     if (options.explain) {
@@ -163,24 +207,14 @@ export async function evaluateMongosh(
           : {})
       }
     } else if (value instanceof AbstractCursor) {
-      const cursor = value
-      try {
-        if (options.skip && cursor instanceof FindCursor) cursor.skip(options.skip)
-        const documents: unknown[] = []
-        const limit = options.limit ?? DEFAULT_LIMIT
-        while (documents.length < limit && (await cursor.hasNext())) {
-          documents.push(await cursor.next())
-        }
-        return {
-          type: cursor instanceof FindCursor ? 'Cursor' : 'DriverCursor',
-          rawValue: cursor,
-          printable: { documents, cursorHasMore: await cursor.hasNext() },
-          ...(cursor.namespace.collection
-            ? { source: { namespace: { db: cursor.namespace.db, collection: cursor.namespace.collection } } }
-            : {})
-        }
-      } finally {
-        await cursor.close()
+      if (options.skip && value instanceof FindCursor) value.skip(options.skip)
+      return {
+        type: value instanceof FindCursor ? 'Cursor' : 'DriverCursor',
+        rawValue: value,
+        printable: await readDriverCursor(value, limit),
+        ...(value.namespace.collection
+          ? { source: { namespace: { db: value.namespace.db, collection: value.namespace.collection } } }
+          : {})
       }
     } else if (options.skip && type === 'Cursor' && typeof (value as { skip?: unknown })?.skip === 'function') {
       const cursor = value as { skip(value: number): unknown }
@@ -199,7 +233,12 @@ export async function evaluateMongosh(
   try {
     if (options.signal?.aborted) await state.interrupted.set()
     const result = await evaluator.customEval(evaluate, input.code, contextObject, 'shell.js')
-    return { result, database: state.currentDb.getName(), documentSource: options.explain ? undefined : input.documentSource }
+    return {
+      result,
+      database: state.currentDb.getName(),
+      documentSource: options.explain ? undefined : input.documentSource,
+      completionSource: input.completionSource
+    }
   } finally {
     options.signal?.removeEventListener('abort', onAbort)
   }
@@ -225,11 +264,12 @@ function describeError(error: unknown): { error: string; errorName: string } {
   return { error: String(error), errorName: 'Error' }
 }
 
-async function outputFields(output: OutputCollector): Promise<Pick<ShellResult, 'output' | 'outputTruncated'>> {
+async function outputFields(output: OutputCollector): Promise<Pick<ShellResult, 'output' | 'outputTruncated' | 'preferConsole'>> {
   if (output.size === 0) return {}
   return {
     output: await output.toLines(),
-    ...(output.truncated ? { outputTruncated: true } : {})
+    ...(output.truncated && { outputTruncated: true }),
+    ...(output.hasStatementResults && { preferConsole: true })
   }
 }
 
@@ -237,13 +277,12 @@ async function adaptMongoshResult(
   evaluation: MongoshEvaluation,
   code: string,
   options: MongoshEvaluationOptions & { database: string },
-  started: number,
-  output: OutputCollector
+  started: number
 ): Promise<ShellResult> {
   const { result } = evaluation
   const collection = evaluation.documentSource?.collection ?? result.source?.namespace.collection ?? detectCollection(code)
   const elapsedMs = Date.now() - started
-  const common = { collection, documentSource: evaluation.documentSource, elapsedMs, ...(await outputFields(output)) }
+  const common = { collection, documentSource: evaluation.documentSource, elapsedMs }
 
   if (result.type === 'AMDMResultPage') return { ...result.printable as ShellResult, ...common }
 
@@ -312,7 +351,18 @@ export async function runMongoshOnClient(
     releaseSessions = trackExecutionSessions(provider)
     const evaluation = await evaluateMongosh(provider, options.database, code, { ...options, output })
     try {
-      return await withAbort(adaptMongoshResult(evaluation, code, options, started, output), options.signal)
+      const finish = async (): Promise<ShellResult> => {
+        const result = await adaptMongoshResult(evaluation, code, options, started)
+        if (output.hasStatementResults && evaluation.completionSource &&
+            (result.kind === 'documents' || evaluation.result.rawValue !== undefined)) {
+          const limit = options.limit ?? DEFAULT_LIMIT
+          const data = result.data
+          const clipped = Array.isArray(data) && data.length > limit
+          output.pushResult(clipped ? data.slice(0, limit) : data, evaluation.completionSource, result.truncated || clipped)
+        }
+        return { ...result, ...(await outputFields(output)) }
+      }
+      return await withAbort(finish(), options.signal)
     } finally {
       const rawValue = evaluation.result.rawValue as { close?: () => Promise<void> } | undefined
       if (typeof rawValue?.close === 'function') await rawValue.close().catch(() => {})
