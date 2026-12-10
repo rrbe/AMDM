@@ -4,6 +4,31 @@
 
 <!-- Generated from published release tags and translated commit entries. Dates follow the tagged commits. -->
 
+## [v26.12.1](https://github.com/rrbe/AMDM/releases/tag/v26.12.1) — 2026-12-10
+
+### Features
+
+- Show schema analysis results progressively and reuse cached results
+- Select all documents in the active data view
+- Choose which documents to export in a movable export dialog
+- Open result export with a keyboard shortcut and reuse the last export format
+- Choose between loading results as you scroll and loading all results
+- Show results from multiple statements in the console
+- Group console output by print call and show the corresponding source snippet
+
+### Fixes
+
+- Restore packaging for unsigned Windows installers
+- Update dependencies to address security advisories
+- Update tar in the build toolchain \(\#44\)
+- Preserve the query editor selection when pasting from the context menu and stabilize chart tests \(\#43\)
+- Update transitive dependencies with known vulnerabilities
+
+### Other Updates
+
+- Test the structure of encrypted connection backups
+- Make query result counts easier to see
+
 ## [v26.11.1](https://github.com/rrbe/AMDM/releases/tag/v26.11.1) — 2026-11-23
 
 ### Features
