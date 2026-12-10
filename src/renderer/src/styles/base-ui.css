@@ -6,7 +6,7 @@
    Tailwind utilities + cva in their components — their old `.ui-*` rules were
    removed. Base UI portals popups to <body>; #root is the isolated stacking
    context, so these z-indexes layer cleanly:
-     dialog backdrop 1000 < dialog popup 1001 < select/menu 2000 < tooltip 3000.
+     floating dialog 999 < modal backdrop 1000 < modal popup 1001 < select/menu 2000 < tooltip 3000.
    ========================================================================= */
 
 /* ---- Dialog (ui/Dialog → backs common/Modal + the url-popups) ----
@@ -20,6 +20,9 @@
   top: 50%;
   transform: translate(-50%, -50%);
   z-index: 1001;
+}
+.ui-dialog[aria-modal="false"] {
+  z-index: 999;
 }
 .ui-dialog-backdrop,
 .ui-dialog {

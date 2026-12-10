@@ -89,11 +89,11 @@ export function tabShortcutLabel(index: number, count: number, resultTab: boolea
   return `${modifier}${number}`
 }
 
-/** Dialogs and popovers own the keyboard while open; do not act behind them. */
+/** Non-modal dialogs own shortcuts while focused. Modal dialogs and popovers own them while open. */
 export function hasOpenShortcutLayer(root: ParentNode = document): boolean {
-  return Array.from(root.querySelectorAll('[role="dialog"], [role="menu"], [role="listbox"]')).some((layer) =>
-    layer.checkVisibility()
-  )
+  return Array.from(root.querySelectorAll(
+    '[role="dialog"]:not([aria-modal="false"]), [role="dialog"]:focus-within, [role="menu"], [role="listbox"]'
+  )).some((layer) => layer.checkVisibility())
 }
 
 export function isAppShortcutEnabled(

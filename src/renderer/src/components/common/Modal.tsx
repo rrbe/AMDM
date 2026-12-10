@@ -41,6 +41,8 @@ interface ModalProps {
   className?: string
   bodyClassName?: string
   backdropClassName?: string
+  /** Keep the dialog open and allow interaction with the workspace. */
+  nonModal?: boolean
   /** Let the user move the modal by dragging its title bar. */
   movable?: boolean
   /** Keep the opening top edge fixed while body content changes height. */
@@ -59,12 +61,17 @@ interface ModalDrag {
   top: number
 }
 
+function positionModal(popup: HTMLDivElement, left: number, top: number): void {
+  const { width, height } = popup.getBoundingClientRect()
+  const next = clampModalPosition(left, top, width, height, window.innerWidth, window.innerHeight)
+  popup.style.left = `${next.left}px`
+  popup.style.top = `${next.top}px`
+}
+
 /**
- * Minimal accessible modal. Public API unchanged (consumers conditionally mount
- * it, so mount = open); internally backed by Base UI Dialog (Esc / outside-press
- * dismissal, focus trap+restore, aria wiring). shadcn-style Tailwind shell: a
- * single elevated surface on a dimmed backdrop. Positioning + backdrop come from
- * ui/Dialog. Three width presets keep dense dialogs tight and forms spacious.
+ * Shared dialog mounted while open. Base UI handles dismissal, focus and ARIA
+ * associations. ui/Dialog positions the popup and supplies the modal backdrop.
+ * Three width presets keep dense dialogs tight and forms spacious.
  */
 export function Modal({
   title,
@@ -81,6 +88,7 @@ export function Modal({
   className,
   bodyClassName,
   backdropClassName,
+  nonModal = false,
   movable = false,
   lockTop = false,
   sizeKey
@@ -131,6 +139,18 @@ export function Modal({
     return () => window.clearTimeout(timer)
   }, [])
 
+  useEffect(() => {
+    if (!movable || !nonModal) return
+    const onResize = (): void => {
+      const popup = popupElementRef.current
+      if (!popup) return
+      const { left, top } = popup.getBoundingClientRect()
+      positionModal(popup, left, top)
+    }
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [movable, nonModal])
+
   const startMove = (event: ReactPointerEvent<HTMLDivElement>): void => {
     if (
       !movable ||
@@ -156,17 +176,11 @@ export function Modal({
     const drag = dragRef.current
     const popup = popupElementRef.current
     if (!drag || drag.pointerId !== event.pointerId || !popup) return
-    const rect = popup.getBoundingClientRect()
-    const next = clampModalPosition(
+    positionModal(
+      popup,
       drag.left + event.clientX - drag.startX,
-      drag.top + event.clientY - drag.startY,
-      rect.width,
-      rect.height,
-      window.innerWidth,
-      window.innerHeight
+      drag.top + event.clientY - drag.startY
     )
-    popup.style.left = `${next.left}px`
-    popup.style.top = `${next.top}px`
   }
 
   const endMove = (event: ReactPointerEvent<HTMLDivElement>): void => {
@@ -180,7 +194,13 @@ export function Modal({
   return (
     <Dialog
       open
-      onOpenChange={(open) => {
+      nonModal={nonModal}
+      onOpenChange={(open, details) => {
+        if (nonModal && details.reason === 'escape-key' && !popupElementRef.current?.contains(document.activeElement)) {
+          details.cancel()
+          details.allowPropagation()
+          return
+        }
         if (!open) onClose()
       }}
       className={cn(

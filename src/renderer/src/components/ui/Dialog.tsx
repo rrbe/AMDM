@@ -18,7 +18,8 @@ import { Dialog as BaseDialog } from '@base-ui/react/dialog'
  */
 interface DialogProps {
   open: boolean
-  onOpenChange: (open: boolean) => void
+  onOpenChange: (open: boolean, details: BaseDialog.Root.ChangeEventDetails) => void
+  nonModal?: boolean
   /** Tailwind/CSS class(es) for the popup box (Modal passes its sizing/border/
       shadow; the url-popups pass `.url-popup`). */
   className?: string
@@ -42,6 +43,7 @@ interface DialogProps {
 export function Dialog({
   open,
   onOpenChange,
+  nonModal = false,
   className,
   backdropClassName = 'modal-backdrop',
   'aria-labelledby': ariaLabelledBy,
@@ -52,14 +54,15 @@ export function Dialog({
   children
 }: DialogProps): React.JSX.Element {
   return (
-    <BaseDialog.Root open={open} onOpenChange={onOpenChange}>
+    <BaseDialog.Root open={open} onOpenChange={onOpenChange} modal={!nonModal} disablePointerDismissal={nonModal}>
       <BaseDialog.Portal>
-        <BaseDialog.Backdrop className={`ui-dialog-backdrop ${backdropClassName}`} />
+        {!nonModal && <BaseDialog.Backdrop className={`ui-dialog-backdrop ${backdropClassName}`} />}
         <BaseDialog.Popup
           ref={popupRef}
           className={['ui-dialog', className].filter(Boolean).join(' ')}
           style={style}
           aria-labelledby={ariaLabelledBy}
+          aria-modal={nonModal ? false : undefined}
           initialFocus={initialFocus}
           finalFocus={finalFocus}
         >

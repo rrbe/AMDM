@@ -26,7 +26,7 @@ import { Select } from '@renderer/components/ui/Select'
 import { Radio, RadioGroup } from '@renderer/components/ui/RadioGroup'
 import { Popover } from '@renderer/components/ui/Popover'
 import { Tooltip } from '@renderer/components/ui/Tooltip'
-import { ExportModal } from '@renderer/components/io/ExportModal'
+import type { ResultExportSource } from '@renderer/components/io/ExportModal'
 import {
   hasOpenShortcutLayer,
   isAppShortcutEnabled,
@@ -69,6 +69,7 @@ function ViewShortcutHint({ number }: { number: number }): React.JSX.Element {
 
 interface ResultPanelProps {
   expanded: boolean
+  onExport: (source: ResultExportSource) => void
   onExpandedChange: (expanded: boolean) => void
   showViewShortcutHints: boolean
   showTabShortcutHints: boolean
@@ -100,6 +101,7 @@ export function ResultPanel(props: ResultPanelProps): React.JSX.Element {
 
 function ResultPanelContent({
   expanded,
+  onExport,
   onExpandedChange,
   showViewShortcutHints,
   showTabShortcutHints
@@ -191,11 +193,9 @@ function ResultPanelContent({
     )
   }, [])
   const [advancedCopy, setAdvancedCopy] = useState<unknown[] | null>(null)
-  const [exportModal, setExportModal] = useState<{ fixedDocuments?: unknown[] } | null>(null)
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
   const copiedTimer = useRef<number | null>(null)
   const copyAttempt = useRef(0)
-  const copyButtonRef = useRef<HTMLButtonElement>(null)
 
   useEffect(
     () => () => {
@@ -341,18 +341,27 @@ function ResultPanelContent({
     )
   }
 
-  const selectedOrder = selectedDocIndexes.size && view === 'table' && tableDocumentOrder
-    ? selectedIndexesInOrder(selectedDocIndexes, tableDocumentOrder)
-    : [...selectedDocIndexes].sort((a, b) => a - b)
-  const selectedDocuments = selectedOrder
-    .filter((index) => index >= 0 && index < docs.length)
-    .map((index) => docs[index])
-  const openSelectionExport = (documents: unknown[]): void => {
-    setExportModal({ fixedDocuments: documents })
-  }
-  const closeExport = (): void => {
-    setExportModal(null)
-    window.requestAnimationFrame(() => copyButtonRef.current?.focus())
+  const openResultExport = (contextDocuments?: unknown[]): void => {
+    let selectedDocuments = contextDocuments
+    if (!selectedDocuments) {
+      const selectedOrder = view === 'table' && tableDocumentOrder
+        ? selectedIndexesInOrder(selectedDocIndexes, tableDocumentOrder)
+        : [...selectedDocIndexes].sort((a, b) => a - b)
+      selectedDocuments = selectedOrder
+        .filter((index) => index >= 0 && index < docs.length)
+        .map((index) => docs[index])
+    }
+    onExport({
+      kind: 'result',
+      documents: docs,
+      selectedDocuments,
+      initialScope: contextDocuments ? 'selection' : 'current',
+      paginated: !!result.pageable && !active?.pageMode,
+      connectionId: docCtx?.connectionId ?? active?.query?.connectionId,
+      database: docCtx?.database ?? active?.query?.database,
+      collection: docCtx?.collection ?? result.collection,
+      suggestedName: result.collection ? `${result.collection}-result` : 'result'
+    })
   }
 
   return (
@@ -459,7 +468,6 @@ function ResultPanelContent({
         <ResultDisplayOptions docs={showConsole ? undefined : docs} table={!showConsole && view === 'table'} />
         <span className="inline-flex" ref={setFoldControls} />
         <button
-          ref={copyButtonRef}
           className="ghost result-action"
           aria-label={copied ? t('notify.copied') : t('result.copyAllTip')}
           onClick={(e) => {
@@ -514,7 +522,7 @@ function ResultPanelContent({
                 fontSize={dataFontSize}
                 selectedDocIndexes={selectedDocIndexes}
                 onSelectedDocIndexesChange={setSelectedDocIndexes}
-                onExport={openSelectionExport}
+                onExport={openResultExport}
                 docCtx={docCtx}
               />
             )}
@@ -528,7 +536,7 @@ function ResultPanelContent({
                 fontSize={dataFontSize}
                 selectedDocIndexes={selectedDocIndexes}
                 onSelectedDocIndexesChange={setSelectedDocIndexes}
-                onExport={openSelectionExport}
+                onExport={openResultExport}
                 docCtx={docCtx}
                 viewState={gridState}
                 heightMode={gridHeightMode}
@@ -546,7 +554,7 @@ function ResultPanelContent({
                 selectedDocIndexes={selectedDocIndexes}
                 onSelectedDocIndexesChange={setSelectedDocIndexes}
                 onDocumentOrderChange={updateTableDocumentOrder}
-                onExport={openSelectionExport}
+                onExport={openResultExport}
                 docCtx={docCtx}
               />
             )}
@@ -573,24 +581,9 @@ function ResultPanelContent({
             { label: t('result.copy.tsv'), icon: <Table2 size={16} strokeWidth={1.8} aria-hidden="true" />, onClick: () => copyWithFeedback(toTsv(docs, fieldSort)) },
             ...(!IS_WEB ? [
               'separator' as const,
-              resultExportMenuItem(() => setExportModal({}))
+              resultExportMenuItem(() => openResultExport())
             ] : [])
           ]}
-        />
-      )}
-      {exportModal && (
-        <ExportModal
-          source={{
-            kind: 'result',
-            documents: exportModal.fixedDocuments ?? docs,
-            selectedDocuments: exportModal.fixedDocuments ?? selectedDocuments,
-            fixedSelection: exportModal.fixedDocuments != null,
-            connectionId: docCtx?.connectionId ?? active?.query?.connectionId,
-            database: docCtx?.database ?? active?.query?.database,
-            collection: docCtx?.collection ?? result.collection,
-            suggestedName: result.collection ? `${result.collection}-result` : 'result'
-          }}
-          onClose={closeExport}
         />
       )}
     </div>

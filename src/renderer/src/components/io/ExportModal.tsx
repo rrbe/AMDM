@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { EJSON, serialize } from 'bson'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import type {
   DataOpResult,
   ExportDirectorySelection,
@@ -35,8 +35,8 @@ export interface ResultExportSource {
   kind: 'result'
   documents: unknown[]
   selectedDocuments: unknown[]
-  /** Right-click export is fixed to the effective selection under the pointer. */
-  fixedSelection?: boolean
+  initialScope: ResultExportScope
+  paginated: boolean
   connectionId?: string
   database?: string
   collection?: string
@@ -44,6 +44,7 @@ export interface ResultExportSource {
 }
 
 export type ExportModalSource = CollectionExportSource | ResultExportSource
+type ResultExportScope = 'current' | 'selection'
 
 interface ExportModalProps {
   source: ExportModalSource
@@ -61,6 +62,17 @@ function defaultExportFileName(source: ExportModalSource): string {
   return `${sanitizeExportBaseName(name)}-${date}`
 }
 
+function resultRangeLabel(i18nKey: string, count: number, active: boolean): React.JSX.Element {
+  return (
+    <Trans
+      i18nKey={i18nKey}
+      count={count}
+      values={{ value: count.toLocaleString() }}
+      components={{ count: <strong className={active ? 'font-semibold tabular-nums text-foreground' : 'font-normal tabular-nums'} /> }}
+    />
+  )
+}
+
 export function ExportModal({ source, onClose }: ExportModalProps): React.JSX.Element {
   const { t } = useTranslation()
   const platformDefaults = tabularExportDefaults()
@@ -76,8 +88,8 @@ export function ExportModal({ source, onClose }: ExportModalProps): React.JSX.El
   const [format, setFormat] = useState<ExportFormat>(initialExportFormat)
   const [jsonEncoding, setJsonEncoding] = useState<JsonEncoding>('plain')
   const [prettyPrint, setPrettyPrint] = useState(false)
-  const [scope, setScope] = useState<'collection' | 'current' | 'selection'>(
-    source.kind === 'collection' ? 'collection' : source.fixedSelection ? 'selection' : 'current'
+  const [scope, setScope] = useState<ResultExportScope>(
+    source.kind === 'result' ? source.initialScope : 'current'
   )
   const [gzip, setGzip] = useState(false)
   const [query, setQuery] = useState('')
@@ -128,28 +140,7 @@ export function ExportModal({ source, onClose }: ExportModalProps): React.JSX.El
     return lines.join('\n')
   }, [format])
   const selectedCount = source.kind === 'result' ? source.selectedDocuments.length : 0
-  const collectionSource =
-    source.kind === 'collection'
-      ? source
-      : source.connectionId && source.database && source.collection
-        ? {
-            connectionId: source.connectionId,
-            database: source.database,
-            collection: source.collection
-          }
-        : null
-  const resultDocuments =
-    source.kind === 'result'
-      ? source.fixedSelection || scope === 'selection'
-        ? source.selectedDocuments
-        : source.documents
-      : []
-  const sourceLabel =
-    source.kind === 'collection'
-      ? `${source.database}.${source.collection}`
-      : source.database && source.collection
-        ? `${source.database}.${source.collection}`
-        : t('io.currentResult')
+  const sourceLabel = source.database && source.collection ? `${source.database}.${source.collection}` : ''
   const lineEndings = [
     { label: t('io.lineEndingCrlf'), value: 'crlf' },
     { label: t('io.lineEndingLf'), value: 'lf' }
@@ -171,27 +162,10 @@ export function ExportModal({ source, onClose }: ExportModalProps): React.JSX.El
     { value: 'bson', label: 'BSON' }
   ] satisfies Array<{ value: ExportFormat; label: string }>
   const jsonEncodings = ['plain', 'relaxed', 'canonical'] as const
-  const rangeOptions =
-    source.kind === 'collection'
-      ? [{ label: t('io.entireCollection'), value: 'collection' as const }]
-      : source.fixedSelection
-        ? [{ label: t('io.selectedCount', { count: selectedCount }), value: 'selection' as const }]
-        : [
-            { label: t('io.currentCount', { count: source.documents.length }), value: 'current' as const },
-            {
-              label: t('io.selectedCount', { count: selectedCount }),
-              value: 'selection' as const,
-              disabled: selectedCount === 0
-            }
-          ]
-  const canChooseRange = rangeOptions.filter((option) => !('disabled' in option) || !option.disabled).length > 1
-  const count = source.kind === 'collection' || scope === 'collection' ? null : resultDocuments.length
-  const scopeLabel =
-    source.kind === 'collection' || scope === 'collection'
-      ? t('io.entireCollection')
-      : t(scope === 'selection' ? 'io.selectedCount' : 'io.currentCount', {
-          count: count ?? 0
-        })
+  const rangeLabels = source.kind === 'result' ? {
+    current: resultRangeLabel(source.paginated ? 'io.pageCount' : 'io.currentCount', source.documents.length, scope === 'current'),
+    selection: resultRangeLabel('io.selectedCount', selectedCount, scope === 'selection')
+  } : null
 
   const stop = async (close: boolean): Promise<void> => {
     if (!taskId || stopping) return
@@ -255,30 +229,27 @@ export function ExportModal({ source, onClose }: ExportModalProps): React.JSX.El
       }
     }
     let request: ExportFileRequest
-    if (scope === 'collection' && collectionSource) {
+    if (source.kind === 'collection') {
       const trimmedQuery = query.trim()
       const parsedLimit = Number.parseInt(limit, 10)
       request = {
         ...common,
         source: 'collection',
-        connectionId: collectionSource.connectionId,
-        database: collectionSource.database,
-        collection: collectionSource.collection,
-        query: source.kind === 'collection' && trimmedQuery ? trimmedQuery : undefined,
-        limit:
-          source.kind === 'collection' && Number.isFinite(parsedLimit) && parsedLimit > 0
-            ? parsedLimit
-            : undefined,
-        gzip: source.kind === 'collection' && format === 'bson' ? gzip : undefined
+        connectionId: source.connectionId,
+        database: source.database,
+        collection: source.collection,
+        query: trimmedQuery || undefined,
+        limit: Number.isFinite(parsedLimit) && parsedLimit > 0 ? parsedLimit : undefined,
+        gzip: format === 'bson' ? gzip : undefined
       }
-    } else if (source.kind === 'result') {
+    } else {
       request = {
         ...common,
         source: 'result',
         format: format as ResultExportFormat,
-        documents: resultDocuments
+        documents: scope === 'selection' ? source.selectedDocuments : source.documents
       }
-    } else return
+    }
 
     const response = await exportCollection(request)
     setRunning(false)
@@ -322,8 +293,33 @@ export function ExportModal({ source, onClose }: ExportModalProps): React.JSX.El
     <Modal
       title={t('io.exportTitle')}
       onClose={requestClose}
+      nonModal
+      movable
       size="lg"
-      titleMeta={source.database && source.collection ? `${sourceLabel} · ${scopeLabel}` : scopeLabel}
+      titleMeta={rangeLabels ? (
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          {sourceLabel && <span className="min-w-0 truncate" title={sourceLabel}>{sourceLabel}</span>}
+          <RadioGroup<ResultExportScope>
+            render={<span />}
+            value={scope}
+            onValueChange={(value) => {
+              setScope(value)
+              setResult(null)
+            }}
+            disabled={running}
+            aria-label={t('io.range')}
+            className="flex flex-wrap gap-2"
+          >
+            {(['current', 'selection'] as const).map((value) => (
+              <Radio key={value} value={value} render={<button type="button" />} nativeButton
+                disabled={value === 'selection' && selectedCount === 0}
+                className="cursor-pointer rounded-md border-0 bg-[var(--surface-control)] px-2.5 py-1.5 text-[12px] text-muted-foreground outline-none hover:bg-[var(--interaction-hover)] focus-visible:shadow-[0_0_0_3px_var(--focus-soft)] data-[checked]:bg-[var(--interaction-pressed)] data-[checked]:text-foreground disabled:cursor-default disabled:opacity-50">
+                {rangeLabels[value]}
+              </Radio>
+            ))}
+          </RadioGroup>
+        </span>
+      ) : `${sourceLabel ? `${sourceLabel} · ` : ''}${t('io.entireCollection')}`}
       className="h-[640px]"
       bodyClassName="flex-1"
       footer={
@@ -394,13 +390,6 @@ export function ExportModal({ source, onClose }: ExportModalProps): React.JSX.El
         </div>
       }
     >
-      {canChooseRange && (
-        <div className="mb-4 grid grid-cols-[140px_minmax(0,1fr)] [&>label]:whitespace-nowrap items-center gap-3">
-          <label>{t('io.range')}</label>
-          <Select disabled={running} value={scope} onChange={setScope} options={rangeOptions} aria-label={t('io.range')} />
-        </div>
-      )}
-
       <section className="mb-4" aria-label={t('io.fileFormat')}>
         <RadioGroup<ExportFormat>
           value={isJson ? 'json' : format}

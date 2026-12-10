@@ -23,6 +23,7 @@ import { SaveQueryModal } from './SaveQueryModal'
 import { Collapsible } from '@renderer/components/ui/Collapsible'
 import { ContextPanel } from './ContextPanel'
 import { ResultPanel } from '@renderer/components/results/ResultPanel'
+import type { ResultExportSource } from '@renderer/components/io/ExportModal'
 import { ResizeHandle } from '@renderer/components/common/ResizeHandle'
 import { Button } from '@renderer/components/common/Button'
 import { ShortcutHint } from '@renderer/components/common/ShortcutHint'
@@ -51,10 +52,11 @@ const ShellEditor = lazy(async () => ({ default: (await import('./ShellEditor'))
  * Run), the lazy CodeMirror editor, and the result panel below. Each tab owns
  * its own code/result/db/run state (see the store's `tabs`).
  */
-export function ShellWorkspace({ shortcutHints, onSearch, onQuickSearch }: {
+export function ShellWorkspace({ shortcutHints, onSearch, onQuickSearch, onExport }: {
   shortcutHints: ShortcutHintModifier | null
   onSearch: () => void
   onQuickSearch: () => void
+  onExport: (source: ResultExportSource) => void
 }): React.JSX.Element {
   const { t } = useTranslation()
   const activeConnectionId = useAppStore((s) => s.activeConnectionId)
@@ -274,6 +276,7 @@ export function ShellWorkspace({ shortcutHints, onSearch, onQuickSearch }: {
 
           <ResultPanel
             expanded={resultsExpanded}
+            onExport={onExport}
             onExpandedChange={(expanded) => setExpandedRegion(expanded ? 'results' : null)}
             showViewShortcutHints={shortcutHints === 'primary'}
             showTabShortcutHints={shortcutHints === 'result-tabs'}

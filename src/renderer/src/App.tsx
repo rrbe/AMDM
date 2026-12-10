@@ -12,6 +12,7 @@ import { TooltipLayer } from '@renderer/components/ui/Tooltip'
 import { Collapsible } from '@renderer/components/ui/Collapsible'
 import { ResizeHandle } from '@renderer/components/common/ResizeHandle'
 import { Modal } from '@renderer/components/common/Modal'
+import { ExportModal, type ExportModalSource } from '@renderer/components/io/ExportModal'
 import { Button } from '@renderer/components/common/Button'
 import { useShortcutHints } from '@renderer/lib/useShortcutHints'
 import { useIsDark } from '@renderer/lib/useIsDark'
@@ -78,6 +79,7 @@ export default function App(): React.JSX.Element {
     appBodyRef.current?.querySelector<HTMLButtonElement>(selector)?.focus({ preventScroll: true })
   }, [explorerOpen])
   const [queryPrompt, setQueryPrompt] = useState<QueryPrompt | null>(null)
+  const [exportSource, setExportSource] = useState<ExportModalSource | null>(null)
   const [palettePreview, setPalettePreview] = useState<EditorPalettePreviewMessage['palette']>(null)
   const [newConnectionRequested, setNewConnectionRequested] = useState(false)
   const [searchScope, setSearchScope] = useState<SearchScope | null>(null)
@@ -284,6 +286,10 @@ export default function App(): React.JSX.Element {
     setQueryPrompt(null)
   }
 
+  const openExport = (source: ExportModalSource): void => {
+    setExportSource((current) => current ?? source)
+  }
+
   const selectSearchResult = (hit: SearchHit, destination?: CatalogDestination): void => {
     const state = useAppStore.getState()
     const [, id] = JSON.parse(hit.id) as [string, string]
@@ -336,6 +342,7 @@ export default function App(): React.JSX.Element {
             view={view}
             onViewChange={setView}
             onQueryLoad={requestQueryLoad}
+            onExport={openExport}
             reveal={catalogReveal}
             onCollapse={() => setExplorerOpen(false)}
             onSettings={() => void openSettings()}
@@ -358,6 +365,7 @@ export default function App(): React.JSX.Element {
         )}
         <ShellWorkspace
           shortcutHints={shortcutHints}
+          onExport={openExport}
           onSearch={() => setSearchScope('queries')}
           onQuickSearch={() => setSearchScope('all')}
         />
@@ -373,6 +381,7 @@ export default function App(): React.JSX.Element {
           </div>
         )}
       </div>
+      {exportSource && <ExportModal source={exportSource} onClose={() => setExportSource(null)} />}
       {searchScope && (
         <QuickSearch
           initialScope={searchScope}

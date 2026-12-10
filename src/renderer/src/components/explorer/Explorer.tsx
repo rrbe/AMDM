@@ -44,7 +44,7 @@ import { copyText } from '@renderer/lib/resultCopy'
 import { applyConnectionOrder, reorderConnectionIds, type DropEdge } from '@renderer/lib/connectionOrder'
 import { ConnectionForm } from '@renderer/components/sidebar/ConnectionForm'
 import { ContextMenu, type ContextMenuEntry } from '@renderer/components/ContextMenu'
-import { ExportModal } from '@renderer/components/io/ExportModal'
+import type { CollectionExportSource } from '@renderer/components/io/ExportModal'
 import { ImportModal } from '@renderer/components/io/ImportModal'
 import { ShortcutHint } from '@renderer/components/common/ShortcutHint'
 import { hasOpenShortcutLayer, isAppShortcutEnabled, isMacPlatform } from '@renderer/lib/keyboardShortcuts'
@@ -219,9 +219,7 @@ interface RowActions {
   inspectIndex: (db: string, coll: string, indexName: string) => void
 }
 
-/** Which import/export modal (if any) is open, and for which collection. */
-type IoModal = {
-  mode: 'export' | 'import'
+type ImportTarget = {
   connId: string
   db: string
   collection: string
@@ -231,6 +229,7 @@ export function Explorer({
   view,
   onViewChange,
   onQueryLoad,
+  onExport,
   reveal,
   onCollapse,
   onSettings,
@@ -240,6 +239,7 @@ export function Explorer({
   view: ExplorerView
   onViewChange: (view: ExplorerView) => void
   onQueryLoad: (query: StoredQuerySelection) => void
+  onExport: (source: CollectionExportSource) => void
   reveal: CatalogDestination | null
   onCollapse: () => void
   onSettings: () => void
@@ -310,7 +310,7 @@ export function Explorer({
   }>({
     open: false
   })
-  const [ioModal, setIoModal] = useState<IoModal>(null)
+  const [importTarget, setImportTarget] = useState<ImportTarget>(null)
   const [connectionTransfer, setConnectionTransfer] = useState<{
     mode: 'export' | 'import'
     initialSelectedIds?: string[]
@@ -483,10 +483,10 @@ export function Explorer({
           label: t('io.exportCollection'),
           icon: <Download size={14} />,
           onClick: () =>
-            setIoModal({
-              mode: 'export',
-              connId: row.connId,
-              db: coll.db,
+            onExport({
+              kind: 'collection',
+              connectionId: row.connId,
+              database: coll.db,
               collection: coll.name
             })
         },
@@ -494,8 +494,7 @@ export function Explorer({
           label: t('io.importCollection'),
           icon: <Upload size={14} />,
           onClick: () =>
-            setIoModal({
-              mode: 'import',
+            setImportTarget({
               connId: row.connId,
               db: coll.db,
               collection: coll.name
@@ -981,23 +980,12 @@ export function Explorer({
         />
       )}
 
-      {ioModal && ioModal.mode === 'export' && (
-        <ExportModal
-          source={{
-            kind: 'collection',
-            connectionId: ioModal.connId,
-            database: ioModal.db,
-            collection: ioModal.collection
-          }}
-          onClose={() => setIoModal(null)}
-        />
-      )}
-      {ioModal && ioModal.mode === 'import' && (
+      {importTarget && (
         <ImportModal
-          connectionId={ioModal.connId}
-          database={ioModal.db}
-          collection={ioModal.collection}
-          onClose={() => setIoModal(null)}
+          connectionId={importTarget.connId}
+          database={importTarget.db}
+          collection={importTarget.collection}
+          onClose={() => setImportTarget(null)}
         />
       )}
       {schemaTarget && (
