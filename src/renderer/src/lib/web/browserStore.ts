@@ -287,6 +287,7 @@ export class BrowserStore {
   saveAnalysis(
     target: SchemaTarget,
     analysis: SchemaAnalysis,
+    sampleSize?: number,
   ): Promise<SchemaModel> {
     const key = schemaTargetKey(target);
     return this.change("schemas", key, (previous, store) => {
@@ -294,8 +295,9 @@ export class BrowserStore {
         target,
         analysis,
         previous as SchemaModel | undefined,
+        sampleSize,
       );
-      store.put(model, key);
+      if (model !== previous) store.put(model, key);
       return model;
     });
   }

@@ -242,6 +242,23 @@ describe('schemaStore', () => {
     expect(updated.draft.description).toBe('manual')
   })
 
+  it('persists partial observations and initializes the draft from the completed sample', () => {
+    schemaStore.saveAnalysis(target, analysis('first', 1), 1)
+    schemaStore.init()
+    expect(schemaStore.get(target)?.analysis.generated).toHaveProperty('properties.first')
+    const complete = schemaStore.saveAnalysis(target, { ...analysis('final', 2), sampleSize: 50 }, 50)
+    expect(complete.draft).toHaveProperty('properties.final')
+    expect(schemaStore.saveAnalysis(target, analysis('preview', 3), 1)).toBe(complete)
+  })
+
+  it('preserves a draft saved between sampling stages', () => {
+    schemaStore.saveAnalysis(target, analysis('first', 1), 1)
+    const draft = { bsonType: 'object', description: 'custom draft' }
+    schemaStore.saveDraft(target, draft)
+    const complete = schemaStore.saveAnalysis(target, { ...analysis('final', 2), sampleSize: 50 }, 50)
+    expect(complete.draft).toEqual(draft)
+  })
+
   it('only overwrites the draft explicitly and cleans up deleted connections', () => {
     schemaStore.saveAnalysis(target, analysis('observed', 1))
     schemaStore.saveDraft(target, { bsonType: 'object', description: 'manual' })

@@ -33,10 +33,11 @@ class SchemaStore {
     return this.data.models[schemaTargetKey(target)] ?? null
   }
 
-  saveAnalysis(target: SchemaTarget, analysis: SchemaAnalysis): SchemaModel {
+  saveAnalysis(target: SchemaTarget, analysis: SchemaAnalysis, sampleSize?: number): SchemaModel {
     const key = schemaTargetKey(target)
     const previous = this.data.models[key]
-    const model = modelWithAnalysis(target, analysis, previous)
+    const model = modelWithAnalysis(target, analysis, previous, sampleSize)
+    if (model === previous) return model
     this.data.models[key] = model
     this.persist()
     return model

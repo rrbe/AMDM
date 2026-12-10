@@ -270,6 +270,8 @@ export interface SchemaModel {
   analysis: SchemaAnalysis
   draft: MongoJsonSchema
   draftUpdatedAt: number
+  /** The initial generated draft follows the sample until analysis finishes or the user saves it. */
+  draftFromPartialAnalysis?: true
 }
 
 // ---------------------------------------------------------------------------

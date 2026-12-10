@@ -47,6 +47,9 @@ import { shellResults } from "../main/mongo/shellResults";
 import {
   schemaTargetKey,
   cloneMongoJsonSchema,
+  SCHEMA_SAMPLE_SIZE,
+  SCHEMA_SAMPLE_SIZES,
+  type SchemaSampleSize,
 } from "../shared/schemaStoreCore";
 import { WebStore } from "./webStore";
 import { BrowserSessions } from "./browserSessions";
@@ -404,14 +407,27 @@ async function dispatch(
       const connectionId = context.sessionId(target.connectionId);
       if (method === "schemas.get") return store.getSchema(user, target);
       if (method === "schemas.analyze") {
-        const analysis = await analyzeCollectionSchemaOnDb(
-          sessions.getClient(connectionId).db(target.database),
-          target.collection,
-          context.timeoutMS(),
-        );
-        return context.mode === "browser"
-          ? analysis
-          : store.saveSchemaAnalysis(user, target, analysis);
+        const size = (args[1] === undefined ? SCHEMA_SAMPLE_SIZE : args[1]) as SchemaSampleSize;
+        if (!SCHEMA_SAMPLE_SIZES.includes(size)) throw new Error("Invalid Schema sample size.");
+        const client = sessions.getClient(connectionId);
+        const controller = new AbortController();
+        const unsubscribe = context.onResponseClose(() => controller.abort());
+        try {
+          const analysis = await analyzeCollectionSchemaOnDb(
+            client.db(target.database),
+            target.collection,
+            context.timeoutMS(),
+            size,
+            controller.signal,
+          );
+          controller.signal.throwIfAborted();
+          if (sessions.getClient(connectionId) !== client) throw new Error("Connection has changed.");
+          return context.mode === "browser"
+            ? analysis
+            : store.saveSchemaAnalysis(user, target, analysis, size);
+        } finally {
+          unsubscribe();
+        }
       }
       return store.saveSchemaDraft(
         user,

@@ -85,6 +85,7 @@ import { randomUuid } from '@renderer/lib/randomUuid'
 import i18n from '@renderer/i18n'
 import { catalogSearchSnapshot, type CatalogSearchSnapshot } from '@renderer/lib/catalogSearch'
 import { patchSchemaPanel, releaseSchemaPanels, schemaPanelKey, type SchemaPanelState } from '@renderer/lib/schemaPanel'
+import { SCHEMA_SAMPLE_SIZES } from '@shared/schemaStoreCore'
 
 /** Shorthand for translating notification / error strings in the store. */
 const tr = i18n.t.bind(i18n)
@@ -1924,11 +1925,14 @@ export const useAppStore = create<AppState>((set, get) => ({
     const owner = get().schemaPanels[key].owner
     const analysisRequest = Promise.resolve().then(async () => {
       try {
-        if (get().schemaPanels[key]?.owner !== owner) return null
-        const model = await window.api.schemas.analyze(target)
-        if (get().schemaPanels[key]?.owner !== owner) return null
-        set((s) => ({ schemaPanels: patchSchemaPanel(s.schemaPanels, target, { model }) }))
-        get().notify(appNotice('success', tr('notify.schemaAnalyzed', { count: model.analysis.sampleSize }), 'document'))
+        let model: SchemaModel | null = null
+        for (const size of SCHEMA_SAMPLE_SIZES) {
+          if (get().schemaPanels[key]?.owner !== owner) return null
+          model = await window.api.schemas.analyze(target, size)
+          if (get().schemaPanels[key]?.owner !== owner) return null
+          set((s) => ({ schemaPanels: patchSchemaPanel(s.schemaPanels, target, { model }) }))
+          if (model.analysis.sampleSize < size) break
+        }
         return model
       } catch (e) {
         if (get().schemaPanels[key]?.owner !== owner) return null

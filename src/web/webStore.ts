@@ -399,10 +399,12 @@ export class WebStore implements ConnectionSource {
     user: string,
     target: SchemaTarget,
     analysis: SchemaAnalysis,
+    sampleSize?: number,
   ): SchemaModel {
     const previous = this.getSchema(user, target);
     const state = this.load(user);
-    const model = modelWithAnalysis(target, analysis, previous ?? undefined);
+    const model = modelWithAnalysis(target, analysis, previous ?? undefined, sampleSize);
+    if (model === previous) return model;
     state.schemas[schemaTargetKey(target)] = model;
     this.persist(state);
     return model;

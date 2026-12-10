@@ -79,7 +79,6 @@ function AnalysisView({ model }: { model: SchemaModel }): React.JSX.Element {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[12px] text-muted-foreground">
-        <span>{t('schema.sampleCount', { count: model.analysis.sampleSize })}</span>
         <span>{t('schema.fieldCount', { count: rows.length })}</span>
         <span>{t('schema.analyzedAt', { time: new Date(model.analysis.analyzedAt).toLocaleString() })}</span>
       </div>
@@ -288,17 +287,18 @@ function parseDraft(text: string): MongoJsonSchema {
 export function SchemaModelModal({ target, onClose }: Props): React.JSX.Element {
   const { t } = useTranslation()
   const connected = useAppStore((state) => state.statuses[target.connectionId]?.state === 'connected')
-  const analysisBusy = useAppStore((state) => state.schemaPanels[schemaPanelKey(target)]?.analyzing ?? false)
+  const key = schemaPanelKey(target)
+  const cachedModel = useAppStore((state) => state.schemaPanels[key]?.model)
+  const analysisBusy = useAppStore((state) => state.schemaPanels[key]?.analyzing ?? false)
+  const analysisError = useAppStore((state) => state.schemaPanels[key]?.error)
   const loadSchemaModel = useAppStore((state) => state.loadSchemaModel)
   const analyzeSchema = useAppStore((state) => state.analyzeSchema)
   const saveSchemaDraft = useAppStore((state) => state.saveSchemaDraft)
-  const [model, setModel] = useState<SchemaModel | null>(null)
   const [draft, setDraft] = useState<MongoJsonSchema | null>(null)
   const [jsonText, setJsonText] = useState('')
   const [section, setSection] = useState<'analysis' | 'model'>('analysis')
   const [editMode, setEditMode] = useState<'structured' | 'json'>('structured')
   const [loading, setLoading] = useState(true)
-  const [analyzing, setAnalyzing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -312,16 +312,10 @@ export function SchemaModelModal({ target, onClose }: Props): React.JSX.Element 
   useEffect(() => {
     let active = true
     const load = async (): Promise<void> => {
-      let loaded = await loadSchemaModel(target)
+      const loaded = await loadSchemaModel(target)
       if (!active) return
-      if (!loaded) loaded = await analyzeSchema(target)
-      if (!active) return
-      if (loaded) {
-        setModel(loaded)
-        setDraft(loaded.draft)
-        setJsonText(JSON.stringify(loaded.draft, null, 2))
-      }
       setLoading(false)
+      if (!loaded) void analyzeSchema(target)
     }
     void load()
     return () => {
@@ -329,18 +323,16 @@ export function SchemaModelModal({ target, onClose }: Props): React.JSX.Element 
     }
   }, [analyzeSchema, loadSchemaModel, target])
 
-  const updateAnalysis = async (): Promise<void> => {
-    setAnalyzing(true)
+  const savedDraft = cachedModel?.draft
+  useEffect(() => {
+    if (!savedDraft || dirty) return
+    setDraft(savedDraft)
+    setJsonText(JSON.stringify(savedDraft, null, 2))
+  }, [savedDraft, dirty])
+
+  const updateAnalysis = (): void => {
     setError(null)
-    const next = await analyzeSchema(target)
-    if (next) {
-      setModel(next)
-      if (!dirty) {
-        setDraft(next.draft)
-        setJsonText(JSON.stringify(next.draft, null, 2))
-      }
-    }
-    setAnalyzing(false)
+    void analyzeSchema(target)
   }
 
   const switchEditMode = (mode: 'structured' | 'json'): void => {
@@ -372,7 +364,6 @@ export function SchemaModelModal({ target, onClose }: Props): React.JSX.Element 
     setSaving(true)
     const saved = await saveSchemaDraft(target, next)
     if (saved) {
-      setModel(saved)
       setDraft(saved.draft)
       setJsonText(JSON.stringify(saved.draft, null, 2))
       setDirty(false)
@@ -381,16 +372,16 @@ export function SchemaModelModal({ target, onClose }: Props): React.JSX.Element 
   }
 
   const resetDraft = (): void => {
-    if (!model) return
-    setDraft(model.draft)
-    setJsonText(JSON.stringify(model.draft, null, 2))
+    if (!cachedModel) return
+    setDraft(cachedModel.draft)
+    setJsonText(JSON.stringify(cachedModel.draft, null, 2))
     setDirty(false)
     setError(null)
   }
 
   const restoreDefaults = (): void => {
-    if (!model || !window.confirm(t('schema.restoreDefaultsConfirm'))) return
-    applyDraft(model.analysis.generated)
+    if (!cachedModel || !window.confirm(t('schema.restoreDefaultsConfirm'))) return
+    applyDraft(cachedModel.analysis.generated)
     setError(null)
   }
 
@@ -398,6 +389,8 @@ export function SchemaModelModal({ target, onClose }: Props): React.JSX.Element 
     if (dirty && !window.confirm(t('schema.discardConfirm'))) return
     onClose()
   }
+
+  const displayedError = error ?? analysisError
 
   return (
     <ResizableModal
@@ -407,15 +400,15 @@ export function SchemaModelModal({ target, onClose }: Props): React.JSX.Element 
       bodyClassName="flex flex-col gap-3"
       onClose={close}
       headerActions={
-        <Button size="sm" variant="ghost" busy={analyzing || analysisBusy} disabled={loading || !connected} onClick={() => void updateAnalysis()}>
+        <Button size="sm" variant="ghost" busy={analysisBusy} disabled={loading || !connected} onClick={updateAnalysis}>
           <RefreshCw /> {t('schema.updateAnalysis')}
         </Button>
       }
       footer={
         <>
-          {error && (
-            <span className="max-w-[60%] truncate text-[12px] text-destructive" title={error}>
-              {error}
+          {displayedError && (
+            <span className="max-w-[60%] truncate text-[12px] text-destructive" title={displayedError}>
+              {displayedError}
             </span>
           )}
           <span className="spacer" />
@@ -430,7 +423,7 @@ export function SchemaModelModal({ target, onClose }: Props): React.JSX.Element 
     >
       {loading ? (
         <div className="grid h-full place-items-center text-[13px] text-muted-foreground">{t('schema.loading')}</div>
-      ) : model && draft ? (
+      ) : cachedModel ? (
         <>
           <Tabs
             value={section}
@@ -442,8 +435,8 @@ export function SchemaModelModal({ target, onClose }: Props): React.JSX.Element 
             className="border-b border-[var(--separator)]"
           />
           {section === 'analysis' ? (
-            <AnalysisView model={model} />
-          ) : (
+            <AnalysisView model={cachedModel} />
+          ) : draft && (
             <div className="flex min-h-0 flex-1 flex-col gap-3">
               <div className="flex items-center gap-3">
                 <Tabs
@@ -479,7 +472,7 @@ export function SchemaModelModal({ target, onClose }: Props): React.JSX.Element 
             </div>
           )}
         </>
-      ) : (
+      ) : !analysisBusy && (
         <div className="grid h-full place-items-center text-[13px] text-muted-foreground">{t('schema.loadFailed')}</div>
       )}
     </ResizableModal>

@@ -4,7 +4,6 @@ import {
   BookOpenText,
   ChevronDown,
   ChevronRight,
-  CircleQuestionMark,
   Clock,
   Database,
   Expand,
@@ -35,7 +34,6 @@ import {
 import { formatMongoHosts } from '@renderer/lib/connectionUri'
 import { Button } from '@renderer/components/common/Button'
 import { Input } from '@renderer/components/ui/Input'
-import { Popover } from '@renderer/components/ui/Popover'
 import { Tooltip } from '@renderer/components/ui/Tooltip'
 
 const SchemaModelModal = lazy(async () => ({
@@ -283,6 +281,7 @@ function CollectionSchema({
           className="flex size-7 items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground hover:bg-[var(--interaction-hover)] hover:text-foreground disabled:opacity-40"
           aria-label={t('context.schema.refresh')}
           title={t('context.schema.refresh')}
+          aria-busy={panel?.analyzing || undefined}
           disabled={!canAnalyze || loading || panel?.analyzing || !model}
           onClick={analyze}
         >
@@ -293,7 +292,7 @@ function CollectionSchema({
           className="flex size-7 items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground hover:bg-[var(--interaction-hover)] hover:text-foreground disabled:opacity-40"
           aria-label={t('context.schema.openFull')}
           title={t('context.schema.openFull')}
-          disabled={!model || panel?.analyzing}
+          disabled={!model}
           onClick={() => setShowModel(true)}
         >
           <Expand size={14} />
@@ -329,20 +328,6 @@ function CollectionSchema({
               />
               <span className="size-4 shrink-0" aria-hidden />
               <span>{t('schema.field')}</span>
-              <Popover
-                label={t('context.schema.sampleInfo')}
-                trigger={
-                  <button
-                    type="button"
-                    aria-label={t('context.schema.sampleInfo')}
-                    className="inline-flex size-5 items-center justify-center rounded border-0 bg-transparent p-0 text-muted-foreground hover:bg-[var(--interaction-hover)] hover:text-foreground"
-                  >
-                    <CircleQuestionMark size={13} aria-hidden />
-                  </button>
-                }
-              >
-                {t('context.schema.sampleHint')}
-              </Popover>
             </span>
             <span>{t('context.type')}</span>
           </div>
@@ -442,10 +427,9 @@ function CollectionSchema({
           </EmptyState>
         )}
       </div>
-      {(panel?.error || (panel?.analyzing && model) || !connected) && (
+      {(panel?.error || !connected) && (
         <div className="shrink-0 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground" aria-live="polite">
           {panel?.error && <div className="mb-1 break-words text-destructive">{panel.error}</div>}
-          {panel?.analyzing && model && <div className="mb-1">{t('context.schema.analyzing')}</div>}
           {!connected && <div className="mb-1">{t('context.schema.disconnected')}</div>}
         </div>
       )}

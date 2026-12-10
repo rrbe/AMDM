@@ -41,6 +41,7 @@ import { executeShell, abortShell, readShellPage, readShellTotal, releaseShellRe
 import { shellResults } from '../mongo/shellResults'
 import { cancelDocumentRead, deleteDocument, readDocument, setDocumentField, updateDocument } from '../mongo/docOps'
 import { analyzeCollectionSchema } from '../mongo/schemaAnalysis'
+import { SCHEMA_SAMPLE_SIZE, SCHEMA_SAMPLE_SIZES, type SchemaSampleSize } from '../../shared/schemaStoreCore'
 import {
   cancelExport,
   chooseExportDirectory,
@@ -219,9 +220,17 @@ export function registerIpc(openSettingsWindow: (owner: BrowserWindow) => void):
 
   // local Schema analysis + editable model
   ipcMain.handle(IPC.schemasGet, (_e, target: SchemaTarget) => schemaStore.get(target))
-  ipcMain.handle(IPC.schemasAnalyze, async (_e, target: SchemaTarget) => {
-    const analysis = await analyzeCollectionSchema(target, settingsStore.get().queryTimeoutMS)
-    return schemaStore.saveAnalysis(target, analysis)
+  ipcMain.handle(IPC.schemasAnalyze, async (event, target: SchemaTarget, size: SchemaSampleSize = SCHEMA_SAMPLE_SIZE) => {
+    if (!SCHEMA_SAMPLE_SIZES.includes(size)) throw new Error('Invalid Schema sample size.')
+    const controller = new AbortController()
+    const close = (): void => controller.abort()
+    event.sender.once('destroyed', close)
+    try {
+      const analysis = await analyzeCollectionSchema(target, settingsStore.get().queryTimeoutMS, size, controller.signal)
+      return schemaStore.saveAnalysis(target, analysis, size)
+    } finally {
+      event.sender.removeListener('destroyed', close)
+    }
   })
   ipcMain.handle(IPC.schemasSaveDraft, (_e, target: SchemaTarget, draft: MongoJsonSchema) =>
     schemaStore.saveDraft(target, draft)

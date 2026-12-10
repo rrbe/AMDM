@@ -4,6 +4,7 @@
  * main process through this contract.
  */
 import type { ConnectionTransferApi } from './connectionTransfer'
+import type { SchemaSampleSize } from './schemaStoreCore'
 import type {
   AppSettings,
   AuthorizationResult,
@@ -163,7 +164,7 @@ export interface Api {
   schemas: {
     get(target: SchemaTarget): Promise<SchemaModel | null>
     /** Re-sample the collection; an existing user draft is preserved. */
-    analyze(target: SchemaTarget): Promise<SchemaModel>
+    analyze(target: SchemaTarget, sampleSize?: SchemaSampleSize): Promise<SchemaModel>
     saveDraft(target: SchemaTarget, draft: MongoJsonSchema): Promise<SchemaModel>
     /** Explicitly replace the user draft with the latest generated Schema. */
     overwriteDraft(target: SchemaTarget): Promise<SchemaModel>

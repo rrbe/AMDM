@@ -55,7 +55,7 @@ const api: Api = {
   },
   schemas: {
     get: (target) => ipcRenderer.invoke(IPC.schemasGet, target),
-    analyze: (target) => ipcRenderer.invoke(IPC.schemasAnalyze, target),
+    analyze: (target, sampleSize) => ipcRenderer.invoke(IPC.schemasAnalyze, target, sampleSize),
     saveDraft: (target, draft) => ipcRenderer.invoke(IPC.schemasSaveDraft, target, draft),
     overwriteDraft: (target) => ipcRenderer.invoke(IPC.schemasOverwriteDraft, target)
   },

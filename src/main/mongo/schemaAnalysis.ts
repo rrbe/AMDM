@@ -1,16 +1,20 @@
 import type { SchemaAnalysis, SchemaTarget } from '../../shared/types'
 import { sessionManager } from './desktopSession'
 import { analyzeCollectionSchemaOnDb } from './schemaAnalysisCore'
+import { schemaTargetKey } from '../../shared/schemaStoreCore'
 
-function validateTarget(target: SchemaTarget): void {
-  if (!target?.connectionId || !target.database || !target.collection) {
-    throw new Error('Invalid schema target.')
-  }
-}
-
-/** Thin session wrapper around the driver-only analysis core. */
-export async function analyzeCollectionSchema(target: SchemaTarget, timeoutMS: number): Promise<SchemaAnalysis> {
-  validateTarget(target)
-  const db = sessionManager.getClient(target.connectionId).db(target.database)
-  return analyzeCollectionSchemaOnDb(db, target.collection, timeoutMS)
+export async function analyzeCollectionSchema(
+  target: SchemaTarget,
+  timeoutMS: number,
+  sampleSize: number,
+  signal: AbortSignal
+): Promise<SchemaAnalysis> {
+  schemaTargetKey(target)
+  const client = sessionManager.getClient(target.connectionId)
+  const analysis = await analyzeCollectionSchemaOnDb(
+    client.db(target.database), target.collection, timeoutMS, sampleSize, signal
+  )
+  signal.throwIfAborted()
+  if (sessionManager.getClient(target.connectionId) !== client) throw new Error('Connection has changed.')
+  return analysis
 }

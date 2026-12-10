@@ -6,6 +6,10 @@ import type {
   SchemaModel,
 } from "./types";
 
+export const SCHEMA_SAMPLE_SIZE = 50;
+export const SCHEMA_SAMPLE_SIZES = [1, 10, SCHEMA_SAMPLE_SIZE] as const;
+export type SchemaSampleSize = (typeof SCHEMA_SAMPLE_SIZES)[number];
+
 export function schemaTargetKey(target: SchemaTarget): string {
   if (!target?.connectionId || !target.database || !target.collection) {
     throw new Error("Invalid schema target.");
@@ -53,12 +57,19 @@ export function modelWithAnalysis(
   target: SchemaTarget,
   analysis: SchemaAnalysis,
   previous?: SchemaModel,
+  sampleSize = SCHEMA_SAMPLE_SIZE,
 ): SchemaModel {
+  const partial = sampleSize < SCHEMA_SAMPLE_SIZE && analysis.sampleSize === sampleSize;
+  if (partial && previous && previous.analysis.sampleSize > analysis.sampleSize) {
+    return previous;
+  }
+  const generateDraft = !previous || previous.draftFromPartialAnalysis;
   return {
     target,
     analysis,
-    draft: previous?.draft ?? cloneMongoJsonSchema(analysis.generated),
-    draftUpdatedAt: previous?.draftUpdatedAt ?? analysis.analyzedAt,
+    draft: generateDraft ? cloneMongoJsonSchema(analysis.generated) : previous.draft,
+    draftUpdatedAt: generateDraft ? analysis.analyzedAt : previous.draftUpdatedAt,
+    ...(generateDraft && partial ? { draftFromPartialAnalysis: true } : {}),
   };
 }
 
@@ -72,5 +83,6 @@ export function modelWithDraft(
     ...previous,
     draft: cloneMongoJsonSchema(draft ?? previous.analysis.generated),
     draftUpdatedAt: Date.now(),
+    draftFromPartialAnalysis: undefined,
   };
 }

@@ -145,11 +145,12 @@ export const webApi: Api = {
         [target],
         async (store) => (await store.getSchema(target)) ?? null,
       ),
-    analyze: async (target) => {
+    analyze: async (target, sampleSize) => {
+      const args = sampleSize === undefined ? [target] : [target, sampleSize];
       const context = await webStorageContext();
-      if (context.mode === "server") return rpc("schemas.analyze", target);
-      const analysis = await rpc<SchemaAnalysis>("schemas.analyze", target);
-      return context.store.saveAnalysis(target, analysis);
+      if (context.mode === "server") return rpc("schemas.analyze", ...args);
+      const analysis = await rpc<SchemaAnalysis>("schemas.analyze", ...args);
+      return context.store.saveAnalysis(target, analysis, sampleSize);
     },
     saveDraft: (target, draft) =>
       storedWebData("schemas.saveDraft", [target, draft], (store) =>
