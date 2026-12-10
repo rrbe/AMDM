@@ -2101,6 +2101,9 @@ export const useAppStore = create<AppState>((set, get) => ({
   async exportCollection(req) {
     try {
       const res = await window.api.io.export(req)
+      if (res.ok && req.format !== get().settings.lastExportFormat) {
+        void get().updateSettings({ lastExportFormat: req.format })
+      }
       if (!res.ok && !res.cancelled) {
         get().notify(
           appNotice(

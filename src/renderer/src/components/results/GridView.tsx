@@ -272,7 +272,7 @@ export function GridView({
             }
           ]
     })
-    if (!IS_WEB) items.push(resultExportMenuItem(selected, onExport))
+    if (!IS_WEB) items.push(resultExportMenuItem(() => onExport(selected)))
     if (docCtx && docHasId(doc))
       items.push('separator', {
         label: t('tree.deleteDoc'),

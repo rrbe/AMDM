@@ -56,6 +56,7 @@ export function mergeWebSettings(
     typeof next.editorWordWrap !== "boolean" ||
     typeof next.activeEditorColorSchemeId !== "string" ||
     !Array.isArray(next.editorColorSchemes) ||
+    !["csv", "json", "jsonl", "tsv", "xlsx", "bson"].includes(next.lastExportFormat) ||
     typeof next.exportIncludeRealPassword !== "boolean" ||
     typeof next.contextPanelOpen !== "boolean" ||
     next.contextPanelWidth < 200 ||

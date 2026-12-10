@@ -3,7 +3,7 @@ import { IS_WEB } from '@renderer/lib/platform'
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import type { CollectionSort, JsonEncoding, ResultExportFormat } from '@shared/types'
+import type { CollectionSort } from '@shared/types'
 import { entriesOf, formatScalar, isExpandable, orderFieldNames, summarize, typeLabel, valueType } from '@renderer/lib/ejson'
 import { isPlainObject } from '@renderer/lib/tableShape'
 import { isExtended } from '@renderer/lib/ejson'
@@ -29,7 +29,7 @@ import { Tooltip } from '@renderer/components/ui/Tooltip'
 import { resourcePreview } from '@renderer/lib/resourcePreview'
 import { ResourcePreview, useResourcePreviewSettings } from './ResourcePreview'
 import { AdvancedJsonCopyModal } from './AdvancedJsonCopyModal'
-import { jsonCopyMenuItems, resultExportMenuItem } from './documentFormatMenus'
+import { jsonCopyMenuItems, resultExportMenuItem, type ExportDocuments } from './documentFormatMenus'
 import { useResultTimeZone } from './ResultTimeZone'
 
 /**
@@ -73,7 +73,7 @@ interface TreeViewProps {
   fontSize: number
   selectedDocIndexes: Set<number>
   onSelectedDocIndexesChange: (selection: Set<number>) => void
-  onExport: (format: ResultExportFormat, documents: unknown[], jsonEncoding?: JsonEncoding) => void
+  onExport: ExportDocuments
   /** When set, top-level docs with an _id get Edit/Delete actions. */
   docCtx?: DocActionContext | null
 }
@@ -329,7 +329,7 @@ export function TreeView({
       icon: <Copy size={16} strokeWidth={1.8} aria-hidden="true" />,
       children: treeCopyMenuItems(node, selected, fieldSort, setAdvancedCopy)
     })
-    if (!IS_WEB) items.push(resultExportMenuItem(selected, onExport))
+    if (!IS_WEB) items.push(resultExportMenuItem(() => onExport(selected)))
     if (docCtx && docHasId(rootDoc)) {
       items.push('separator')
       items.push({

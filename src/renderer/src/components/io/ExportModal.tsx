@@ -47,8 +47,6 @@ export type ExportModalSource = CollectionExportSource | ResultExportSource
 
 interface ExportModalProps {
   source: ExportModalSource
-  initialFormat?: ExportFormat
-  initialJsonEncoding?: JsonEncoding
   onClose: () => void
 }
 
@@ -63,12 +61,7 @@ function defaultExportFileName(source: ExportModalSource): string {
   return `${sanitizeExportBaseName(name)}-${date}`
 }
 
-export function ExportModal({
-  source,
-  initialFormat,
-  initialJsonEncoding,
-  onClose
-}: ExportModalProps): React.JSX.Element {
+export function ExportModal({ source, onClose }: ExportModalProps): React.JSX.Element {
   const { t } = useTranslation()
   const platformDefaults = tabularExportDefaults()
   const chooseExportDirectory = useAppStore((state) => state.chooseExportDirectory)
@@ -79,9 +72,9 @@ export function ExportModal({
   const clearExportProgress = useAppStore((state) => state.clearExportProgress)
   const fieldSort = useAppStore((state) => state.settings.resultFieldSort)
 
-  const initialExportFormat = initialFormat ?? 'json'
+  const initialExportFormat = useAppStore((state) => state.settings.lastExportFormat)
   const [format, setFormat] = useState<ExportFormat>(initialExportFormat)
-  const [jsonEncoding, setJsonEncoding] = useState<JsonEncoding>(initialJsonEncoding ?? 'plain')
+  const [jsonEncoding, setJsonEncoding] = useState<JsonEncoding>('plain')
   const [prettyPrint, setPrettyPrint] = useState(false)
   const [scope, setScope] = useState<'collection' | 'current' | 'selection'>(
     source.kind === 'collection' ? 'collection' : source.fixedSelection ? 'selection' : 'current'
@@ -171,8 +164,8 @@ export function ExportModal({
     { label: t('io.delimiterPeriod'), value: '.' }
   ] as const
   const formats = [
-    { value: 'json', label: 'JSON' },
     { value: 'csv', label: 'CSV' },
+    { value: 'json', label: 'JSON' },
     { value: 'tsv', label: 'TSV' },
     { value: 'xlsx', label: 'Excel' },
     { value: 'bson', label: 'BSON' }

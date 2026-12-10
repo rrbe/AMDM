@@ -34,13 +34,12 @@ describe('document format menus', () => {
     expect(copy).not.toHaveBeenCalled()
   })
 
-  it('opens export directly for the selected documents', () => {
-    const exportDocuments = vi.fn()
-    const documents = [{ name: 'Ada' }]
-    const item = resultExportMenuItem(documents, exportDocuments)
+  it('opens export directly', () => {
+    const openExport = vi.fn()
+    const item = resultExportMenuItem(openExport)
     expect(item).toMatchObject({ label: 'result.dataMenu.export' })
     expect(item).not.toHaveProperty('children')
     if (item !== 'separator' && 'onClick' in item) item.onClick()
-    expect(exportDocuments).toHaveBeenCalledWith('json', documents, 'plain')
+    expect(openExport).toHaveBeenCalledOnce()
   })
 })

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { useTranslation } from 'react-i18next'
 import { defaultRangeExtractor, useVirtualizer } from '@tanstack/react-virtual'
 import { ArrowDown, ArrowUp, Braces, ChevronsUpDown, Copy, Eye, ListFilter, Pencil, Table2, TextCursorInput, Trash2 } from 'lucide-react'
-import type { CollectionSort, JsonEncoding, ResultExportFormat } from '@shared/types'
+import type { CollectionSort } from '@shared/types'
 import { formatScalar, isExtended } from '@renderer/lib/ejson'
 import { toInlineJsonTokens } from '@renderer/lib/format'
 import {
@@ -42,7 +42,7 @@ import { Tooltip } from '@renderer/components/ui/Tooltip'
 import { resourcePreview } from '@renderer/lib/resourcePreview'
 import { ResourcePreview, useResourcePreviewSettings } from './ResourcePreview'
 import { AdvancedJsonCopyModal } from './AdvancedJsonCopyModal'
-import { jsonCopyMenuItems, resultExportMenuItem } from './documentFormatMenus'
+import { jsonCopyMenuItems, resultExportMenuItem, type ExportDocuments } from './documentFormatMenus'
 import { useResultTimeZone } from './ResultTimeZone'
 
 /**
@@ -76,7 +76,7 @@ interface TableViewProps {
   selectedDocIndexes: Set<number>
   onSelectedDocIndexesChange: (selection: Set<number>) => void
   onDocumentOrderChange: (sourceIndexes: number[]) => void
-  onExport: (format: ResultExportFormat, documents: unknown[], jsonEncoding?: JsonEncoding) => void
+  onExport: ExportDocuments
   /** When set, rows whose doc has an _id get Edit/Delete actions. */
   docCtx?: DocActionContext | null
 }
@@ -426,7 +426,7 @@ export function TableView({
       icon: <Copy size={16} strokeWidth={1.8} aria-hidden="true" />,
       children: tableCopyMenuItems(selectedIndexes, row, copyCol, docs, fieldSort, setAdvancedCopy)
     })
-    if (!IS_WEB) items.push(resultExportMenuItem(selectedIndexes.map((index) => docs[index]), onExport))
+    if (!IS_WEB) items.push(resultExportMenuItem(() => onExport(selectedIndexes.map((index) => docs[index]))))
     if (docCtx && docHasId(doc)) {
       items.push('separator')
       items.push({

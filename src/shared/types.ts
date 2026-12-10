@@ -606,6 +606,7 @@ export interface AppSettings {
   connectionOrder: string[]
   /** Absolute directory opened first by the native export-directory picker. */
   defaultExportDirectory: string
+  lastExportFormat: ExportFormat
   /** 'natural' = server order; 'alpha' = A→Z; 'alphaDesc' = Z→A. */
   collectionSort: CollectionSort
   resultFieldSort: CollectionSort
@@ -693,6 +694,7 @@ export const HISTORY_LIMITS = [50, 100, 200, 500, 1000] as const
 export const DEFAULT_SETTINGS: AppSettings = {
   connectionOrder: [],
   defaultExportDirectory: '',
+  lastExportFormat: 'json',
   collectionSort: 'alpha',
   resultFieldSort: 'alpha',
   resultIdFirst: true,

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Braces, ChartColumn, Check, ChevronLeft, ChevronRight, Copy, LayoutGrid, Loader2, Maximize2, Minimize2, Network, Pin, PinOff, Settings, Table, Table2 } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
-import { QUERY_LIMITS, RESULT_VIEWS, type JsonEncoding, type ResultExportFormat, type ResultPageSize, type ShellResult } from '@shared/types'
+import { QUERY_LIMITS, RESULT_VIEWS, type ResultPageSize, type ShellResult } from '@shared/types'
 import { useAppStore, getActiveTab, getActiveResult } from '@renderer/store/useAppStore'
 import type { ResultChartConfig } from '@renderer/lib/resultChart'
 import { RESULT_VIEW_LABELS, resultTabLabel, type ResultFoldView, type ResultTab } from '@renderer/lib/tabs'
@@ -9,6 +9,7 @@ import { formatQueryTime, formatRelativeQueryTime } from '@renderer/lib/queryTim
 import { resolveResultTimeZone } from '@renderer/lib/dateTimeZone'
 import { docActionContext } from '@renderer/lib/docActions'
 import { copyText, toCsv, toTsv } from '@renderer/lib/resultCopy'
+import { IS_WEB } from '@renderer/lib/platform'
 import { selectDisplayFields } from '@renderer/lib/resultFields'
 import { useResultFieldInfo } from '@renderer/lib/useResultFieldInfo'
 import { isPlainObject } from '@renderer/lib/tableShape'
@@ -40,7 +41,7 @@ import { GridView, type GridViewState } from './GridView'
 import { ExplainView } from './ExplainView'
 import { ConsoleView } from './ConsoleView'
 import { AdvancedJsonCopyModal } from './AdvancedJsonCopyModal'
-import { jsonCopyMenuItems } from './documentFormatMenus'
+import { jsonCopyMenuItems, resultExportMenuItem } from './documentFormatMenus'
 import { ResultTimeZoneContext } from './ResultTimeZone'
 import { ResourcePreviewContext } from './ResourcePreview'
 
@@ -190,11 +191,7 @@ function ResultPanelContent({
     )
   }, [])
   const [advancedCopy, setAdvancedCopy] = useState<unknown[] | null>(null)
-  const [exportModal, setExportModal] = useState<{
-    format: ResultExportFormat
-    jsonEncoding?: JsonEncoding
-    fixedDocuments?: unknown[]
-  } | null>(null)
+  const [exportModal, setExportModal] = useState<{ fixedDocuments?: unknown[] } | null>(null)
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
   const copiedTimer = useRef<number | null>(null)
   const copyAttempt = useRef(0)
@@ -350,8 +347,8 @@ function ResultPanelContent({
   const selectedDocuments = selectedOrder
     .filter((index) => index >= 0 && index < docs.length)
     .map((index) => docs[index])
-  const openSelectionExport = (format: ResultExportFormat, documents: unknown[], jsonEncoding?: JsonEncoding): void => {
-    setExportModal({ format, jsonEncoding, fixedDocuments: documents })
+  const openSelectionExport = (documents: unknown[]): void => {
+    setExportModal({ fixedDocuments: documents })
   }
   const closeExport = (): void => {
     setExportModal(null)
@@ -573,7 +570,11 @@ function ResultPanelContent({
           items={[
             ...jsonCopyMenuItems(docs, copyWithFeedback, setAdvancedCopy),
             { label: t('result.copy.csv'), icon: <Table2 size={16} strokeWidth={1.8} aria-hidden="true" />, onClick: () => copyWithFeedback(toCsv(docs, fieldSort)) },
-            { label: t('result.copy.tsv'), icon: <Table2 size={16} strokeWidth={1.8} aria-hidden="true" />, onClick: () => copyWithFeedback(toTsv(docs, fieldSort)) }
+            { label: t('result.copy.tsv'), icon: <Table2 size={16} strokeWidth={1.8} aria-hidden="true" />, onClick: () => copyWithFeedback(toTsv(docs, fieldSort)) },
+            ...(!IS_WEB ? [
+              'separator' as const,
+              resultExportMenuItem(() => setExportModal({}))
+            ] : [])
           ]}
         />
       )}
@@ -589,8 +590,6 @@ function ResultPanelContent({
             collection: docCtx?.collection ?? result.collection,
             suggestedName: result.collection ? `${result.collection}-result` : 'result'
           }}
-          initialFormat={exportModal.format}
-          initialJsonEncoding={exportModal.jsonEncoding}
           onClose={closeExport}
         />
       )}

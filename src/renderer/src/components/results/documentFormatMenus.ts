@@ -1,4 +1,3 @@
-import type { JsonEncoding, ResultExportFormat } from '@shared/types'
 import { Braces, Download, Terminal } from 'lucide-react'
 import { createElement } from 'react'
 import i18n from '@renderer/i18n'
@@ -6,7 +5,7 @@ import type { ContextMenuEntry } from '@renderer/components/ContextMenu'
 import { toEncodedJsonArray, toShellText } from '@renderer/lib/resultCopy'
 
 type CopyDocuments = (text: string) => void
-export type ExportDocuments = (format: ResultExportFormat, documents: unknown[], jsonEncoding?: JsonEncoding) => void
+export type ExportDocuments = (documents: unknown[]) => void
 
 export function jsonCopyMenuItems(
   documents: unknown[],
@@ -32,10 +31,10 @@ export function jsonCopyMenuItems(
   ]
 }
 
-export function resultExportMenuItem(documents: unknown[], exportDocuments: ExportDocuments): ContextMenuEntry {
+export function resultExportMenuItem(onClick: () => void): ContextMenuEntry {
   return {
     label: i18n.t('result.dataMenu.export'),
     icon: createElement(Download, { size: 16, strokeWidth: 1.8, 'aria-hidden': true }),
-    onClick: () => exportDocuments('json', documents, 'plain')
+    onClick
   }
 }
