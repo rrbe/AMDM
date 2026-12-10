@@ -9,7 +9,8 @@ import { isPlainObject } from '@renderer/lib/tableShape'
 import { isExtended } from '@renderer/lib/ejson'
 import { coerceEdit, editableText } from '@renderer/lib/cellEdit'
 import { confirmDeleteDoc, docHasId, type DocActionContext } from '@renderer/lib/docActions'
-import { computeSelection } from '@renderer/lib/selection'
+import { allDocumentIndexes, computeSelection } from '@renderer/lib/selection'
+import { handleSelectAllShortcut } from '@renderer/lib/keyboardShortcuts'
 import { useAppStore } from '@renderer/store/useAppStore'
 import { ContextMenu, type ContextMenuEntry } from '@renderer/components/ContextMenu'
 import {
@@ -360,6 +361,11 @@ export function TreeView({
       tabIndex={-1}
       onMouseDown={(e) => {
         if (!(e.target as HTMLElement).closest('input, textarea, .cm-editor')) claimCopyFocus(parentRef.current)
+      }}
+      onKeyDown={(event) => {
+        if (!handleSelectAllShortcut(event)) return
+        setSelectedId(null)
+        onSelectedDocIndexesChange(allDocumentIndexes(docs.length))
       }}
     >
       <div className="virtual-inner" style={{ height: rowVirtualizer.getTotalSize() }}>

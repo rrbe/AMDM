@@ -20,7 +20,8 @@ import { MAX_AUTO_WIDTH, measureTableColumnWidths } from '@renderer/lib/tableCol
 import { useHorizontalReorder } from '@renderer/lib/useHorizontalReorder'
 import { coerceEdit, editableText } from '@renderer/lib/cellEdit'
 import { confirmDeleteDoc, docHasId, type DocActionContext } from '@renderer/lib/docActions'
-import { computeVisibleSelection } from '@renderer/lib/selection'
+import { allDocumentIndexes, computeVisibleSelection } from '@renderer/lib/selection'
+import { handleSelectAllShortcut } from '@renderer/lib/keyboardShortcuts'
 import { getActiveResult, getActiveTab, useAppStore } from '@renderer/store/useAppStore'
 import { ContextMenu, type ContextMenuEntry } from '@renderer/components/ContextMenu'
 import {
@@ -301,9 +302,13 @@ export function TableView({
     setMenu(null)
   }, [nestedDisplay])
 
-  // Cmd/Ctrl+C copies the focused cell. Row/document copies live in the context menu.
+  // Cmd/Ctrl+C copies the focused cell or the whole table after selecting all rows.
   useCopyHotkey(() => {
     if (preview) return null
+    if (!selectedCell && rows.length > 0 && selectedRows.size === rows.length) {
+      const picked = rows.map(({ sourceIndex }) => docs[sourceIndex])
+      return toPlainJson(picked.length === 1 ? picked[0] : picked)
+    }
     return tableCellCopyText(docs, selectedCell ? { row: selectedCell.row, col: selectedCell.col.path } : null)
   })
 
@@ -479,6 +484,11 @@ export function TableView({
       onMouseDown={(e) => {
         if (!e.currentTarget.contains(e.target as Node)) return
         if (!(e.target as HTMLElement).closest('input, textarea, .cm-editor')) claimCopyFocus(parentRef.current)
+      }}
+      onKeyDown={(event) => {
+        if (!docs.length || !handleSelectAllShortcut(event)) return
+        setSelectedCell(null)
+        onSelectedDocIndexesChange(allDocumentIndexes(docs.length))
       }}
     >
       <div className="tbl" style={{ width: totalWidth, height: rowVirtualizer.getTotalSize() + headerHeight }}>

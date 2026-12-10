@@ -23,6 +23,12 @@ export interface SelectionState {
   anchor: number | null
 }
 
+export function allDocumentIndexes(count: number): Set<number> {
+  const selection = new Set<number>()
+  for (let index = 0; index < count; index++) selection.add(index)
+  return selection
+}
+
 export function computeSelection(
   prev: ReadonlySet<number>,
   clicked: number,

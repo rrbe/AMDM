@@ -19,7 +19,8 @@ import {
   gridVisibleFieldIndexes
 } from '@renderer/lib/gridLayout'
 import { inlineText } from '@renderer/lib/format'
-import { computeSelection } from '@renderer/lib/selection'
+import { allDocumentIndexes, computeSelection } from '@renderer/lib/selection'
+import { handleSelectAllShortcut } from '@renderer/lib/keyboardShortcuts'
 import { confirmDeleteDoc, docHasId, type DocActionContext } from '@renderer/lib/docActions'
 import { claimCopyFocus, useCopyHotkey } from '@renderer/lib/useCopyHotkey'
 import { copyText, plainScalarText, toCsv, toPlainJson, toPlainKeyValue, toTsv } from '@renderer/lib/resultCopy'
@@ -294,6 +295,11 @@ export function GridView({
       onMouseDown={(event) => {
         if (!event.currentTarget.contains(event.target as Node)) return
         claimCopyFocus((event.target as Element).closest<HTMLButtonElement>('button') ?? parentRef.current)
+      }}
+      onKeyDown={(event) => {
+        if (loading || !docs.length || !handleSelectAllShortcut(event)) return
+        viewState.focused = null
+        onSelectedDocIndexesChange(allDocumentIndexes(docs.length))
       }}
       onFocusCapture={(event) => {
         const card = (event.target as Element).closest<HTMLElement>('[data-doc-index]')

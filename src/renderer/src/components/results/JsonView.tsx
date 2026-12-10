@@ -8,6 +8,7 @@ import { ContextMenu, type ContextMenuEntry } from '@renderer/components/Context
 import { copyText, toPlainJson } from '@renderer/lib/resultCopy'
 import { useCopyHotkey } from '@renderer/lib/useCopyHotkey'
 import { resultSelectionText } from '@renderer/lib/resultTextSelection'
+import { handleSelectAllShortcut } from '@renderer/lib/keyboardShortcuts'
 import { AdvancedJsonCopyModal } from './AdvancedJsonCopyModal'
 import { jsonCopyMenuItems } from './documentFormatMenus'
 import { useResultTimeZone } from './ResultTimeZone'
@@ -41,14 +42,17 @@ interface JsonViewProps {
   fontSize: number
   folding?: JsonFoldingState
   controlsContainer: HTMLElement | null
+  selection?: { allSelected: boolean; onChange: (allSelected: boolean) => void }
 }
 
-export function JsonView({ value, appendKey, visibleFields = null, onSelectFields, fontSize, controlsContainer, folding }: JsonViewProps): React.JSX.Element {
+export function JsonView({ value, appendKey, visibleFields = null, onSelectFields, fontSize, controlsContainer, folding, selection }: JsonViewProps): React.JSX.Element {
   const timeZone = useResultTimeZone()
   const fieldSort = useAppStore((s) => s.settings.resultFieldSort)
   const idFirst = useAppStore((s) => s.settings.resultIdFirst)
   const { t } = useTranslation()
-  const [allSelected, setAllSelected] = useState(false)
+  const [previewAllSelected, setPreviewAllSelected] = useState(false)
+  const allSelected = selection?.allSelected ?? previewAllSelected
+  const setAllSelected = selection?.onChange ?? setPreviewAllSelected
   const [advancedCopy, setAdvancedCopy] = useState<unknown[] | null>(null)
   const [menu, setMenu] = useState<{ x: number; y: number; items: ContextMenuEntry[] } | null>(null)
 
@@ -69,23 +73,8 @@ export function JsonView({ value, appendKey, visibleFields = null, onSelectField
     return () => controller.abort()
   }, [input])
 
-  // A fresh result clears any lingering "all selected" state.
-  useEffect(() => setAllSelected(false), [value, visibleFields])
-
-  // Cmd/Ctrl+A → mark the whole result selected (and kill the overflowing
-  // native select-all). Cmd+C then copies the full plain JSON.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent): void => {
-      if ((e.key !== 'a' && e.key !== 'A') || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return
-      const el = document.activeElement
-      if (el instanceof Element && el.closest('input, textarea, [contenteditable="true"], .cm-editor')) return
-      e.preventDefault()
-      window.getSelection()?.removeAllRanges()
-      setAllSelected(true)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  // A fresh preview clears its local selection.
+  useEffect(() => setPreviewAllSelected(false), [value, visibleFields])
 
   // ⌘C with no drag-selection copies the whole result as pure JSON (the JSON
   // view has no per-row/cell selection model); a real text selection still
@@ -113,7 +102,14 @@ export function JsonView({ value, appendKey, visibleFields = null, onSelectField
   }
 
   return (
-    <div className="json-view-wrap relative" aria-busy={!lines} inert={!lines}>
+    <div
+      className="json-view-wrap relative"
+      aria-busy={!lines}
+      inert={!lines}
+      onKeyDown={(event) => {
+        if (handleSelectAllShortcut(event)) setAllSelected(true)
+      }}
+    >
       {!lines && <Loader2 className="pointer-events-none absolute right-3 top-3 animate-spin" size={14} aria-label={t('common.loading')} />}
       <FoldableJsonLines
         lines={displayedLines}

@@ -1,4 +1,5 @@
 import type { KeyboardShortcutId } from '@shared/types'
+import type { KeyboardEvent } from 'react'
 
 export const SHORTCUT_HINT_DELAY_MS = 500
 
@@ -23,6 +24,21 @@ function hasPrimaryModifier(event: ShortcutKeyEvent, isMac: boolean): boolean {
 
 export function isPrimaryShortcut(event: ShortcutKeyEvent, key: string, isMac: boolean): boolean {
   return hasPrimaryModifier(event, isMac) && event.key.toLowerCase() === key.toLowerCase()
+}
+
+export function handleSelectAllShortcut(event: KeyboardEvent<HTMLElement>): boolean {
+  const target = event.target
+  if (
+    event.defaultPrevented ||
+    !isPrimaryShortcut(event, 'a', isMacPlatform()) ||
+    !(target instanceof Element) ||
+    !event.currentTarget.contains(target) ||
+    target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')
+  ) return false
+
+  event.preventDefault()
+  event.currentTarget.ownerDocument.getSelection()?.removeAllRanges()
+  return true
 }
 
 /** Cmd+Shift on macOS, Ctrl+Shift elsewhere. */

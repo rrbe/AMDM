@@ -17,7 +17,7 @@ import { isExtended } from '@renderer/lib/ejson'
 import { ResultFieldSelect } from './ResultFieldSelect'
 import { Modal } from '@renderer/components/common/Modal'
 import { consoleText } from '@renderer/lib/consoleOutput'
-import { selectedIndexesInOrder } from '@renderer/lib/selection'
+import { allDocumentIndexes, selectedIndexesInOrder } from '@renderer/lib/selection'
 import { ContextMenu } from '@renderer/components/ContextMenu'
 import { DocumentTabStrip } from '@renderer/components/common/DocumentTabStrip'
 import { DocumentTab } from '@renderer/components/common/DocumentTab'
@@ -526,7 +526,24 @@ function ResultPanelContent({
                 docCtx={docCtx}
               />
             )}
-            {(!view || view === 'json') && <JsonView appendKey={appendKey} folding={foldingFor('json')} value={view ? docs : result.data} visibleFields={visibleFields} onSelectFields={openFieldModal} fontSize={dataFontSize} controlsContainer={foldControls} />}
+            {(!view || view === 'json') && (
+              <JsonView
+                appendKey={appendKey}
+                folding={foldingFor('json')}
+                value={view ? docs : result.data}
+                visibleFields={visibleFields}
+                onSelectFields={openFieldModal}
+                fontSize={dataFontSize}
+                controlsContainer={foldControls}
+                selection={{
+                  allSelected: docs.length > 0 && selectedDocIndexes.size === docs.length,
+                  onChange: (allSelected) => {
+                    if (allSelected) setSelectedDocIndexes(allDocumentIndexes(docs.length))
+                    else if (selectedDocIndexes.size) setSelectedDocIndexes(new Set())
+                  }
+                }}
+              />
+            )}
             {view === 'grid' && gridState && (
               <GridView
                 key={active?.id}
