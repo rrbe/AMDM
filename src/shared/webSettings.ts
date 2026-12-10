@@ -19,7 +19,6 @@ export function mergeWebSettings(
   const numbers = [
     next.sidebarWidth,
     next.editorHeight,
-    next.queryLimit,
     next.queryTimeoutMS,
     next.historyLimit,
     next.editorFontSize,
@@ -38,7 +37,7 @@ export function mergeWebSettings(
     !["system", "en", "zh-CN", "zh-TW"].includes(next.language) ||
     !(next.dateTimeZone === "system" || isValidTimeZone(next.dateTimeZone)) ||
     numbers.some((item) => !Number.isFinite(item)) ||
-    !QUERY_LIMITS.includes(next.queryLimit as (typeof QUERY_LIMITS)[number]) ||
+    !QUERY_LIMITS.includes(next.queryLimit) ||
     !QUERY_TIMEOUTS_MS.includes(
       next.queryTimeoutMS as (typeof QUERY_TIMEOUTS_MS)[number],
     ) ||

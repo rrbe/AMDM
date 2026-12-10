@@ -35,6 +35,7 @@ import { FoldableJsonLines, type JsonFoldingState } from './FoldableJsonLines'
 
 interface JsonViewProps {
   value: unknown
+  appendKey?: string
   visibleFields?: string[] | null
   onSelectFields?: () => void
   fontSize: number
@@ -42,7 +43,7 @@ interface JsonViewProps {
   controlsContainer: HTMLElement | null
 }
 
-export function JsonView({ value, visibleFields = null, onSelectFields, fontSize, controlsContainer, folding }: JsonViewProps): React.JSX.Element {
+export function JsonView({ value, appendKey, visibleFields = null, onSelectFields, fontSize, controlsContainer, folding }: JsonViewProps): React.JSX.Element {
   const timeZone = useResultTimeZone()
   const fieldSort = useAppStore((s) => s.settings.resultFieldSort)
   const idFirst = useAppStore((s) => s.settings.resultIdFirst)
@@ -51,7 +52,7 @@ export function JsonView({ value, visibleFields = null, onSelectFields, fontSize
   const [advancedCopy, setAdvancedCopy] = useState<unknown[] | null>(null)
   const [menu, setMenu] = useState<{ x: number; y: number; items: ContextMenuEntry[] } | null>(null)
 
-  const input = useMemo(() => ({ value, visibleFields, timeZone, sort: fieldSort, idFirst }), [value, visibleFields, timeZone, fieldSort, idFirst])
+  const input = useMemo(() => ({ value, appendKey, visibleFields, timeZone, sort: fieldSort, idFirst }), [value, appendKey, visibleFields, timeZone, fieldSort, idFirst])
   const [prepared, setPrepared] = useState<{ input: typeof input; lines?: JsonLineSource<JsonLine>; error?: Error }>()
   const lines = prepared?.input === input ? prepared.lines : cachedResultJsonLines(value, visibleFields, input)
   useEffect(() => {
@@ -104,7 +105,8 @@ export function JsonView({ value, visibleFields = null, onSelectFields, fontSize
   }
 
   if (prepared?.input === input && prepared.error) throw prepared.error
-  const displayedLines = lines ?? (prepared && prepared.input.value === value ? prepared.lines : undefined)
+  const displayedLines = lines ?? (prepared &&
+    (prepared.input.value === value || (appendKey && prepared.input.appendKey === appendKey)) ? prepared.lines : undefined)
   if (!displayedLines) return <div className="center-msg muted" aria-busy="true">{t('common.loading')}</div>
   if (displayedLines.length === 0) {
     return <div className="center-msg muted">{t('json.noOutput')}</div>

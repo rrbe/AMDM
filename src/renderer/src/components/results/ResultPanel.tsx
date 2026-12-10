@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Braces, ChartColumn, Check, ChevronLeft, ChevronRight, Copy, LayoutGrid, Maximize2, Minimize2, Network, Pin, PinOff, Settings, Table, Table2 } from 'lucide-react'
+import { Braces, ChartColumn, Check, ChevronLeft, ChevronRight, Copy, LayoutGrid, Loader2, Maximize2, Minimize2, Network, Pin, PinOff, Settings, Table, Table2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { QUERY_LIMITS, RESULT_VIEWS, type JsonEncoding, type ResultExportFormat, type ShellResult } from '@shared/types'
+import { QUERY_LIMITS, RESULT_VIEWS, type JsonEncoding, type ResultExportFormat, type ResultPageSize, type ShellResult } from '@shared/types'
 import { useAppStore, getActiveTab, getActiveResult } from '@renderer/store/useAppStore'
 import type { ResultChartConfig } from '@renderer/lib/resultChart'
 import { RESULT_VIEW_LABELS, resultTabLabel, type ResultFoldView, type ResultTab } from '@renderer/lib/tabs'
@@ -50,11 +50,6 @@ const ChartView = lazy(async () => ({ default: (await import('./ChartView')).Cha
 const EMPTY_FOLDED_LINES: number[] = []
 const TimeZoneSelect = lazy(async () => ({
   default: (await import('@renderer/components/ui/TimeZoneSelect')).TimeZoneSelect
-}))
-
-const QUERY_LIMIT_OPTIONS = QUERY_LIMITS.map((value) => ({
-  label: String(value),
-  value
 }))
 
 function ViewShortcutHint({ number }: { number: number }): React.JSX.Element {
@@ -112,20 +107,23 @@ function ResultPanelContent({
   const results = useAppStore((s) => getActiveTab(s).results)
   const active = useAppStore((s) => getActiveResult(s))
   const result = active?.result ?? null
+  const loadMoreResult = useAppStore((s) => s.loadMoreResult)
+  const appendKey = active?.pageMode && result?.resultId ? `${result.resultId}:${active.pageMode}` : undefined
   const visibleFields = useAppStore((s) => getActiveTab(s).visibleFields)
   const setVisibleFields = useAppStore((s) => s.setVisibleFields)
   // Normalize to a documents array for the result views. 'value' / 'ack' get
   // wrapped in a single-element array so the same renderers apply uniformly.
   const docs = useMemo(() => result ? normalizeDocs(result) : [], [result])
-  const gridStates = useRef(new Map<string, { data: unknown; kind: ShellResult['kind']; state: GridViewState }>())
+  const gridStates = useRef(new Map<string, { data: unknown; kind: ShellResult['kind']; appendKey?: string; state: GridViewState }>())
   const gridState = useMemo(() => {
     if (!active || !result) return null
     const cached = gridStates.current.get(active.id)
-    if (cached && cached.kind === result.kind && Object.is(cached.data, result.data)) return cached.state
+    if (cached && cached.kind === result.kind &&
+      (Object.is(cached.data, result.data) || (appendKey && appendKey === cached.appendKey))) return cached.state
     const state: GridViewState = { firstDocIndex: 0, rowOffset: 0, focused: null, anchor: null }
-    gridStates.current.set(active.id, { data: result.data, kind: result.kind, state })
+    gridStates.current.set(active.id, { data: result.data, kind: result.kind, appendKey, state })
     return state
-  }, [active?.id, result])
+  }, [active?.id, result, appendKey])
   useEffect(() => useAppStore.subscribe((state, previous) => {
     if (state.tabs === previous.tabs) return
     const liveIds = new Set<string>()
@@ -145,7 +143,7 @@ function ResultPanelContent({
   const views = enabledViews.filter((mode) => mode !== 'chart' || result?.kind === 'documents')
   const view = active?.resultView && views.includes(active.resultView) ? active.resultView : views[0]
   const fieldSort = useAppStore((s) => s.settings.resultFieldSort)
-  const fieldInfo = useResultFieldInfo(docs, view === 'table' || view === 'chart')
+  const fieldInfo = useResultFieldInfo(docs, view === 'table' || view === 'chart', appendKey)
   const displayFields = useMemo(() => {
     if (!fieldInfo) return []
     if (visibleFields === null) return fieldInfo.fields
@@ -274,9 +272,10 @@ function ResultPanelContent({
     if (!result && expanded) onExpandedChange(false)
   }, [result, expanded, onExpandedChange])
 
+  const pagedData = appendKey ? undefined : result?.data
   useEffect(() => {
     setSelectedDocIndexes(new Set())
-  }, [active?.id, result?.data])
+  }, [active?.id, appendKey, pagedData])
 
   useEffect(() => {
     if (view !== 'table') setTableDocumentOrder(null)
@@ -345,8 +344,10 @@ function ResultPanelContent({
     )
   }
 
-  const documentOrder = view === 'table' && tableDocumentOrder ? tableDocumentOrder : docs.map((_, index) => index)
-  const selectedDocuments = selectedIndexesInOrder(selectedDocIndexes, documentOrder)
+  const selectedOrder = selectedDocIndexes.size && view === 'table' && tableDocumentOrder
+    ? selectedIndexesInOrder(selectedDocIndexes, tableDocumentOrder)
+    : [...selectedDocIndexes].sort((a, b) => a - b)
+  const selectedDocuments = selectedOrder
     .filter((index) => index >= 0 && index < docs.length)
     .map((index) => docs[index])
   const openSelectionExport = (format: ResultExportFormat, documents: unknown[], jsonEncoding?: JsonEncoding): void => {
@@ -449,7 +450,7 @@ function ResultPanelContent({
                     : result.totalStatus === 'unavailable' ? 'result.totalUnavailable' : 'result.totalUnknown')}
             </span>
             <span className="result-meta-separator" aria-hidden="true" />
-            <PageSizeControl />
+            <PageSizeControl pageable={!!result.pageable} />
             <span className="result-meta-separator" aria-hidden="true" />
             <ResultPager result={result} />
           </div>
@@ -477,7 +478,19 @@ function ResultPanelContent({
         <ResultExpandButton expanded={expanded} onExpandedChange={onExpandedChange} />
       </div>
 
-      <div className="result-body">
+      <div
+        className="result-body"
+        onScrollCapture={active?.pageMode === 'scroll' && !active.pageReadIssue && result.truncated && !showConsole
+          ? (event) => {
+              const target = event.target
+              if (target instanceof HTMLElement && event.currentTarget.contains(target) &&
+                target.matches('.virtual-scroller, .table-scroller, [data-result-scroller]') &&
+                target.scrollTop > 0 && target.scrollHeight - target.scrollTop - target.clientHeight < 32) {
+                void loadMoreResult(active.id)
+              }
+            }
+          : undefined}
+      >
         {showConsole ? (
           <ConsoleView folding={foldingFor('console')} output={result.output!} fontSize={dataFontSize} truncated={result.outputTruncated} controlsContainer={foldControls} />
         ) : view === 'chart' && result.kind === 'documents' ? (
@@ -504,7 +517,7 @@ function ResultPanelContent({
                 docCtx={docCtx}
               />
             )}
-            {(!view || view === 'json') && <JsonView folding={foldingFor('json')} value={view ? docs : result.data} visibleFields={visibleFields} onSelectFields={openFieldModal} fontSize={dataFontSize} controlsContainer={foldControls} />}
+            {(!view || view === 'json') && <JsonView appendKey={appendKey} folding={foldingFor('json')} value={view ? docs : result.data} visibleFields={visibleFields} onSelectFields={openFieldModal} fontSize={dataFontSize} controlsContainer={foldControls} />}
             {view === 'grid' && gridState && (
               <GridView
                 key={active?.id}
@@ -824,16 +837,21 @@ function ResultMeta({
 function ResultPager({ result }: { result: ShellResult }): React.JSX.Element | null {
   const { t } = useTranslation()
   const skip = useAppStore((s) => getActiveResult(s)?.skip ?? 0)
+  const entry = useAppStore((s) => getActiveResult(s))
+  const pageMode = entry?.pendingPageMode ?? entry?.pageMode
+  const issue = entry?.pageReadIssue
   const pageSize = result.pageSize ?? 50
   const running = useAppStore((s) => getActiveTab(s).running)
   const loadPage = useAppStore((s) => s.loadPage)
+  const loadMoreResult = useAppStore((s) => s.loadMoreResult)
 
   const count = result.count ?? 0
   const from = count === 0 ? 0 : skip + 1
   const to = count === 0 ? 0 : skip + count
+  const nextLabel = t(pageMode === 'scroll' ? 'result.loadMore' : 'result.nextPage')
   return (
     <div className="result-pager">
-      <Tooltip content={t('result.prevPage')}>
+      {!pageMode && <Tooltip content={t('result.prevPage')}>
         <button
           className="ghost"
           disabled={!result.pageable || skip === 0 || running}
@@ -842,43 +860,55 @@ function ResultPager({ result }: { result: ShellResult }): React.JSX.Element | n
         >
           <ChevronLeft size={15} />
         </button>
-      </Tooltip>
+      </Tooltip>}
       <span className="result-range" aria-live="polite">
         {from}–{to}
       </span>
-      <Tooltip content={t('result.nextPage')}>
+      {pageMode && running && <Loader2 size={14} className="animate-spin" role="status" aria-label={t('common.loading')} />}
+      {pageMode && issue && !running && (
+        <span className="text-muted-foreground" title={issue.error}>
+          {t(issue.error ? 'result.loadFailed' : 'result.loadStopped')}
+        </span>
+      )}
+      {pageMode !== 'all' && <Tooltip content={nextLabel}>
         <button
           className="ghost"
           disabled={!result.pageable || !result.truncated || running}
-          aria-label={t('result.nextPage')}
-          onClick={() => void loadPage(skip + pageSize)}
+          aria-label={nextLabel}
+          onClick={() => pageMode === 'scroll' ? void loadMoreResult(entry!.id) : void loadPage(skip + pageSize)}
         >
           <ChevronRight size={15} />
         </button>
-      </Tooltip>
+      </Tooltip>}
     </div>
   )
 }
 
 /** Display page size belongs to the focused result, independent of query limits. */
-function PageSizeControl(): React.JSX.Element {
+function PageSizeControl({ pageable }: { pageable: boolean }): React.JSX.Element {
   const { t } = useTranslation()
-  const pageSize = useAppStore((s) => getActiveResult(s)?.result.pageSize ?? s.settings.queryLimit)
+  const pageSize = useAppStore((s) => {
+    const active = getActiveResult(s)
+    return active?.pendingPageMode ?? active?.pageMode ?? active?.result.pageSize ?? s.settings.queryLimit
+  })
   const setResultPageSize = useAppStore((s) => s.setResultPageSize)
   const running = useAppStore((s) => getActiveTab(s).running)
 
   return (
     <div className="page-size">
-      <span>{t('result.pageSizeLabel')}</span>
-      <Select<number>
+      {typeof pageSize === 'number' && <span>{t('result.pageSizeLabel')}</span>}
+      <Select<ResultPageSize>
         value={pageSize}
-        options={QUERY_LIMIT_OPTIONS}
+        options={QUERY_LIMITS.map((value) => typeof value === 'number'
+          ? { label: String(value), value }
+          : { label: t(`result.pageSize_${value}`), value, disabled: !pageable })}
         disabled={running}
         onChange={(n) => void setResultPageSize(n)}
-        className="h-6 w-[72px] px-2 text-center text-xs"
+        className={`h-6 px-2 text-center text-xs ${typeof pageSize === 'number' ? 'w-[72px]' : 'w-auto'}`}
+        popupClassName="whitespace-nowrap"
         aria-label={t('result.pageSizeLabel')}
       />
-      <span>{t('result.pageSizeSuffix')}</span>
+      {typeof pageSize === 'number' && <span>{t('result.pageSizeSuffix')}</span>}
     </div>
   )
 }

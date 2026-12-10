@@ -7,6 +7,15 @@ const result = (id: string, pageSize = 50): ShellResult => ({
   kind: 'documents', data: [{n:1}], count: 1, resultId: id, pageSize, skip: 0,
   pageable: true, truncated: true, totalStatus: 'known', totalCount: 100
 })
+const resultPage = (resultId: string, skip: number, pageSize: number): ShellResult => {
+  const totalCount = 451
+  const count = Math.min(pageSize, totalCount - skip)
+  return {
+    ...result(resultId, pageSize), skip, count, totalCount,
+    data: Array.from({ length: count }, (_, i) => skip + i),
+    truncated: skip + count < totalCount
+  }
+}
 const execute = vi.fn()
 const page = vi.fn()
 const release = vi.fn()
@@ -24,6 +33,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   execute.mockResolvedValue(result('backend'))
   page.mockImplementation(async (request) => ({...result(request.resultId,request.pageSize),skip:request.skip}))
+  update.mockImplementation(async (patch) => ({ ...DEFAULT_SETTINGS, ...patch }))
 })
 afterEach(() => {
   useAppStore.setState({ tabs: [createTab('empty')], activeTabId:'empty' })
@@ -31,15 +41,24 @@ afterEach(() => {
 })
 
 describe('display pagination', () => {
-  it('changes only the focused display size, without updating query text, defaults, execution time, or history', async () => {
+  it('uses the selected display size for the focused result and as the default for a different query', async () => {
+    useAppStore.setState({ settings: { ...DEFAULT_SETTINGS, queryLimit: 100 } })
+    execute.mockResolvedValueOnce(result('backend', 100))
     await useAppStore.getState().runShell()
     const initial = useAppStore.getState().tabs[0].results[0]
-    await useAppStore.getState().setResultPageSize(10)
+    await useAppStore.getState().setResultPageSize(500)
     expect(execute).toHaveBeenCalledOnce()
-    expect(page).toHaveBeenCalledWith(expect.objectContaining({resultId:'backend',pageSize:10,skip:0}))
-    expect(update).not.toHaveBeenCalled()
-    expect(useAppStore.getState().tabs[0]).toMatchObject({ code:query, results:[{id:initial.id,executedAt:initial.executedAt,result:{pageSize:10}}] })
-    expect(useAppStore.getState().settings.queryLimit).toBe(50)
+    expect(page).toHaveBeenCalledWith(expect.objectContaining({ resultId: 'backend', pageSize: 500, skip: 0 }))
+    expect(update).toHaveBeenCalledWith({ queryLimit: 500 })
+    expect(useAppStore.getState().tabs[0]).toMatchObject({
+      code: query,
+      results: [{ id: initial.id, executedAt: initial.executedAt, result: { pageSize: 500 } }]
+    })
+
+    const nextQuery = 'db.other.find().limit(50)'
+    execute.mockResolvedValueOnce(result('next', 500))
+    await useAppStore.getState().runShell(nextQuery)
+    expect(execute).toHaveBeenLastCalledWith(expect.objectContaining({ code: nextQuery, pageSize: 500 }))
   })
 
   it('retains paging state per result and patches the correct result if focus switches during a page read', async () => {
@@ -56,6 +75,61 @@ describe('display pagination', () => {
     finish({...result('backend'),skip:50})
     await reading
     expect(useAppStore.getState().tabs[0].results).toMatchObject([{skip:50,result:{pageSize:50}}, {skip:0,result:{pageSize:20}}])
+  })
+
+  it('loads one batch at a time in scroll mode and remembers it for later queries', async () => {
+    execute.mockImplementation(async ({ pageSize }) => resultPage('backend', 0, pageSize))
+    page.mockImplementation(async ({ resultId, skip, pageSize }) => resultPage(resultId, skip, pageSize))
+    await useAppStore.getState().runShell()
+    await useAppStore.getState().setResultPageSize('scroll')
+    const first = useAppStore.getState().tabs[0].results[0]
+    expect(first).toMatchObject({ pageMode: 'scroll', skip: 0, result: { count: 200, truncated: true } })
+    expect(update).toHaveBeenCalledWith({ queryLimit: 'scroll' })
+    await useAppStore.getState().loadMoreResult(first.id)
+    expect(useAppStore.getState().tabs[0].results[0].result.data).toEqual(Array.from({ length: 400 }, (_, i) => i))
+    expect(page.mock.calls.map(([request]) => request.skip)).toEqual([0, 200])
+    expect(execute).toHaveBeenCalledOnce()
+
+    execute.mockImplementationOnce(async ({ pageSize }) => resultPage('next', 0, pageSize))
+    await useAppStore.getState().runShell('db.other.find()')
+    expect(useAppStore.getState().tabs[0].results[1]).toMatchObject({ pageMode: 'scroll', result: { count: 200 } })
+    expect(page).toHaveBeenCalledTimes(2)
+  })
+
+  it('reads every bounded batch in load-all mode without rerunning the active query', async () => {
+    execute.mockImplementation(async ({ pageSize }) => resultPage('backend', 0, pageSize))
+    page.mockImplementation(async ({ resultId, skip, pageSize }) => resultPage(resultId, skip, pageSize))
+    await useAppStore.getState().runShell()
+    await useAppStore.getState().setResultPageSize('all')
+    const first = useAppStore.getState().tabs[0].results[0]
+    expect(first).toMatchObject({ pageMode: 'all', skip: 0, result: { count: 451, truncated: false } })
+    expect(first.result.data).toEqual(Array.from({ length: 451 }, (_, i) => i))
+    expect(page.mock.calls.map(([request]) => [request.skip, request.pageSize])).toEqual([[0, 200], [200, 200], [400, 200]])
+    expect(execute).toHaveBeenCalledOnce()
+    expect(update).toHaveBeenCalledWith({ queryLimit: 'all' })
+
+    execute.mockImplementationOnce(async ({ pageSize }) => resultPage('next', 0, pageSize))
+    await useAppStore.getState().runShell('db.other.find()')
+    expect(useAppStore.getState().tabs[0].results[1]).toMatchObject({ pageMode: 'all', result: { count: 451, truncated: false } })
+    expect(page.mock.calls.slice(3).map(([request]) => request.skip)).toEqual([200, 400])
+  })
+
+  it('keeps the rows already read when a full load is stopped', async () => {
+    useAppStore.setState({ settings: { ...DEFAULT_SETTINGS, queryLimit: 'all' } })
+    execute.mockImplementation(async ({ pageSize }) => resultPage('backend', 0, pageSize))
+    let finish!: (value: ShellResult) => void
+    page.mockImplementation(() => new Promise(resolve => { finish = resolve }))
+    const reading = useAppStore.getState().runShell()
+    await vi.waitFor(() => expect(page).toHaveBeenCalledOnce())
+    await useAppStore.getState().stopShell()
+    const { api } = window
+    expect(api.shell.abort).toHaveBeenCalledWith(page.mock.lastCall?.[0].execId)
+    finish({ kind: 'error', error: 'stopped', failureKind: 'cancelled' })
+    await reading
+    const tab = useAppStore.getState().tabs[0]
+    expect(tab).toMatchObject({ running: false, runFailed: false, results: [{ result: { count: 200 }, pageReadIssue: {} }] })
+    expect(page).toHaveBeenCalledOnce()
+    expect(useAppStore.getState().notifications).toEqual([])
   })
 
   it('preserves displayed documents and the display size if fetching a page fails', async () => {

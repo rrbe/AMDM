@@ -16,6 +16,13 @@ it('accepts the Grid height modes and rejects invalid input', () => {
   expect(() => mergeWebSettings(DEFAULT_SETTINGS, { gridHeightMode: 'auto' as never })).toThrow('Invalid settings patch.')
 })
 
+it('persists fixed page sizes and both result loading modes', () => {
+  for (const queryLimit of [100, 'scroll', 'all'] as const) {
+    expect(mergeWebSettings(DEFAULT_SETTINGS, { queryLimit }).queryLimit).toBe(queryLimit)
+  }
+  expect(() => mergeWebSettings(DEFAULT_SETTINGS, { queryLimit: 2001 })).toThrow('Invalid settings patch.')
+})
+
 describe('mergeWebSettings time zones', () => {
   it('accepts the app display time zone', () => {
     expect(mergeWebSettings(DEFAULT_SETTINGS, {

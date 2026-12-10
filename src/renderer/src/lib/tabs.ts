@@ -5,7 +5,7 @@
  * outcomes can be compared side by side.
  * Keeping the list/label logic here (no store, no React) makes it unit-testable.
  */
-import type { ResultView, ShellResult } from '@shared/types'
+import type { ResultPageMode, ResultView, ShellResult } from '@shared/types'
 import type { ResultChartConfig } from './resultChart'
 
 export type { ResultView }
@@ -38,6 +38,9 @@ export interface ResultTab {
   query: ResultQuery | null
   /** Page offset of the current result page (0 = first page). */
   skip: number
+  pageMode?: ResultPageMode
+  pendingPageMode?: ResultPageMode
+  pageReadIssue?: { error?: string }
 }
 
 /** Upper bound on unpinned results per tab; the oldest is evicted when a new run
@@ -244,10 +247,14 @@ export function appendResult(
   id: string,
   result: ShellResult,
   query: ResultQuery | null,
-  max = MAX_RESULT_TABS
+  max = MAX_RESULT_TABS,
+  pageMode?: ResultPageMode
 ): Partial<QueryTab> {
   const seq = tab.resultSeq + 1
-  const results: ResultTab[] = [...tab.results, { id, seq, result, executedAt: Date.now(), query, skip: 0, resultView: 'tree' }]
+  const results: ResultTab[] = [...tab.results, {
+    id, seq, result, executedAt: Date.now(), query, skip: 0, resultView: 'tree',
+    ...(pageMode && { pageMode })
+  }]
   const unpinned = results.filter((entry) => !entry.pinned)
   // Display order can change; eviction still follows the run sequence.
   const evicted = new Set(

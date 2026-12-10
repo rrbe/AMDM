@@ -36,6 +36,8 @@ import type {
   ImportRequest,
   IndexInfo,
   MongoJsonSchema,
+  ResultPageMode,
+  ResultPageSize,
   SavedQuery,
   SavedQueryInput,
   SchemaModel,
@@ -242,9 +244,10 @@ interface AppState {
   /** Refresh the active result with a new execution, starting on page one. */
   refreshResult(): Promise<void>
   /** Browse the existing execution without evaluating its script again. */
-  loadPage(skip: number, pageSize?: number): Promise<void>
-  /** Change only the focused result's display page size. */
-  setResultPageSize(n: number): Promise<void>
+  loadPage(skip: number, pageSize?: ResultPageSize): Promise<void>
+  loadMoreResult(resultTabId: string): Promise<void>
+  /** Change the focused result's display size or loading mode and remember it. */
+  setResultPageSize(size: ResultPageSize): Promise<void>
   notify(input: NotificationInput): void
   dismissNotification(id: string): void
   clearNotifications(): void
@@ -403,11 +406,12 @@ function appendExecutionResult(
   tabId: string,
   execId: string,
   result: ShellResult,
-  query: ResultTab['query']
+  query: ResultTab['query'],
+  pageMode?: ResultPageMode
 ): Partial<AppState> {
   const tab = s.tabs.find((item) => item.id === tabId)
   if (!tab || tab.runningExecId !== execId) return {}
-  const patch = appendResult(tab, newResultId(), result, query)
+  const patch = appendResult(tab, newResultId(), result, query, MAX_RESULT_TABS, pageMode)
   const evicted = patch.results!.length < tab.results.length + 1
   return {
     tabs: patchTab(s.tabs, tabId, patch),
@@ -428,6 +432,74 @@ function appendExecutionResult(
 
 function ownsExecution(s: { tabs: QueryTab[] }, tabId: string, execId: string): boolean {
   return s.tabs.some((tab) => tab.id === tabId && tab.runningExecId === execId)
+}
+
+const RESULT_BATCH_SIZE = 200
+
+/** Read cached/cursor pages under the tab's existing Stop action. Publish once
+    per scroll request or full read so views prepare the accumulated rows once. */
+async function readResultPages(
+  tabId: string,
+  entry: ResultTab,
+  execId: string,
+  skip: number,
+  size: ResultPageSize
+): Promise<boolean> {
+  const resultId = entry.result.resultId!
+  const pageMode = typeof size === 'number' ? undefined : size
+  const pageSize = typeof size === 'number' ? size : RESULT_BATCH_SIZE
+  const append = pageMode !== undefined && skip > 0
+  const documents: unknown[] = append ? (entry.result.data as unknown[]).slice() : []
+  const owningTab = (): QueryTab | undefined => useAppStore.getState().tabs.find((tab) =>
+    tab.id === tabId && tab.runningExecId === execId &&
+    tab.results.some((item) => item.id === entry.id && item.result.resultId === resultId)
+  )
+  let page: ShellResult | undefined
+  let failure: ShellResult | undefined
+  let offset = skip
+  try {
+    do {
+      const tab = owningTab()
+      if (!tab || tab.stopping) break
+      const next = await window.api.shell.page({ resultId, skip: offset, pageSize, execId })
+      if (next.kind === 'error') {
+        failure = next
+        break
+      }
+      page = next
+      if (pageMode) {
+        const batch = next.data as unknown[]
+        documents.push(...batch)
+        offset += batch.length
+      }
+    } while (pageMode === 'all' && page.truncated)
+  } catch (e) {
+    failure = { kind: 'error', error: errMessage(e), errorName: 'IPCError', failureKind: 'ipc' }
+  }
+  const tab = owningTab()
+  if (!tab) return false
+  const pageReadIssue = failure || (tab.stopping && (!page || page.truncated))
+    ? { error: failure && isRunFailure(failure) ? failure.error : undefined }
+    : undefined
+  const lastPage = page
+  useAppStore.setState((state) => patchCurrentExecution(state, tabId, execId, (currentTab) => {
+    const current = currentTab.results.find((item) => item.id === entry.id)!
+    if (!lastPage) return patchResult(currentTab, entry.id, { pageReadIssue })
+    const result = {
+      ...current.result, ...lastPage,
+      ...(lastPage.totalStatus === 'counting' && current.result.totalStatus !== 'counting'
+        ? { totalStatus: current.result.totalStatus, totalCount: current.result.totalCount }
+        : {}),
+      ...(pageMode && { data: documents, count: documents.length, skip: 0 })
+    }
+    return patchResult(currentTab, entry.id, {
+      result, pageMode, pageReadIssue, skip: pageMode ? 0 : (lastPage.skip ?? skip),
+      ...(append ? {} : { foldedLines: {} })
+    })
+  }))
+  const notification = failure && shellFailureNotice(failure, tabId)
+  if (notification) useAppStore.getState().notify(notification)
+  return !!failure && isRunFailure(failure)
 }
 
 /** The tab present at first render (so init can point activeTabId at it). */
@@ -1437,7 +1509,9 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
     if (!code.trim()) return
     const database = tab.activeDatabase || 'test'
-    const { queryLimit: pageSize, queryTimeoutMS: timeoutMS } = get().settings
+    const { queryLimit, queryTimeoutMS: timeoutMS } = get().settings
+    const pageMode = typeof queryLimit === 'number' ? undefined : queryLimit
+    const pageSize = typeof queryLimit === 'number' ? queryLimit : RESULT_BATCH_SIZE
     const execId = newExecId()
     set((s) => ({
       tabs: patchTab(s.tabs, tabId, {
@@ -1458,7 +1532,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         if (result.resultId) void window.api.shell.release(result.resultId)
         return
       }
-      set((s) => appendExecutionResult(s, tabId, execId, result, query))
+      set((s) => appendExecutionResult(s, tabId, execId, result, query, pageMode))
       updateResultTotal(tabId, result)
       const notification = shellFailureNotice(result, tabId)
       if (notification && ownsExecution(get(), tabId, execId)) get().notify(notification)
@@ -1469,6 +1543,10 @@ export const useAppStore = create<AppState>((set, get) => ({
         if (get().catalogs[connectionId]?.collections[nextDatabase] === undefined) {
           void get().loadCollections(connectionId, nextDatabase)
         }
+      }
+      if (pageMode === 'all' && result.resultId && result.truncated) {
+        const entry = get().tabs.find((item) => item.id === tabId)?.results.find((item) => item.result === result)
+        if (entry) runFailed = await readResultPages(tabId, entry, execId, result.count ?? 0, pageMode)
       }
     } catch (e) {
       runFailed = true
@@ -1516,51 +1594,38 @@ export const useAppStore = create<AppState>((set, get) => ({
     const tabId = tab.id
     const rt = activeResult(tab)
     if (!rt?.result.resultId || tab.running || skip < 0) return
-    const resultId = rt.id
-    const pageSize = requestedPageSize ?? rt.result.pageSize ?? get().settings.queryLimit
+    const pageSize = requestedPageSize ?? rt.pageMode ?? rt.result.pageSize ?? DEFAULT_SETTINGS.queryLimit
     const execId = newExecId()
-    const ownsPage = (): boolean => ownsExecution(get(), tabId, execId) &&
-      !!get().tabs.find((t) => t.id === tabId)?.results.some((r) => r.id === resultId && r.result.resultId === rt.result.resultId)
+    const pendingPageMode = typeof requestedPageSize === 'string' ? requestedPageSize : undefined
     set((s) => ({
       tabs: patchTab(s.tabs, tabId, {
-        running: true, stopping: false, runFailed: false, runningExecId: execId
+        running: true, stopping: false, runFailed: false, runningExecId: execId,
+        ...(pendingPageMode && patchResult(tab, rt.id, { pendingPageMode }))
       })
     }))
     let runFailed = false
     try {
-      const page = await window.api.shell.page({ resultId: rt.result.resultId, skip, pageSize, execId })
-      runFailed = isRunFailure(page)
-      if (page.kind !== 'error') {
-        set((s) => patchCurrentExecution(s, tabId, execId, (t) => {
-          const current = t.results.find((r) => r.id === resultId)
-          if (!current || current.result.resultId !== rt.result.resultId) return {}
-          return patchResult(t, resultId, {
-            result: {
-              ...current.result, ...page,
-              ...(page.totalStatus === 'counting' && current.result.totalStatus !== 'counting'
-                ? { totalStatus: current.result.totalStatus, totalCount: current.result.totalCount }
-                : {})
-            }, skip: page.skip ?? skip, foldedLines: {}
-          })
-        }))
-      }
-      const notification = shellFailureNotice(page, tabId)
-      if (notification && ownsPage()) get().notify(notification)
-    } catch (e) {
-      runFailed = true
-      if (ownsPage()) {
-        get().notify(shellFailureNotice({ kind: 'error', error: errMessage(e), errorName: 'IPCError', failureKind: 'ipc' }, tabId)!)
-      }
+      runFailed = await readResultPages(tabId, rt, execId, skip, pageSize)
     } finally {
-      set((s) => patchCurrentExecution(s, tabId, execId, () => ({
-        running: false, stopping: false, runFailed, runningExecId: null
+      set((s) => patchCurrentExecution(s, tabId, execId, (current) => ({
+        running: false, stopping: false, runFailed, runningExecId: null,
+        ...(pendingPageMode && patchResult(current, rt.id, { pendingPageMode: undefined }))
       })))
     }
   },
 
-  async setResultPageSize(n) {
-    const pageSize = Math.min(2000, Math.max(1, Math.floor(n) || 1))
-    await get().loadPage(0, pageSize)
+  async loadMoreResult(resultTabId) {
+    const entry = getActiveResult(get())
+    if (entry?.id !== resultTabId || entry.pageMode !== 'scroll' || !entry.result.truncated) return
+    await get().loadPage(entry.result.count ?? 0)
+  },
+
+  async setResultPageSize(size) {
+    const pageSize = typeof size === 'number' ? Math.min(2000, Math.max(1, Math.floor(size) || 1)) : size
+    await Promise.all([
+      get().loadPage(0, pageSize),
+      pageSize !== get().settings.queryLimit ? get().updateSettings({ queryLimit: pageSize }) : undefined
+    ])
   },
 
   async runExplain() {
@@ -1626,7 +1691,9 @@ export const useAppStore = create<AppState>((set, get) => ({
     const rt = activeResult(tab)
     if (!rt?.query) return
     const resultId = rt.id
-    const pageSize = rt.result.pageSize ?? get().settings.queryLimit
+    const size = rt.pageMode ?? rt.result.pageSize ?? get().settings.queryLimit
+    const pageMode = typeof size === 'number' ? undefined : size
+    const pageSize = typeof size === 'number' ? size : RESULT_BATCH_SIZE
     const timeoutMS = get().settings.queryTimeoutMS
     const execId = newExecId()
     set((s) => ({
@@ -1653,12 +1720,15 @@ export const useAppStore = create<AppState>((set, get) => ({
       }
       set((s) =>
         patchCurrentExecution(s, tabId, execId, (t) =>
-          patchResult(t, resultId, { result, executedAt: Date.now(), skip: 0, foldedLines: {} })
+          patchResult(t, resultId, { result, pageMode, pageReadIssue: undefined, executedAt: Date.now(), skip: 0, foldedLines: {} })
         )
       )
       updateResultTotal(tabId, result)
       const notification = shellFailureNotice(result, tabId)
       if (notification && ownsExecution(get(), tabId, execId)) get().notify(notification)
+      if (pageMode === 'all' && result.resultId && result.truncated) {
+        runFailed = await readResultPages(tabId, { ...rt, result }, execId, result.count ?? 0, pageMode)
+      }
     } catch (e) {
       runFailed = true
       const result: ShellResult = {

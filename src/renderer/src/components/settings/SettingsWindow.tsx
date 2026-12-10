@@ -10,6 +10,7 @@ import {
   type CollectionSort,
   type KeyboardShortcutId,
   type Language,
+  type ResultPageSize,
   type TableNestedDisplay,
   type ThemeMode
 } from '@shared/types'
@@ -135,6 +136,8 @@ export function SettingsWindow({ onClose }: { onClose?: () => void }): React.JSX
         t('settings.sectionQuery'),
         t('settings.queryLimit'),
         t('settings.queryLimitHint'),
+        t('result.pageSize_scroll'),
+        t('result.pageSize_all'),
         t('settings.queryTimeout'),
         t('settings.queryTimeoutHint'),
         t('settings.historyLimit'),
@@ -524,10 +527,13 @@ export function SettingsWindow({ onClose }: { onClose?: () => void }): React.JSX
           {displayedSectionId === 'query' && (
             <>
               <Field label={t('settings.queryLimit')}>
-                <Select<number>
+                <Select<ResultPageSize>
                   value={settings.queryLimit}
                   onChange={(queryLimit) => void updateSettings({ queryLimit })}
-                  options={QUERY_LIMITS.map((value) => ({ label: String(value), value }))}
+                  options={QUERY_LIMITS.map((value) => ({
+                    label: typeof value === 'number' ? String(value) : t(`result.pageSize_${value}`),
+                    value
+                  }))}
                   aria-label={t('settings.queryLimit')}
                 />
               </Field>

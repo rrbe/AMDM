@@ -88,7 +88,7 @@ export function GridView({
   } | null>(null)
   const [advancedCopy, setAdvancedCopy] = useState<unknown[] | null>(null)
   const [menu, setMenu] = useState<{ x: number; y: number; items: ContextMenuEntry[] } | null>(null)
-  const [prepared, setPrepared] = useState<{ docs: unknown[]; fields: string[] | null; counts: number[] }>()
+  const [prepared, setPrepared] = useState<{ viewState: GridViewState; fields: string[] | null; counts: number[] }>()
   useEffect(() => {
     if (heightMode !== 'expanded') {
       setPrepared(undefined)
@@ -96,12 +96,12 @@ export function GridView({
     }
     const controller = new AbortController()
     void gridDocumentFieldCounts(docs, visibleFields, controller.signal).then((counts) => {
-      if (counts && !controller.signal.aborted) setPrepared({ docs, fields: visibleFields, counts })
+      if (counts && !controller.signal.aborted) setPrepared({ viewState, fields: visibleFields, counts })
     })
     return () => controller.abort()
-  }, [docs, visibleFields, heightMode])
+  }, [docs, visibleFields, heightMode, viewState])
   const expanded = heightMode === 'expanded'
-  const counts = expanded && prepared?.docs === docs && prepared.fields === visibleFields ? prepared.counts : undefined
+  const counts = expanded && prepared?.viewState === viewState && prepared.fields === visibleFields ? prepared.counts : undefined
   const loading = expanded && !counts
   const rows = useMemo(
     () => gridRows(docs.length, columns, fontSize, counts && gridRowFieldCounts(counts, columns)),
@@ -287,6 +287,7 @@ export function GridView({
     <div
       ref={parentRef}
       className={styles.scroller}
+      data-result-scroller
       style={{ fontSize }}
       aria-busy={loading}
       tabIndex={-1}

@@ -625,8 +625,8 @@ export interface AppSettings {
   contextPanelOpen: boolean
   /** Shell editor pane height in px (drag-resizable; clamped at the UI). */
   editorHeight: number
-  /** Initial display page size for new results; does not change query limits. */
-  queryLimit: number
+  /** Initial display size or loading mode for new results. */
+  queryLimit: ResultPageSize
   /** Default MongoDB maxTimeMS for read operations; 0 disables the limit. */
   queryTimeoutMS: number
   /** Maximum number of executed queries retained in History. */
@@ -684,7 +684,9 @@ export interface UpdateState {
   downloadProgress: UpdateDownloadProgress | null
 }
 
-export const QUERY_LIMITS = [5, 10, 20, 50, 100, 200, 500, 1000, 2000] as const
+export type ResultPageMode = 'scroll' | 'all'
+export type ResultPageSize = number | ResultPageMode
+export const QUERY_LIMITS: readonly ResultPageSize[] = [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 'scroll', 'all']
 export const QUERY_TIMEOUTS_MS = [0, 10_000, 30_000, 60_000, 300_000] as const
 export const HISTORY_LIMITS = [50, 100, 200, 500, 1000] as const
 

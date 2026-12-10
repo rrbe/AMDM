@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { cachedResultFieldInfo, prepareResultFieldInfo } from './resultFields'
 
-export function useResultFieldInfo(docs: unknown[], enabled: boolean) {
+export function useResultFieldInfo(docs: unknown[], enabled: boolean, appendKey?: string) {
   const [prepared, setPrepared] = useState<{
     docs: unknown[]
+    appendKey?: string
     info?: ReturnType<typeof cachedResultFieldInfo>
     error?: Error
   }>()
@@ -14,17 +15,18 @@ export function useResultFieldInfo(docs: unknown[], enabled: boolean) {
     }
     const cached = cachedResultFieldInfo(docs)
     if (cached) {
-      setPrepared({ docs, info: cached })
+      setPrepared({ docs, appendKey, info: cached })
       return
     }
     const controller = new AbortController()
     void prepareResultFieldInfo(docs, controller.signal).then(
-      (info) => { if (!controller.signal.aborted) setPrepared({ docs, info }) },
-      (error: Error) => { if (!controller.signal.aborted) setPrepared({ docs, error }) }
+      (info) => { if (!controller.signal.aborted) setPrepared({ docs, appendKey, info }) },
+      (error: Error) => { if (!controller.signal.aborted) setPrepared({ docs, appendKey, error }) }
     )
     return () => controller.abort()
-  }, [docs, enabled])
+  }, [docs, enabled, appendKey])
   if (!enabled) return undefined
   if (prepared?.docs === docs && prepared.error) throw prepared.error
-  return prepared?.docs === docs ? prepared.info : cachedResultFieldInfo(docs)
+  return cachedResultFieldInfo(docs) ??
+    (prepared?.docs === docs || (appendKey && prepared?.appendKey === appendKey) ? prepared?.info : undefined)
 }
