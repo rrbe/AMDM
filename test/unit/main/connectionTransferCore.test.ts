@@ -146,15 +146,22 @@ describe('AMDM connection backup', () => {
     })
     Object.assign(original, { createdAt: 123, updatedAt: 456, hasPassword: true })
     const text = await encodeConnections([original], 'amdm', true, passphrase)
-    for (const value of [
-      'Production',
-      'db1',
-      password,
-      'never-copy',
-      'existing-id',
-      'privateKeyPath'
-    ])
-      expect(text).not.toContain(value)
+    expect(JSON.parse(text)).toEqual({
+      type: 'AMDM Connections',
+      version: 1,
+      encrypted: true,
+      encryption: {
+        cipher: 'aes-256-gcm',
+        kdf: 'scrypt',
+        N: 32768,
+        r: 8,
+        p: 1,
+        salt: expect.any(String),
+        iv: expect.any(String),
+        tag: expect.any(String)
+      },
+      ciphertext: expect.any(String)
+    })
     const [row] = await decodeConnections(text, passphrase)
     expect(row.error).toBeUndefined()
     const { id: _, copyFromId: __, ...expected } = input(original)
@@ -165,13 +172,6 @@ describe('AMDM connection backup', () => {
     expect(row.input).not.toHaveProperty('copyFromId')
     expect(row.input).not.toHaveProperty('createdAt')
     expect(row.warnings).toEqual(['externalFiles'])
-    expect(JSON.parse(text).encryption).toMatchObject({
-      cipher: 'aes-256-gcm',
-      kdf: 'scrypt',
-      N: 32768,
-      r: 8,
-      p: 1
-    })
   })
 
   it('decrypts whole payload with an independent scrypt/GCM implementation', async () => {
