@@ -6,7 +6,7 @@ export async function readAuthorization(client: MongoClient): Promise<Authorizat
   try {
     const { authInfo } = (await client.db('admin').command(
       { connectionStatus: 1, showPrivileges: true },
-      { timeoutMS: 5_000 }
+      { signal: AbortSignal.timeout(5_000) }
     )) as {
       authInfo: {
         authenticatedUsers: ConnectionAuthorization['users']

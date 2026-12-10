@@ -1,29 +1,33 @@
 appId: com.shawn.amdm
 productName: AMDM
 copyright: Copyright © 2026 shawn
+electronUpdaterCompatibility: ">=6"
 
 directories:
   buildResources: build # icon.icns / icon.ico / icon.png live here
   output: dist
 
 # electron-builder adds production dependencies separately.
-files:
-  - out/main/**/*
-  - out/preload/**/*
-  - out/renderer/**/*
-  - package.json
+fileOptions:
+  files:
+    - out/main/**/*
+    - out/preload/**/*
+    - out/renderer/**/*
+    - package.json
 
 # The Sparkle addon is built as a stable N-API module; JS dependencies still do
 # not need an Electron ABI rebuild.
-npmRebuild: false
+nativeModules:
+  npmRebuild: false
 afterPack: scripts/after-pack.mjs
 
 mac:
   minimumSystemVersion: "13.0"
   category: public.app-category.developer-tools
   icon: build/icon.icns
-  identity: "-"
-  hardenedRuntime: false
+  sign:
+    identity: "-"
+    hardenedRuntime: false
   artifactName: ${productName}-${version}-${arch}-mac.${ext}
   extendInfo:
     # afterPack replaces this with the architecture-specific feed URL.
@@ -36,12 +40,13 @@ mac:
     # Check often enough for AMDM's release cadence while leaving scheduling,
     # wake handling, and request coalescing to Sparkle.
     SUScheduledCheckInterval: 21600
-  extraResources:
-    - from: build/sparkle/native/sparkle.node
-      to: native/sparkle.node
-  extraFiles:
-    - from: build/sparkle/Sparkle.framework
-      to: Frameworks/Sparkle.framework
+  fileOptions:
+    extraResources:
+      - from: build/sparkle/native/sparkle.node
+        to: native/sparkle.node
+    extraFiles:
+      - from: build/sparkle/Sparkle.framework
+        to: Frameworks/Sparkle.framework
   target:
     # Both architectures are NATIVE builds — arm64 for Apple Silicon, x64 for
     # Intel. "No Rosetta" means no emulation, which these two

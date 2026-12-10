@@ -224,7 +224,7 @@ describe('SessionManager', () => {
     fake.finishConnect()
     await expect(testing).resolves.toMatchObject({ ok: true, authorizationError: 'command not supported' })
     expect(fake.command).toHaveBeenCalledWith(
-      { connectionStatus: 1, showPrivileges: true }, { timeoutMS: 5_000 }
+      { connectionStatus: 1, showPrivileges: true }, { signal: expect.any(AbortSignal) }
     )
     expect(fake.clients[0].close).toHaveBeenCalledOnce()
   })

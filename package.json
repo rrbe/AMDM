@@ -45,7 +45,7 @@
     "@babel/parser": "^8.0.7",
     "bson": "^7.3.3",
     "electron-updater": "^6.8.9",
-    "mongodb": "^7.7.0",
+    "mongodb": "^7.10.0",
     "mongodb-connection-string-url": "^7.0.2",
     "ssh2": "^1.17.0"
   },
@@ -86,14 +86,14 @@
     "dayjs": "^1.11.23",
     "echarts": "^6.1.0",
     "electron": "^44.9.1",
-    "electron-builder": "^26.15.3",
+    "electron-builder": "27.0.0-alpha.17",
     "electron-vite": "6.0.0-beta.1",
     "esbuild": "0.28.2",
     "exceljs": "^4.4.0",
     "fuse.js": "7.5.0",
     "i18next": "^26.4.2",
     "lucide-react": "^1.54.0",
-    "mongodb-memory-server": "^11.3.0",
+    "mongodb-memory-server": "^12.0.0",
     "node-api-headers": "^1.9.0",
     "prettier": "^3.9.9",
     "react": "^19.3.0",
@@ -109,9 +109,11 @@
   "pnpm": {
     "overrides": {
       "app-builder-lib>tar": "8.1.2",
+      "archiver-utils>glob": "14.0.8",
+      "exceljs>unzipper": "0.12.5",
       "exceljs>uuid": "11.1.1",
       "get-uri>basic-ftp": "6.2.6",
-      "minimatch@>=7 <11.0.1": "11.0.9",
+      "minimatch@>=7 <11.0.10": "11.0.10",
       "node-gyp@12.4.0>tar": "8.1.2"
     },
     "onlyBuiltDependencies": [

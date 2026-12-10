@@ -12,10 +12,11 @@ export async function analyzeCollectionSchemaOnDb(
   signal?: AbortSignal
 ): Promise<SchemaAnalysis> {
   const size = Math.min(SCHEMA_SAMPLE_SIZE, Math.max(1, Math.floor(sampleSize) || 1))
-  const options = { timeoutMS: timeoutMS > 0 ? timeoutMS : undefined, signal }
+  const timeout = timeoutMS > 0 ? AbortSignal.timeout(timeoutMS) : undefined
+  const querySignal = signal && timeout ? AbortSignal.any([signal, timeout]) : signal ?? timeout
   const docs = await db
     .collection(collection)
-    .aggregate([{ $sample: { size } }], options)
+    .aggregate([{ $sample: { size } }], { signal: querySignal })
     .toArray()
   const analysis = await serializerPool.analyzeSchema(docs)
   return { ...analysis, analyzedAt: Date.now() }

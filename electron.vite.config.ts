@@ -52,6 +52,8 @@ export default defineConfig({
         // from traversing that dependency graph; the Stage-0 runtime is built
         // separately by scripts/build-mongosh-runtime.mjs.
         external: [
+          // Unzipper loads this only for S3 archives.
+          '@aws-sdk/client-s3',
           '@aws-sdk/credential-providers',
           'gcp-metadata',
           'kerberos',
