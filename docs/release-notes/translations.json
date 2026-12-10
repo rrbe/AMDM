@@ -1,4 +1,8 @@
 {
+  "restore unsigned Windows installer builds": {
+    "en": "Restore packaging for unsigned Windows installers",
+    "zh": "修复未签名 Windows 安装包的构建"
+  },
   "validate encrypted connection backup structure": {
     "en": "Test the structure of encrypted connection backups",
     "zh": "新增测试，校验加密连接备份的文件结构"
