@@ -684,7 +684,7 @@
     "loadMore": "加载更多",
     "loadFailed": "加载失败",
     "loadStopped": "已停止加载",
-    "totalCount": "共 {{value}} 条结果",
+    "totalCount": "共 <total>{{value}}</total> 条结果",
     "totalCounting": "统计中",
     "totalUnknown": "待确认",
     "totalUnavailable": "统计失败",

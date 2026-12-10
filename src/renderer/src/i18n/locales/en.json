@@ -684,7 +684,7 @@
     "pageSizeSuffix": "rows",
     "pageSize_scroll": "Unlimited · Scroll to load",
     "pageSize_all": "Unlimited · Load all",
-    "totalCount": "Total results: {{value}}",
+    "totalCount": "Total results: <total>{{value}}</total>",
     "totalCounting": "Counting…",
     "totalUnknown": "Pending",
     "totalUnavailable": "Count unavailable",

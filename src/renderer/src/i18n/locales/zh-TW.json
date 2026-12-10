@@ -684,7 +684,7 @@
     "loadMore": "載入更多",
     "loadFailed": "載入失敗",
     "loadStopped": "已停止載入",
-    "totalCount": "共 {{value}} 筆結果",
+    "totalCount": "共 <total>{{value}}</total> 筆結果",
     "totalCounting": "統計中",
     "totalUnknown": "待確認",
     "totalUnavailable": "統計失敗",

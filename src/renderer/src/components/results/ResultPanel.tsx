@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Braces, ChartColumn, Check, ChevronLeft, ChevronRight, Copy, LayoutGrid, Loader2, Maximize2, Minimize2, Network, Pin, PinOff, Settings, Table, Table2 } from 'lucide-react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { QUERY_LIMITS, RESULT_VIEWS, type JsonEncoding, type ResultExportFormat, type ResultPageSize, type ShellResult } from '@shared/types'
 import { useAppStore, getActiveTab, getActiveResult } from '@renderer/store/useAppStore'
 import type { ResultChartConfig } from '@renderer/lib/resultChart'
@@ -445,7 +445,11 @@ function ResultPanelContent({
             <span className="result-meta-separator" aria-hidden="true" />
             <span className="result-total" aria-live="polite">
               {typeof result.totalCount === 'number'
-                ? t('result.totalCount', { value: result.totalCount.toLocaleString() })
+                ? <Trans
+                    i18nKey="result.totalCount"
+                    values={{ value: result.totalCount.toLocaleString() }}
+                    components={{ total: <strong className="font-semibold text-foreground" /> }}
+                  />
                 : t(result.totalStatus === 'counting' ? 'result.totalCounting'
                     : result.totalStatus === 'unavailable' ? 'result.totalUnavailable' : 'result.totalUnknown')}
             </span>
