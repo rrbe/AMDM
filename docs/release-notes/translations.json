@@ -1,4 +1,56 @@
 {
+  "validate encrypted connection backup structure": {
+    "en": "Test the structure of encrypted connection backups",
+    "zh": "新增测试，校验加密连接备份的文件结构"
+  },
+  "resolve dependency security advisories": {
+    "en": "Update dependencies to address security advisories",
+    "zh": "更新依赖，修复已披露的安全问题"
+  },
+  "add cached progressive schema analysis": {
+    "en": "Show schema analysis results progressively and reuse cached results",
+    "zh": "逐步展示集合结构分析结果，并复用已缓存的结果"
+  },
+  "select all documents in the focused data view": {
+    "en": "Select all documents in the active data view",
+    "zh": "支持在当前聚焦的数据视图中全选文档"
+  },
+  "add a movable export dialog with scope controls": {
+    "en": "Choose which documents to export in a movable export dialog",
+    "zh": "可在导出窗口中选择文档范围，也可拖动窗口查看下方数据"
+  },
+  "add result export shortcut and remember export format": {
+    "en": "Open result export with a keyboard shortcut and reuse the last export format",
+    "zh": "支持用快捷键导出查询结果，并记住上次使用的导出格式"
+  },
+  "highlight query result counts": {
+    "en": "Make query result counts easier to see",
+    "zh": "突出显示查询结果条数"
+  },
+  "add unlimited result loading modes": {
+    "en": "Choose between loading results as you scroll and loading all results",
+    "zh": "查询结果支持滚动加载或加载全部"
+  },
+  "show multi-statement results in the console": {
+    "en": "Show results from multiple statements in the console",
+    "zh": "在控制台中显示多条语句的执行结果"
+  },
+  "upgrade tar in the build toolchain (#44)": {
+    "en": "Update tar in the build toolchain (#44)",
+    "zh": "更新构建工具链中的 tar 依赖 (#44)"
+  },
+  "preserve query selection and stabilize chart E2E (#43)": {
+    "en": "Preserve the query editor selection when pasting from the context menu and stabilize chart tests (#43)",
+    "zh": "修复查询编辑器通过右键菜单粘贴时选区丢失的问题，并提高图表端到端测试的稳定性 (#43)"
+  },
+  "update vulnerable transitive dependencies": {
+    "en": "Update transitive dependencies with known vulnerabilities",
+    "zh": "更新存在已知漏洞的间接依赖"
+  },
+  "group console output by print call and show source snippets": {
+    "en": "Group console output by print call and show the corresponding source snippet",
+    "zh": "控制台按 print 调用分组显示输出，并展示对应的代码片段"
+  },
   "preserve the active result view and simplify its display menu": {
     "en": "Keep the active result view selected and simplify its display menu",
     "zh": "保留当前选中的结果视图，并简化显示选项菜单"
