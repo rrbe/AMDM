@@ -46,6 +46,7 @@ The result's `collection` is a display hint. Editing, deletion, and refresh by I
 
 - Desktop and Web share the session manager's `DocumentReads` and the schema analysis service. Document reads end when the requesting window or page closes, the connection closes, or the same owner replaces a task. Check cancellation again after serialization.
 - Shell history persistence has its own outcome. A failure to save history adds a warning to the original execution result. File-backed JSON stores publish a complete temporary file by renaming it within the destination directory.
+- Desktop export can refer to an owned execution by its result ID and loaded range. Selection indexes are relative to the range and preserve the requested order. Read cached chunks without advancing the cursor or evaluating the query again.
 - Desktop credential storage belongs to main. When Electron secure storage is unavailable, the current fallback saves credentials using reversible Base64 encoding. Such profiles contain unencrypted credentials. Ordinary connection reads expose only presence flags for secret fields.
 - Desktop connection transfers use owner-scoped, expiring import previews. Imported
   source text and decrypted credentials stay in main; the Renderer receives only

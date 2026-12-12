@@ -1,3 +1,4 @@
+import { type ResultRows } from '@renderer/lib/resultRows'
 /**
  * Clipboard serialization for result views.
  *
@@ -78,11 +79,11 @@ export function plainScalarText(value: unknown): string {
 
 /** Plain-text payload for the focused Table cell; no focus defers to native copy. */
 export function tableCellCopyText(
-  docs: unknown[],
+  docs: ResultRows,
   selectedCell: { row: number; col: TableColumnPath } | null
 ): string | null {
   if (!selectedCell) return null
-  const { present, value } = cellValue(docs[selectedCell.row], selectedCell.col)
+  const { present, value } = cellValue(docs.at(selectedCell.row), selectedCell.col)
   return present ? plainScalarText(value) : ''
 }
 
@@ -263,20 +264,20 @@ function cellText(doc: unknown, column: string): string {
 
 /** Serialize docs as a delimited table (header row + one row per doc), using the
     same column derivation as the Table view. */
-function toDelimited(docs: unknown[], delimiter: string, sort: CollectionSort): string {
+function toDelimited(docs: ResultRows, delimiter: string, sort: CollectionSort): string {
   const cols = deriveColumns(docs, sort)
   const header = cols.map((c) => escapeField(c, delimiter)).join(delimiter)
-  const rows = docs.map((doc) => cols.map((c) => escapeField(cellText(doc, c), delimiter)).join(delimiter))
+  const rows = Array.from(docs, (doc) => cols.map((c) => escapeField(cellText(doc, c), delimiter)).join(delimiter))
   return [header, ...rows].join('\n')
 }
 
 /** Comma-separated table with a header row. */
-export function toCsv(docs: unknown[], sort: CollectionSort = 'alpha'): string {
+export function toCsv(docs: ResultRows, sort: CollectionSort = 'alpha'): string {
   return toDelimited(docs, ',', sort)
 }
 
 /** Tab-separated table with a header row (pastes cleanly into Excel/Sheets). */
-export function toTsv(docs: unknown[], sort: CollectionSort = 'alpha'): string {
+export function toTsv(docs: ResultRows, sort: CollectionSort = 'alpha'): string {
   return toDelimited(docs, '\t', sort)
 }
 

@@ -6,6 +6,7 @@
  * Keeping the list/label logic here (no store, no React) makes it unit-testable.
  */
 import type { ResultPageMode, ResultView, ShellResult } from '@shared/types'
+import { createGridViewState, type GridViewState } from './gridLayout'
 import type { ResultChartConfig } from './resultChart'
 
 export type { ResultView }
@@ -27,11 +28,15 @@ export interface ResultTab {
   resultView?: ResultView
   tableColumnWidths?: Record<string, number>
   chartConfig?: ResultChartConfig
+  showConsole?: boolean
+  /** Imperative scroll and focus state, scoped to the displayed page. */
+  grid: GridViewState
   foldedLines?: Partial<Record<ResultFoldView, number[]>>
   /** 1-based run sequence within its query tab (drives the "结果 N" label).
       Monotonic — eviction of old results never renumbers survivors. */
   seq: number
   result: ShellResult
+  sessionOwner?: symbol
   /** Local wall-clock time when this result was received. */
   executedAt: number
   /** Query that produced `result`; explicit refresh/doc edits re-run this. */
@@ -248,11 +253,12 @@ export function appendResult(
   result: ShellResult,
   query: ResultQuery | null,
   max = MAX_RESULT_TABS,
-  pageMode?: ResultPageMode
+  pageMode?: ResultPageMode,
+  sessionOwner?: symbol
 ): Partial<QueryTab> {
   const seq = tab.resultSeq + 1
   const results: ResultTab[] = [...tab.results, {
-    id, seq, result, executedAt: Date.now(), query, skip: 0, resultView: 'tree',
+    id, seq, result, sessionOwner, executedAt: Date.now(), query, skip: 0, resultView: 'tree', grid: createGridViewState(),
     ...(pageMode && { pageMode })
   }]
   const unpinned = results.filter((entry) => !entry.pinned)
@@ -272,7 +278,11 @@ export function appendResult(
 export function patchResult(tab: QueryTab, resultId: string, patch: Partial<ResultTab>): Partial<QueryTab> {
   return {
     results: tab.results.map((r) => r.id === resultId
-      ? { ...r, ...patch, foldedLines: patch.result && patch.result !== r.result ? undefined : patch.foldedLines ?? r.foldedLines }
+      ? {
+          ...r, ...patch,
+          foldedLines: patch.foldedLines ?? (patch.result && patch.result !== r.result ? undefined : r.foldedLines),
+          grid: patch.grid ?? (patch.result && patch.result.data !== r.result.data ? createGridViewState() : r.grid)
+        }
       : r)
   }
 }

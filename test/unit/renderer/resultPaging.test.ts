@@ -1,3 +1,4 @@
+import { resultRows, toDocuments } from '@renderer/lib/resultRows'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_SETTINGS, type ShellResult } from '../../../src/shared/types'
 import { createTab } from '../../../src/renderer/src/lib/tabs'
@@ -5,6 +6,7 @@ import { useAppStore } from '../../../src/renderer/src/store/useAppStore'
 
 const result = (id: string, pageSize = 50): ShellResult => ({
   kind: 'documents', data: [{n:1}], count: 1, resultId: id, pageSize, skip: 0,
+  documentSource: { database: 'db', collection: 'items' },
   pageable: true, truncated: true, totalStatus: 'known', totalCount: 100
 })
 const resultPage = (resultId: string, skip: number, pageSize: number): ShellResult => {
@@ -41,6 +43,54 @@ afterEach(() => {
 })
 
 describe('display pagination', () => {
+  it.each(['updateDocument', 'setDocumentField', 'deleteDocument'] as const)(
+    '%s refreshes only the original result when focus moves', async (action) => {
+      await useAppStore.getState().runShell()
+      const first = useAppStore.getState().tabs[0].activeResultId!
+      execute.mockResolvedValueOnce({ kind: 'ack' })
+      await useAppStore.getState().runShell('db.other.insertOne({})')
+      const second = useAppStore.getState().tabs[0].activeResultId!
+      useAppStore.getState().setActiveResultTab(first)
+      const pending = Promise.withResolvers<{ ok: boolean }>()
+      const save = () => pending.promise
+      window.api.docs = { update: save, setField: save, delete: save } as typeof window.api.docs
+      const writing = useAppStore.getState()[action]({
+        connectionId: 'c', database: 'db', collection: 'items', id: 'abc',
+        path: 'n', valueEjson: '2', documentEjson: '{"n":2}'
+      })
+      useAppStore.getState().setActiveResultTab(second)
+      execute.mockResolvedValueOnce(result('refreshed'))
+      pending.resolve({ ok: true })
+      await writing
+      expect(execute).toHaveBeenLastCalledWith(expect.objectContaining({ code: query }))
+      expect(useAppStore.getState().tabs[0]).toMatchObject({
+        activeResultId: second, results: [{ result: { resultId: 'refreshed' } }, { result: { kind: 'ack' } }]
+      })
+    }
+  )
+
+  it('does not refresh another query when the edited tab closes during a write', async () => {
+    await useAppStore.getState().runShell()
+    const pending = Promise.withResolvers<{ ok: boolean }>()
+    window.api.docs = { delete: () => pending.promise } as typeof window.api.docs
+    const writing = useAppStore.getState().deleteDocument({ connectionId: 'c', database: 'db', collection: 'items', id: 'abc' })
+    useAppStore.getState().duplicateTab('tab')
+    await useAppStore.getState().runShell('db.other.find()')
+    useAppStore.getState().closeTab('tab')
+    pending.resolve({ ok: true })
+    await writing
+    expect(execute).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps the result and warns once when history cannot be saved', async () => {
+    execute.mockResolvedValueOnce({ ...result('saved-result'), historySaveFailed: true })
+    await useAppStore.getState().runShell()
+    expect(useAppStore.getState().tabs[0]).toMatchObject({
+      runFailed: false, results: [{ result: { kind: 'documents', resultId: 'saved-result' } }]
+    })
+    expect(useAppStore.getState().notifications).toMatchObject([{ variant: 'warn', source: 'query' }])
+  })
+
   it('uses the selected display size for the focused result and as the default for a different query', async () => {
     useAppStore.setState({ settings: { ...DEFAULT_SETTINGS, queryLimit: 100 } })
     execute.mockResolvedValueOnce(result('backend', 100))
@@ -86,7 +136,7 @@ describe('display pagination', () => {
     expect(first).toMatchObject({ pageMode: 'scroll', skip: 0, result: { count: 200, truncated: true } })
     expect(update).toHaveBeenCalledWith({ queryLimit: 'scroll' })
     await useAppStore.getState().loadMoreResult(first.id)
-    expect(useAppStore.getState().tabs[0].results[0].result.data).toEqual(Array.from({ length: 400 }, (_, i) => i))
+    expect(toDocuments(resultRows(useAppStore.getState().tabs[0].results[0].result.data))).toEqual(Array.from({ length: 400 }, (_, i) => i))
     expect(page.mock.calls.map(([request]) => request.skip)).toEqual([0, 200])
     expect(execute).toHaveBeenCalledOnce()
 
@@ -103,7 +153,7 @@ describe('display pagination', () => {
     await useAppStore.getState().setResultPageSize('all')
     const first = useAppStore.getState().tabs[0].results[0]
     expect(first).toMatchObject({ pageMode: 'all', skip: 0, result: { count: 451, truncated: false } })
-    expect(first.result.data).toEqual(Array.from({ length: 451 }, (_, i) => i))
+    expect(toDocuments(resultRows(first.result.data))).toEqual(Array.from({ length: 451 }, (_, i) => i))
     expect(page.mock.calls.map(([request]) => [request.skip, request.pageSize])).toEqual([[0, 200], [200, 200], [400, 200]])
     expect(execute).toHaveBeenCalledOnce()
     expect(update).toHaveBeenCalledWith({ queryLimit: 'all' })

@@ -1,3 +1,4 @@
+import { type ResultRows } from '@renderer/lib/resultRows'
 import { useEffect, useMemo, useRef, useState, type FocusEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ArrowLeftRight, BookOpen, ChartNoAxesColumn, ChartPie, Download, Plus, TrendingUp, X } from 'lucide-react'
@@ -22,7 +23,7 @@ type TooltipItem = { name: string; seriesName: string; data: { rawValue: string 
 type ChartLink = 'xAxis' | 'yAxis' | { field: ChartMetric }
 
 export interface ChartViewProps {
-  docs: unknown[]
+  docs: ResultRows
   fields: string[] | undefined
   result: ShellResult
   config: ResultChartConfig

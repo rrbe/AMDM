@@ -1,3 +1,4 @@
+import { type ResultRows } from '@renderer/lib/resultRows'
 import { formatScalar, isExtended } from './ejson'
 import { inlineText, toInlineJsonTokens } from './format'
 import { plainScalarText } from './resultCopy'
@@ -9,7 +10,7 @@ export const MAX_AUTO_WIDTH = 360
 
 export function measureTableColumnWidths(
   columns: TableColumn[],
-  docs: unknown[],
+  docs: ResultRows,
   fontSize: number,
   timeZone?: string
 ): Map<string, number> {
@@ -30,7 +31,7 @@ export function measureTableColumnWidths(
   for (const column of columns) {
     const samples: number[] = []
     for (let row = 0; row < sampleSize; row++) {
-      const { present, value } = cellValue(docs[row], column.path)
+      const { present, value } = cellValue(docs.at(row), column.path)
       if (!present) continue
       let text: string
       if (Array.isArray(value) || (isPlainObject(value) && !isExtended(value))) {

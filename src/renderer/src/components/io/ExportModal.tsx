@@ -1,3 +1,4 @@
+import { toDocuments, type ResultRows } from '@renderer/lib/resultRows'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { EJSON, serialize } from 'bson'
 import { Trans, useTranslation } from 'react-i18next'
@@ -33,8 +34,11 @@ export interface CollectionExportSource {
 
 export interface ResultExportSource {
   kind: 'result'
-  documents: unknown[]
-  selectedDocuments: unknown[]
+  documents: ResultRows
+  resultId?: string
+  sessionOwner?: symbol
+  skip: number
+  selectedIndexes: number[]
   initialScope: ResultExportScope
   paginated: boolean
   connectionId?: string
@@ -139,7 +143,7 @@ export function ExportModal({ source, onClose }: ExportModalProps): React.JSX.El
     }
     return lines.join('\n')
   }, [format])
-  const selectedCount = source.kind === 'result' ? source.selectedDocuments.length : 0
+  const selectedCount = source.kind === 'result' ? source.selectedIndexes.length : 0
   const sourceLabel = source.database && source.collection ? `${source.database}.${source.collection}` : ''
   const lineEndings = [
     { label: t('io.lineEndingCrlf'), value: 'crlf' },
@@ -242,12 +246,20 @@ export function ExportModal({ source, onClose }: ExportModalProps): React.JSX.El
         limit: Number.isFinite(parsedLimit) && parsedLimit > 0 ? parsedLimit : undefined,
         gzip: format === 'bson' ? gzip : undefined
       }
+    } else if (source.resultId && source.connectionId && source.sessionOwner &&
+      useAppStore.getState().catalogs[source.connectionId]?.owner === source.sessionOwner) {
+      request = {
+        ...common, source: 'cachedResult', resultId: source.resultId,
+        skip: source.skip, count: source.documents.length,
+        indexes: scope === 'selection' ? source.selectedIndexes : undefined
+      }
     } else {
       request = {
         ...common,
         source: 'result',
         format: format as ResultExportFormat,
-        documents: scope === 'selection' ? source.selectedDocuments : source.documents
+        documents: scope === 'selection'
+          ? source.selectedIndexes.map((index) => source.documents.at(index)) : toDocuments(source.documents)
       }
     }
 

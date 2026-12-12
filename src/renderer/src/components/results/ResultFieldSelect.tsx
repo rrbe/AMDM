@@ -1,3 +1,4 @@
+import { type ResultRows } from '@renderer/lib/resultRows'
 import { useMemo, type ReactElement } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getActiveTab, useAppStore } from '@renderer/store/useAppStore'
@@ -5,7 +6,7 @@ import { FieldSelect } from '@renderer/components/ui/FieldSelect'
 import { useResultFieldInfo } from '@renderer/lib/useResultFieldInfo'
 import { orderFieldNames } from '@renderer/lib/ejson'
 
-export function ResultFieldSelect({ docs, trigger }: { docs: unknown[]; trigger?: ReactElement }): React.JSX.Element | null {
+export function ResultFieldSelect({ docs, trigger }: { docs: ResultRows; trigger?: ReactElement }): React.JSX.Element | null {
   const { t } = useTranslation()
   const selected = useAppStore((s) => getActiveTab(s).visibleFields)
   const setSelected = useAppStore((s) => s.setVisibleFields)

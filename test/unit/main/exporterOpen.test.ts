@@ -1,3 +1,4 @@
+import { shellResults } from '../../../src/main/mongo/shellResults'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -70,6 +71,35 @@ describe('open exported file', () => {
     }, null, exportingOwner)
     expect(result.ok).toBe(true)
     expect(JSON.parse(readFileSync(join(outputDir, 'default-directory.json'), 'utf8'))).toEqual([{ name: 'Ada' }])
+  })
+
+  it('exports only loaded rows of an owned execution in the requested order without advancing the cursor', async () => {
+    const sender = owner(1)
+    const directory = await chooseExportDirectory(null, sender, outputDir)
+    const session = shellResults.create('connection', sender.id, new AbortController(), 5000)
+    let n = 0
+    const cursor = { hasNext: async () => true, next: async () => ({ n: n++ }), close: async () => {} }
+    try {
+      await session.capture(cursor)
+      await session.page(0, 110)
+      const request = {
+        taskId: 'cached', source: 'cachedResult' as const, format: 'json' as const,
+        resultId: session.id, skip: 48, count: 60,
+        destination: { directorySelectionId: directory!.selectionId, fileName: 'cached' }
+      }
+      await expect(exportData({ ...request, count: 63 }, null, sender)).resolves.toMatchObject({ ok: false })
+      const other = owner(2)
+      const otherDir = await chooseExportDirectory(null, other, outputDir)
+      await expect(exportData({ ...request, destination: { directorySelectionId: otherDir!.selectionId, fileName: 'other' } }, null, other))
+        .resolves.toMatchObject({ ok: false, error: expect.stringContaining('closed') })
+      await expect(exportData(request, null, sender)).resolves.toMatchObject({ ok: true, count: 60 })
+      expect(JSON.parse(readFileSync(join(outputDir, 'cached.json'), 'utf8'))).toEqual(Array.from({ length: 60 }, (_, i) => ({ n: i + 48 })))
+      await expect(exportData({ ...request, format: 'csv', indexes: [59, 0, 2] }, null, sender)).resolves.toMatchObject({ ok: true, count: 3 })
+      expect(readFileSync(join(outputDir, 'cached.csv'), 'utf8').trim().split(/\r?\n/)).toEqual(['n', '107', '48', '50'])
+      expect(n).toBe(110)
+    } finally {
+      await shellResults.release(session.id, sender.id)
+    }
   })
 
   it('opens only the latest completed export owned by the requesting Renderer', async () => {

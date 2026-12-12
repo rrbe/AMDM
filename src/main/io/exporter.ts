@@ -16,7 +16,8 @@ import type {
   ExportFileRequest,
   ExportProgress,
   ExportProgressPhase,
-  ExportRequest
+  ExportRequest,
+  CachedResultExportRequest
 } from '../../shared/types'
 import { IPC } from '../../shared/ipc'
 import { exportFileExtension, sanitizeExportBaseName } from '../../shared/exportDestination'
@@ -30,8 +31,16 @@ import {
   tabularSpreadsheetCell,
   tabularTextCell
 } from '../../shared/tabularExport'
+import { shellResults, type ShellResultSession } from '../mongo/shellResults'
 import { sessionManager } from '../mongo/desktopSession'
 import { streamBsonToFile, writeChunk } from './bsonWriteCore'
+
+type ExportInput = ExportRequest | (CachedResultExportRequest & { session: ShellResultSession })
+
+function documentCount(req: ExportInput): number | undefined {
+  if (req.source === 'cachedResult') return req.indexes?.length ?? req.count
+  if (req.source === 'result') return req.documents.length
+}
 
 interface ExportTask {
   ownerId: number
@@ -217,7 +226,11 @@ async function* collectionDocuments(req: CollectionExportRequest, signal: AbortS
   }
 }
 
-async function* canonicalDocuments(req: ExportRequest, signal: AbortSignal): AsyncGenerator<unknown> {
+async function* canonicalDocuments(req: ExportInput, signal: AbortSignal): AsyncGenerator<unknown> {
+  if (req.source === 'cachedResult') {
+    yield* req.session.cachedDocuments(req, signal)
+    return
+  }
   if (req.source === 'result') {
     for (const document of req.documents) {
       throwIfAborted(signal)
@@ -231,7 +244,7 @@ async function* canonicalDocuments(req: ExportRequest, signal: AbortSignal): Asy
 }
 
 async function spoolTabular(
-  req: ExportRequest,
+  req: ExportInput,
   spoolPath: string,
   signal: AbortSignal,
   report: ProgressReport
@@ -244,7 +257,7 @@ async function spoolTabular(
   signal.addEventListener('abort', abort, { once: true })
   const seen = new Set<string>()
   const columns: string[] = []
-  const total = req.source === 'result' ? req.documents.length : undefined
+  const total = documentCount(req)
   let count = 0
   report('scanning', 0, total, true)
   try {
@@ -304,7 +317,7 @@ async function forEachSpooled(
 }
 
 async function writeDelimited(
-  req: ExportRequest,
+  req: ExportInput,
   spoolPath: string,
   outputPath: string,
   columns: string[],
@@ -355,7 +368,7 @@ async function writeDelimited(
 }
 
 async function writeXlsx(
-  req: ExportRequest,
+  req: ExportInput,
   spoolPath: string,
   outputPath: string,
   columns: string[],
@@ -398,7 +411,7 @@ async function writeXlsx(
 }
 
 export async function exportTabularToFile(
-  req: ExportRequest,
+  req: ExportInput,
   outputPath: string,
   signal: AbortSignal,
   report: ProgressReport = () => {}
@@ -425,7 +438,7 @@ export async function exportTabularToFile(
 }
 
 async function exportJson(
-  req: ExportRequest,
+  req: ExportInput,
   outputPath: string,
   signal: AbortSignal,
   report: ProgressReport
@@ -439,7 +452,7 @@ async function exportJson(
   const asArray = req.format === 'json'
   const encoding = req.jsonEncoding ?? 'plain'
   const prettyPrint = asArray && req.prettyPrint === true
-  const total = req.source === 'result' ? req.documents.length : undefined
+  const total = documentCount(req)
   let count = 0
   report('writing', 0, total, true)
   try {
@@ -470,12 +483,12 @@ async function exportJson(
 }
 
 async function exportBson(
-  req: ExportRequest,
+  req: ExportInput,
   outputPath: string,
   signal: AbortSignal,
   report: ProgressReport
 ): Promise<number> {
-  const total = req.source === 'result' ? req.documents.length : undefined
+  const total = documentCount(req)
   let count = 0
   report('writing', 0, total, true)
   async function* source(): AsyncGenerator<Document> {
@@ -501,7 +514,7 @@ async function exportBson(
 }
 
 async function runExport(
-  req: ExportRequest,
+  req: ExportInput,
   filePath: string,
   overwrite: boolean,
   owner: WebContents,
@@ -574,7 +587,10 @@ export async function exportData(
   const close = (): void => controller.abort(abortError())
   owner.once('destroyed', close)
   try {
-    const result = await runExport(req, filePath, exists, owner, controller.signal)
+    const input = req.source === 'cachedResult'
+      ? { ...req, session: shellResults.get(req.resultId, owner.id) }
+      : req
+    const result = await runExport(input, filePath, exists, owner, controller.signal)
     if (result.ok && result.filePath) {
       completedExports.set(owner, { taskId: req.taskId, filePath: result.filePath })
     }

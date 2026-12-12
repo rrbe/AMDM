@@ -1,11 +1,11 @@
+import { resultRows, type ResultRows } from '@renderer/lib/resultRows'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Braces, ChartColumn, Check, ChevronLeft, ChevronRight, Copy, LayoutGrid, Loader2, Maximize2, Minimize2, Network, Pin, PinOff, Settings, Table, Table2 } from 'lucide-react'
+import { Braces, ChartColumn, Check, Copy, LayoutGrid, Maximize2, Minimize2, Network, Table, Table2 } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
-import { QUERY_LIMITS, RESULT_VIEWS, type ResultPageSize, type ShellResult } from '@shared/types'
+import { RESULT_VIEWS, type ShellResult } from '@shared/types'
 import { useAppStore, getActiveTab, getActiveResult } from '@renderer/store/useAppStore'
 import type { ResultChartConfig } from '@renderer/lib/resultChart'
-import { RESULT_VIEW_LABELS, resultTabLabel, type ResultFoldView, type ResultTab } from '@renderer/lib/tabs'
-import { formatQueryTime, formatRelativeQueryTime } from '@renderer/lib/queryTime'
+import { RESULT_VIEW_LABELS, type ResultFoldView } from '@renderer/lib/tabs'
 import { resolveResultTimeZone } from '@renderer/lib/dateTimeZone'
 import { docActionContext } from '@renderer/lib/docActions'
 import { copyText, toCsv, toTsv } from '@renderer/lib/resultCopy'
@@ -19,25 +19,22 @@ import { Modal } from '@renderer/components/common/Modal'
 import { consoleText } from '@renderer/lib/consoleOutput'
 import { allDocumentIndexes, selectedIndexesInOrder } from '@renderer/lib/selection'
 import { ContextMenu } from '@renderer/components/ContextMenu'
-import { DocumentTabStrip } from '@renderer/components/common/DocumentTabStrip'
-import { DocumentTab } from '@renderer/components/common/DocumentTab'
-import { useTabReorder } from '@renderer/lib/useTabReorder'
-import { Select } from '@renderer/components/ui/Select'
 import { Radio, RadioGroup } from '@renderer/components/ui/RadioGroup'
-import { Popover } from '@renderer/components/ui/Popover'
 import { Tooltip } from '@renderer/components/ui/Tooltip'
 import type { ResultExportSource } from '@renderer/components/io/ExportModal'
 import {
   hasOpenShortcutLayer,
   isAppShortcutEnabled,
   isMacPlatform,
-  primaryDigitIndex,
-  tabShortcutLabel
+  primaryDigitIndex
 } from '@renderer/lib/keyboardShortcuts'
+import { ResultTabStrip } from './ResultTabStrip'
+import { ResultMeta, ResultPager, PageSizeControl } from './ResultPaging'
+import { ResultDisplayOptions } from './ResultDisplayOptions'
 import { TreeView } from './TreeView'
 import { JsonView } from './JsonView'
 import { TableView } from './TableView'
-import { GridView, type GridViewState } from './GridView'
+import { GridView } from './GridView'
 import { ExplainView } from './ExplainView'
 import { ConsoleView } from './ConsoleView'
 import { AdvancedJsonCopyModal } from './AdvancedJsonCopyModal'
@@ -49,10 +46,6 @@ const DEFAULT_CHART_CONFIG: ResultChartConfig = { type: 'bar', dimension: '', me
 const ChartView = lazy(async () => ({ default: (await import('./ChartView')).ChartView }))
 
 const EMPTY_FOLDED_LINES: number[] = []
-const TimeZoneSelect = lazy(async () => ({
-  default: (await import('@renderer/components/ui/TimeZoneSelect')).TimeZoneSelect
-}))
-
 function ViewShortcutHint({ number }: { number: number }): React.JSX.Element {
   return (
     <span
@@ -117,31 +110,7 @@ function ResultPanelContent({
   // Normalize to a documents array for the result views. 'value' / 'ack' get
   // wrapped in a single-element array so the same renderers apply uniformly.
   const docs = useMemo(() => result ? normalizeDocs(result) : [], [result])
-  const gridStates = useRef(new Map<string, { data: unknown; kind: ShellResult['kind']; appendKey?: string; state: GridViewState }>())
-  const gridState = useMemo(() => {
-    if (!active || !result) return null
-    const cached = gridStates.current.get(active.id)
-    if (cached && cached.kind === result.kind &&
-      (Object.is(cached.data, result.data) || (appendKey && appendKey === cached.appendKey))) return cached.state
-    const state: GridViewState = { firstDocIndex: 0, rowOffset: 0, focused: null, anchor: null }
-    gridStates.current.set(active.id, { data: result.data, kind: result.kind, appendKey, state })
-    return state
-  }, [active?.id, result, appendKey])
-  useEffect(() => useAppStore.subscribe((state, previous) => {
-    if (state.tabs === previous.tabs) return
-    const liveIds = new Set<string>()
-    for (const tab of state.tabs) {
-      for (const entry of tab.results) {
-        liveIds.add(entry.id)
-        const grid = gridStates.current.get(entry.id)?.state
-        const field = grid?.focused?.field
-        if (grid && field != null && tab.visibleFields && !tab.visibleFields.includes(field)) grid.focused = null
-      }
-    }
-    for (const id of gridStates.current.keys()) {
-      if (!liveIds.has(id)) gridStates.current.delete(id)
-    }
-  }), [])
+  const gridState = active?.grid
   const enabledViews = useAppStore((s) => s.settings.enabledResultViews)
   const views = enabledViews.filter((mode) => mode !== 'chart' || result?.kind === 'documents')
   const view = active?.resultView && views.includes(active.resultView) ? active.resultView : views[0]
@@ -156,8 +125,10 @@ function ResultPanelContent({
   const noVisibleFields = useMemo(() => {
     if (visibleFields === null || docs.length === 0) return false
     if (fieldInfo) return fieldInfo.allDocuments && displayFields.length === 0
-    return docs.every((doc) => isPlainObject(doc) && !isExtended(doc))
-      && !docs.some((doc) => visibleFields.some((field) => Object.prototype.hasOwnProperty.call(doc, field)))
+    for (const doc of docs) {
+      if (!isPlainObject(doc) || isExtended(doc) || visibleFields.some((field) => Object.hasOwn(doc, field))) return false
+    }
+    return true
   }, [docs, visibleFields, fieldInfo, displayFields])
   const filterTableColumns = view === 'table' && fieldInfo?.allDocuments
   const displayDocs = useMemo(() => noVisibleFields || view !== 'table' || !fieldInfo || filterTableColumns ? docs : selectDisplayFields(docs, visibleFields), [docs, visibleFields, noVisibleFields, filterTableColumns, view, fieldInfo])
@@ -185,13 +156,6 @@ function ResultPanelContent({
   const [copyMenu, setCopyMenu] = useState<{ x: number; y: number } | null>(null)
   const [selectedDocIndexes, setSelectedDocIndexes] = useState<Set<number>>(() => new Set())
   const [tableDocumentOrder, setTableDocumentOrder] = useState<number[] | null>(null)
-  const updateTableDocumentOrder = useCallback((next: number[]) => {
-    setTableDocumentOrder((current) =>
-      current?.length === next.length && current.every((sourceIndex, index) => sourceIndex === next[index])
-        ? current
-        : next
-    )
-  }, [])
   const [advancedCopy, setAdvancedCopy] = useState<unknown[] | null>(null)
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
   const copiedTimer = useRef<number | null>(null)
@@ -207,10 +171,8 @@ function ResultPanelContent({
 
   const hasOutput = !!result?.output?.length
   const autoConsole = result?.preferConsole || (result?.kind === 'value' && result.data == null)
-  // The user's explicit Console-vs-data choice, per result tab (so switching
-  // result tabs restores each one's view). Pruned to live ids on update.
-  const [consoleChoice, setConsoleChoice] = useState<Record<string, boolean>>({})
-  const showConsole = hasOutput && !!active && (consoleChoice[active.id] ?? autoConsole)
+  const chooseConsole = useAppStore((s) => s.setResultConsole)
+  const showConsole = hasOutput && (active?.showConsole ?? autoConsole)
   const copyFeedbackKey = `${active?.id ?? ''}:${result?.kind === 'error' ? 'error' : showConsole ? 'console' : view}`
   const copied = copiedKey === copyFeedbackKey
   const copyWithFeedback = (text: string): void => {
@@ -227,15 +189,6 @@ function ResultPanelContent({
       }, 1500)
     })
   }
-  const chooseConsole = (on: boolean): void => {
-    if (!active) return
-    setConsoleChoice((prev) => {
-      const next: Record<string, boolean> = { [active.id]: on }
-      for (const r of results) if (r.id in prev && r.id !== active.id) next[r.id] = prev[r.id]
-      return next
-    })
-  }
-
   const switchable = !!result && result.kind !== 'error' && result.kind !== 'explain'
   useLayoutEffect(() => {
     if (switchable && view && active?.resultView !== view) setView(view)
@@ -263,7 +216,7 @@ function ResultPanelContent({
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
-  }, [switchable, enabledViews, hasOutput, active?.id, results, setView, disabledKeyboardShortcuts, keyboardShortcutsEnabled])
+  }, [switchable, enabledViews, hasOutput, chooseConsole, setView, disabledKeyboardShortcuts, keyboardShortcutsEnabled])
 
   useEffect(() => {
     if (!result && expanded) onExpandedChange(false)
@@ -330,7 +283,7 @@ function ResultPanelContent({
         <div className="result-bar">
           <span className="explain-tag">{t('result.explainTag')}</span>
           <span className="result-bar-spacer" />
-          <ResultMeta result={result} docCount={0} executedAt={active!.executedAt} />
+          <ResultMeta result={result} executedAt={active!.executedAt} />
           <ResultDisplayOptions />
           <ResultExpandButton expanded={expanded} onExpandedChange={onExpandedChange} />
         </div>
@@ -341,21 +294,18 @@ function ResultPanelContent({
     )
   }
 
-  const openResultExport = (contextDocuments?: unknown[]): void => {
-    let selectedDocuments = contextDocuments
-    if (!selectedDocuments) {
-      const selectedOrder = view === 'table' && tableDocumentOrder
-        ? selectedIndexesInOrder(selectedDocIndexes, tableDocumentOrder)
-        : [...selectedDocIndexes].sort((a, b) => a - b)
-      selectedDocuments = selectedOrder
-        .filter((index) => index >= 0 && index < docs.length)
-        .map((index) => docs[index])
-    }
+  const openResultExport = (contextIndexes?: number[]): void => {
+    const selection = contextIndexes ?? (view === 'table' && tableDocumentOrder
+      ? selectedIndexesInOrder(selectedDocIndexes, tableDocumentOrder)
+      : [...selectedDocIndexes].sort((a, b) => a - b))
     onExport({
       kind: 'result',
       documents: docs,
-      selectedDocuments,
-      initialScope: contextDocuments ? 'selection' : 'current',
+      resultId: result.resultId,
+      sessionOwner: active?.sessionOwner,
+      skip: active?.skip ?? 0,
+      selectedIndexes: selection.filter((index) => index >= 0 && index < docs.length),
+      initialScope: contextIndexes ? 'selection' : 'current',
       paginated: !!result.pageable && !active?.pageMode,
       connectionId: docCtx?.connectionId ?? active?.query?.connectionId,
       database: docCtx?.database ?? active?.query?.database,
@@ -445,7 +395,7 @@ function ResultPanelContent({
           </RadioGroup>
         )}
         <span className="result-bar-spacer" />
-        <ResultMeta result={result} docCount={docs.length} executedAt={active!.executedAt} />
+        <ResultMeta result={result} executedAt={active!.executedAt} />
         {result.kind === 'documents' && (
           <div className="result-pagination">
             <span className="result-meta-separator" aria-hidden="true" />
@@ -570,7 +520,7 @@ function ResultPanelContent({
                 fontSize={dataFontSize}
                 selectedDocIndexes={selectedDocIndexes}
                 onSelectedDocIndexesChange={setSelectedDocIndexes}
-                onDocumentOrderChange={updateTableDocumentOrder}
+                onDocumentOrderChange={setTableDocumentOrder}
                 onExport={openResultExport}
                 docCtx={docCtx}
               />
@@ -607,59 +557,6 @@ function ResultPanelContent({
   )
 }
 
-function ResultDisplayOptions({ docs, table = false }: { docs?: unknown[]; table?: boolean }): React.JSX.Element {
-  const { t } = useTranslation()
-  const visibleFields = useAppStore((s) => getActiveTab(s).visibleFields)
-  const dateTimeZone = useAppStore((s) => s.settings.dateTimeZone)
-  const tableAutoWidth = useAppStore((s) => s.settings.tableAutoWidth)
-  const updateSettings = useAppStore((s) => s.updateSettings)
-  return (
-    <Popover
-      label={t('result.displayOptions')}
-      trigger={
-        <button
-          type="button"
-          className="ghost result-action shrink-0"
-          aria-label={t('result.displayOptions')}
-          title={t('result.displayOptions')}
-        >
-          <Settings size={16} aria-hidden="true" />
-          {docs && visibleFields !== null && <span className="ml-1">{t('result.selectedFields', { count: visibleFields.length })}</span>}
-        </button>
-      }
-    >
-      <div className="result-display-options min-h-8 w-[256px] max-w-full">
-        {docs && (
-          <ResultFieldSelect docs={docs} trigger={
-            <button type="button" className="ctx-item">
-              {t('result.selectFields')}
-              <ChevronRight size={14} className="text-muted-foreground" aria-hidden="true" />
-            </button>
-          } />
-        )}
-        {table && (
-          <button
-            type="button"
-            className="ctx-item"
-            aria-pressed={tableAutoWidth}
-            onClick={() => void updateSettings({ tableAutoWidth: !tableAutoWidth })}
-          >
-            {t('result.tableAutoWidth')}
-            {tableAutoWidth && <Check size={14} aria-hidden="true" />}
-          </button>
-        )}
-        <Suspense fallback={null}>
-          <TimeZoneSelect
-            variant="menu"
-            value={dateTimeZone}
-            onChange={(dateTimeZone) => void updateSettings({ dateTimeZone })}
-          />
-        </Suspense>
-      </div>
-    </Popover>
-  )
-}
-
 function ResultExpandButton({
   expanded,
   onExpandedChange
@@ -681,249 +578,13 @@ function ResultExpandButton({
   )
 }
 
-/**
- * The result-tab strip: one chip per kept run (newest last), click to focus,
- * ✕ / middle-click to close. New runs always land in a fresh tab (the store
- * caps unpinned results — see lib/tabs MAX_RESULT_TABS).
- */
-function ResultTabStrip({
-  results,
-  activeId,
-  showShortcutHints
-}: {
-  results: ResultTab[]
-  activeId: string | null
-  showShortcutHints: boolean
-}): React.JSX.Element {
-  const { t, i18n } = useTranslation()
-  const setActiveResultTab = useAppStore((s) => s.setActiveResultTab)
-  const closeResultTab = useAppStore((s) => s.closeResultTab)
-  const setResultTabPinned = useAppStore((s) => s.setResultTabPinned)
-  const tabShortcutsEnabled = useAppStore((s) =>
-    isAppShortcutEnabled(s.settings.keyboardShortcutsEnabled, s.settings.disabledKeyboardShortcuts, 'contextualTabs')
-  )
-  const stripRef = useRef<HTMLDivElement>(null)
-  const [menu, setMenu] = useState<{ x: number; y: number; tabId: string } | null>(null)
-  const menuIndex = menu ? results.findIndex((result) => result.id === menu.tabId) : -1
-  const moveResultTab = useAppStore((s) => s.moveResultTab)
-  useTabReorder(stripRef, results, setActiveResultTab, moveResultTab)
-
-  return (
-    <DocumentTabStrip stripRef={stripRef} count={results.length} activeId={activeId} kind="result">
-      {results.map((r, index) => {
-        const query = r.query
-        return (
-          <DocumentTab
-            key={r.id}
-            active={r.id === activeId}
-            contextMenuOpen={menu?.tabId === r.id}
-            className="rtab"
-            dataTabId={r.id}
-            label={
-              <>
-                <span className="result-tab-full-label">{resultTabLabel(r)}</span>
-                <span className="result-tab-compact-label">{r.seq}</span>
-              </>
-            }
-            tooltip={query ? () => <span data-result-tab-query="">{query.code}</span> : resultTabLabel(r)}
-            tooltipFooter={() => (
-              <div className="flex flex-col gap-1">
-                <span data-result-tab-time="">
-                  {t('context.queryTime')} · {formatRelativeQueryTime(r.executedAt, i18n.language)}
-                </span>
-              </div>
-            )}
-            tooltipVariant="code"
-            closeLabel={t('result.closeTab')}
-            onSelect={() => setActiveResultTab(r.id)}
-            onClose={r.pinned ? undefined : () => closeResultTab(r.id)}
-            status={r.pinned ? <Pin size={12} /> : undefined}
-            statusAction={r.pinned ? {
-              label: t('result.unpinTab'),
-              onClick: () => setResultTabPinned(r.id, false)
-            } : undefined}
-            onContextMenu={(event) => {
-              event.preventDefault()
-              setMenu({ x: event.clientX, y: event.clientY, tabId: r.id })
-            }}
-            shortcut={tabShortcutsEnabled ? tabShortcutLabel(index, results.length, true, isMacPlatform()) : undefined}
-            showShortcutHint={showShortcutHints}
-          />
-        )
-      })}
-      {menu && menuIndex >= 0 && (
-        <ContextMenu
-          x={menu.x}
-          y={menu.y}
-          onClose={() => setMenu(null)}
-          items={[
-            {
-              label: t(results[menuIndex].pinned ? 'result.unpinTab' : 'result.pinTab'),
-              icon: results[menuIndex].pinned ? <PinOff size={14} /> : <Pin size={14} />,
-              onClick: () => setResultTabPinned(menu.tabId, !results[menuIndex].pinned)
-            },
-            'separator',
-            {
-              label: t('result.closeTab'),
-              disabled: results[menuIndex].pinned,
-              onClick: () => closeResultTab(menu.tabId)
-            },
-            {
-              label: t('shell.closeTabsToRight'),
-              disabled: !results.slice(menuIndex + 1).some((result) => !result.pinned),
-              onClick: () => results.slice(menuIndex + 1).forEach((result) => closeResultTab(result.id))
-            },
-            {
-              label: t('shell.closeAllTabs'),
-              disabled: results.every((result) => result.pinned),
-              onClick: () => results.forEach((result) => closeResultTab(result.id))
-            }
-          ]}
-        />
-      )}
-    </DocumentTabStrip>
-  )
-}
-
 /** Turn any non-error ShellResult into an array of values for the views. */
-function normalizeDocs(result: ShellResult): unknown[] {
+function normalizeDocs(result: ShellResult): ResultRows {
   if (result.kind === 'documents') {
-    return Array.isArray(result.data) ? result.data : []
+    return resultRows(result.data)
   }
   // 'value' or 'ack': wrap the single payload (skip undefined).
   return result.data === undefined ? [] : [result.data]
-}
-
-function ResultMeta({
-  result,
-  docCount,
-  executedAt
-}: {
-  result: ShellResult
-  docCount: number
-  executedAt: number
-}): React.JSX.Element {
-  const { t, i18n } = useTranslation()
-  const parts = useMemo(() => {
-    const out: { text: string; cls?: string }[] = []
-    if (result.kind === 'documents') {
-      if (result.truncated && !result.pageable) {
-        out.push({ text: t('result.truncated'), cls: 'truncated' })
-      }
-    } else if (result.kind === 'value') {
-      out.push({ text: t('result.kindValue') })
-    } else if (result.kind === 'ack') {
-      out.push({ text: t('result.kindAck') })
-    }
-    if (result.output?.length) {
-      out.push({ text: t('result.outputLines', { count: result.output.length }) })
-    }
-    const queryTime = formatQueryTime(executedAt, i18n.resolvedLanguage)
-    if (queryTime) out.push({ text: queryTime })
-    if (typeof result.elapsedMs === 'number') {
-      out.push({
-        text: t('result.elapsed', { ms: result.elapsedMs }),
-        cls:
-          result.elapsedMs >= 5000
-            ? 'text-destructive'
-            : result.elapsedMs >= 1000
-              ? 'text-[var(--warn)]'
-              : undefined
-      })
-    }
-    return out
-  }, [result, docCount, executedAt, i18n.resolvedLanguage, t])
-
-  return (
-    <div className="result-meta">
-      {parts.map((p, i) => (
-        <span key={i} className="result-meta-part">
-          {i > 0 && <span className="result-meta-separator" aria-hidden="true" />}
-          <span className={p.cls}>{p.text}</span>
-        </span>
-      ))}
-    </div>
-  )
-}
-
-/** Display range for this execution; pages never rerun its script. */
-function ResultPager({ result }: { result: ShellResult }): React.JSX.Element | null {
-  const { t } = useTranslation()
-  const skip = useAppStore((s) => getActiveResult(s)?.skip ?? 0)
-  const entry = useAppStore((s) => getActiveResult(s))
-  const pageMode = entry?.pendingPageMode ?? entry?.pageMode
-  const issue = entry?.pageReadIssue
-  const pageSize = result.pageSize ?? 50
-  const running = useAppStore((s) => getActiveTab(s).running)
-  const loadPage = useAppStore((s) => s.loadPage)
-  const loadMoreResult = useAppStore((s) => s.loadMoreResult)
-
-  const count = result.count ?? 0
-  const from = count === 0 ? 0 : skip + 1
-  const to = count === 0 ? 0 : skip + count
-  const nextLabel = t(pageMode === 'scroll' ? 'result.loadMore' : 'result.nextPage')
-  return (
-    <div className="result-pager">
-      {!pageMode && <Tooltip content={t('result.prevPage')}>
-        <button
-          className="ghost"
-          disabled={!result.pageable || skip === 0 || running}
-          aria-label={t('result.prevPage')}
-          onClick={() => void loadPage(Math.max(0, skip - pageSize))}
-        >
-          <ChevronLeft size={15} />
-        </button>
-      </Tooltip>}
-      <span className="result-range" aria-live="polite">
-        {from}–{to}
-      </span>
-      {pageMode && running && <Loader2 size={14} className="animate-spin" role="status" aria-label={t('common.loading')} />}
-      {pageMode && issue && !running && (
-        <span className="text-muted-foreground" title={issue.error}>
-          {t(issue.error ? 'result.loadFailed' : 'result.loadStopped')}
-        </span>
-      )}
-      {pageMode !== 'all' && <Tooltip content={nextLabel}>
-        <button
-          className="ghost"
-          disabled={!result.pageable || !result.truncated || running}
-          aria-label={nextLabel}
-          onClick={() => pageMode === 'scroll' ? void loadMoreResult(entry!.id) : void loadPage(skip + pageSize)}
-        >
-          <ChevronRight size={15} />
-        </button>
-      </Tooltip>}
-    </div>
-  )
-}
-
-/** Display page size belongs to the focused result, independent of query limits. */
-function PageSizeControl({ pageable }: { pageable: boolean }): React.JSX.Element {
-  const { t } = useTranslation()
-  const pageSize = useAppStore((s) => {
-    const active = getActiveResult(s)
-    return active?.pendingPageMode ?? active?.pageMode ?? active?.result.pageSize ?? s.settings.queryLimit
-  })
-  const setResultPageSize = useAppStore((s) => s.setResultPageSize)
-  const running = useAppStore((s) => getActiveTab(s).running)
-
-  return (
-    <div className="page-size">
-      {typeof pageSize === 'number' && <span>{t('result.pageSizeLabel')}</span>}
-      <Select<ResultPageSize>
-        value={pageSize}
-        options={QUERY_LIMITS.map((value) => typeof value === 'number'
-          ? { label: String(value), value }
-          : { label: t(`result.pageSize_${value}`), value, disabled: !pageable })}
-        disabled={running}
-        onChange={(n) => void setResultPageSize(n)}
-        className={`h-6 px-2 text-center text-xs ${typeof pageSize === 'number' ? 'w-[72px]' : 'w-auto'}`}
-        popupClassName="whitespace-nowrap"
-        aria-label={t('result.pageSizeLabel')}
-      />
-      {typeof pageSize === 'number' && <span>{t('result.pageSizeSuffix')}</span>}
-    </div>
-  )
 }
 
 function ErrorView({

@@ -4,9 +4,9 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   canDisconnectConnection,
   Explorer,
-  filterExplorerRows,
-  flattenCatalog
+  catalogRowActions
 } from '../../../src/renderer/src/components/explorer/Explorer'
+import { filterExplorerRows, flattenCatalog } from '@renderer/lib/catalogRows'
 import type { CatalogState } from '../../../src/renderer/src/store/useAppStore'
 
 const testStore = vi.hoisted(() => ({ state: {} as Record<string, unknown> }))
@@ -121,7 +121,7 @@ describe('explorer search grouping', () => {
     }
     const rows = [
       { ...connectionRow('c1', 'Development'), expanded: false },
-      ...flattenCatalog('c1', catalog, actions, 'alpha', true)
+      ...flattenCatalog('c1', catalog, 'alpha', true)
     ]
     const visible = (): Row[] => filterExplorerRows(rows, 'orders')
     expect(visible().map((row) => (row.type === 'connection' ? row.conn.name : row.label))).toEqual([
@@ -143,9 +143,9 @@ describe('explorer search grouping', () => {
     const collectionRow = visible()[2]
     const indexesRow = visible()[3]
     if (collectionRow.type !== 'tree' || indexesRow.type !== 'tree') throw new Error('Expected catalog rows')
-    collectionRow.onToggle?.()
-    indexesRow.onClick?.()
-    collectionRow.onDoubleClick?.()
+    catalogRowActions(collectionRow, actions).onToggle?.()
+    catalogRowActions(indexesRow, actions).onClick?.()
+    catalogRowActions(collectionRow, actions).onDoubleClick?.()
     expect(actions.toggleNode.mock.calls).toEqual([
       ['c1', 'c1:coll:shop/orders', 'collection', { db: 'shop', coll: 'orders' }],
       ['c1', 'c1:idx:shop/orders', 'indexes', { db: 'shop', coll: 'orders' }]
@@ -200,7 +200,7 @@ describe('explorer catalog rows', () => {
       indexes: {}, users: {}, expanded: new Set(), loading: new Set()
     }
     const actions = { toggleNode: vi.fn(), setActiveConnection: vi.fn(), browseCollection: vi.fn(), inspectIndex: vi.fn() }
-    expect(flattenCatalog('c1', catalog, actions, 'alphaDesc', true).map((row) => row.label)).toEqual(['z', 'a', 'z', 'a'])
+    expect(flattenCatalog('c1', catalog, 'alphaDesc', true).map((row) => row.label)).toEqual(['z', 'a', 'z', 'a'])
     expect(catalog.databases?.map((db) => db.name)).toEqual(['a', 'z'])
   })
 
@@ -220,11 +220,11 @@ describe('explorer catalog rows', () => {
       browseCollection: vi.fn(),
       inspectIndex: vi.fn()
     }
-    expect(flattenCatalog('c1', catalog, actions, 'alpha').map((row) => row.label)).toEqual([
+    expect(flattenCatalog('c1', catalog, 'alpha').map((row) => row.label)).toEqual([
       'shop',
       'unloaded'
     ])
-    expect(flattenCatalog('c1', catalog, actions, 'alpha', true).map((row) => row.label)).toEqual([
+    expect(flattenCatalog('c1', catalog, 'alpha', true).map((row) => row.label)).toEqual([
       'shop',
       'orders',
       'Indexes',

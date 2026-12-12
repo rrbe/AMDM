@@ -1,3 +1,4 @@
+import { type ResultRows } from '@renderer/lib/resultRows'
 import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ShellResult } from '@shared/types'
@@ -25,8 +26,8 @@ function patternConfig(pattern: Pattern, dimension: string, metric: string): Res
     : { type: 'bar', dimension, metrics: [metric], aggregations: { [metric]: pattern } }
 }
 
-function useExampleFields(docs: unknown[], fields: string[] | undefined, dimension: string, enabled: boolean, grouped = false) {
-  const [available, setAvailable] = useState<{ docs: unknown[]; fields: string[]; dimension: string; grouped: boolean; items: string[] }>()
+function useExampleFields(docs: ResultRows, fields: string[] | undefined, dimension: string, enabled: boolean, grouped = false) {
+  const [available, setAvailable] = useState<{ docs: ResultRows; fields: string[]; dimension: string; grouped: boolean; items: string[] }>()
   useEffect(() => {
     if (!enabled || !fields) return
     const controller = new AbortController()
@@ -39,7 +40,7 @@ function useExampleFields(docs: unknown[], fields: string[] | undefined, dimensi
 }
 
 export function ChartExamplesDialog({ docs, fields, result, Preview, onClose, onApply }: {
-  docs: unknown[]
+  docs: ResultRows
   fields: string[] | undefined
   result: ShellResult
   Preview: ComponentType<ChartViewProps>

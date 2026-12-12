@@ -523,7 +523,19 @@ export interface ResultExportRequest extends ExportOptions {
 }
 
 export type ExportRequest = CollectionExportRequest | ResultExportRequest
-export type ExportFileRequest = ExportRequest & { destination: ExportDestination }
+/** Loaded range of a single execution. Selection indexes are relative to skip, in display order. */
+export interface ResultRange {
+  resultId: string
+  skip: number
+  count: number
+  indexes?: number[]
+}
+
+export interface CachedResultExportRequest extends ExportOptions, ResultRange {
+  source: 'cachedResult'
+}
+
+export type ExportFileRequest = (ExportRequest | CachedResultExportRequest) & { destination: ExportDestination }
 
 export interface ImportRequest {
   connectionId: string
