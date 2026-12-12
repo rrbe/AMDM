@@ -6,13 +6,12 @@ import { updateRendererSettings } from '../helpers/quickSearch.mjs'
 import { runShellScenario } from '../helpers/shellUi.mjs'
 
 test('Grid edits a projected document while preserving stored fields and BSON types', { timeout: 120_000 }, () =>
-  runShellScenario('grid-edit-projection', async ({ renderer, enterQuery, key, modifier, mongo, report }) => {
+  runShellScenario('grid-edit-projection', async ({ renderer, runQuery, mongo, report }) => {
     await updateRendererSettings(renderer, { enabledResultViews: ['tree', 'json', 'table', 'grid'] })
     const collection = mongo.db('amdm_e2e').collection('items')
     const hidden = Long.fromNumber(42)
     await collection.insertOne({ _id: 'projected', name: 'before', hidden })
-    await enterQuery('db.items.find({ _id: "projected" }, { name: 1 })')
-    await key('Enter', 'Enter', 13, modifier)
+    await runQuery('db.items.find({ _id: "projected" }, { name: 1 })')
     await clickElement(renderer, 'document.querySelector(".view-switch [aria-label=Grid]")')
     const card = 'document.querySelector("[data-doc-index]")'
     await waitForExpression(renderer, `${card}?.textContent.includes('before')`)
@@ -38,10 +37,9 @@ test('Grid edits a projected document while preserving stored fields and BSON ty
 )
 
 test('Grid keeps rendering when a focused card is beyond the end of the next page', { timeout: 120_000 }, () =>
-  runShellScenario('grid-short-page', async ({ renderer, enterQuery, key, modifier, report }) => {
+  runShellScenario('grid-short-page', async ({ renderer, runQuery, report }) => {
     await updateRendererSettings(renderer, { enabledResultViews: ['tree', 'json', 'table', 'grid'] })
-    await enterQuery('db.pages.find({ n: { $lt: 51 } }).sort({ n: 1 })')
-    await key('Enter', 'Enter', 13, modifier)
+    await runQuery('db.pages.find({ n: { $lt: 51 } }).sort({ n: 1 })')
     await waitForExpression(renderer, "document.querySelector('.result-range')?.textContent === '1–50'")
     await clickElement(renderer, 'document.querySelector(".view-switch [aria-label=Grid]")')
     await waitForExpression(renderer, '!!document.querySelector("[data-doc-index]")')
@@ -56,7 +54,7 @@ test('Grid keeps rendering when a focused card is beyond the end of the next pag
 )
 
 test('Derived results with a stored document ID are read-only in every document view', { timeout: 120_000 }, () =>
-  runShellScenario('result-derived-id', async ({ renderer, enterQuery, key, modifier, mongo, report }) => {
+  runShellScenario('result-derived-id', async ({ renderer, runQuery, key, mongo, report }) => {
     await updateRendererSettings(renderer, { enabledResultViews: ['tree', 'json', 'table', 'grid'] })
     const collection = mongo.db('amdm_e2e').collection('items')
     await collection.insertMany([{ _id: 'input', bucket: 'stored' }, { _id: 'stored', name: 'separate record' }])
@@ -65,8 +63,7 @@ test('Derived results with a stored document ID are read-only in every document 
       { code: 'db.items.find({ _id: "stored" })', field: 'name', editable: true }
     ]
     for (const { code, field, editable } of queries) {
-      await enterQuery(code)
-      await key('Enter', 'Enter', 13, modifier)
+      await runQuery(code)
       await clickElement(renderer, 'document.querySelector(".view-switch [aria-label=Grid]")')
       await waitForExpression(renderer, `document.querySelector('[data-doc-index]')?.textContent.includes('${field}')`)
       for (const [view, row] of [['Grid', '[data-doc-index]'], ['Tree', '.kv-row'], ['Table', '.tbl-row .idx-select']]) {

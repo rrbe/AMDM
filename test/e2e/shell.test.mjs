@@ -266,16 +266,15 @@ test('Query context menu execution commands use the correct scope and busy state
 )
 
 test(
-  'Shell pagination preserves per-result state and does not repeat writes',
+  'Shell pagination remembers the default, preserves per-result state and does not repeat writes',
   { timeout: 120_000 },
   () =>
     runShellScenario(
       'shell-pagination',
-      async ({ renderer, mongo, report, enterQuery, key, modifier }) => {
+      async ({ renderer, mongo, report, runQuery }) => {
         const pagingQuery =
           'db.effects.updateOne({_id:"once"},{$inc:{runs:1}},{upsert:true}); db.pages.find().sort({n:1}).limit(23)'
-        await enterQuery(pagingQuery)
-        await key('Enter', 'Enter', 13, modifier)
+        await runQuery(pagingQuery)
         await waitForExpression(
           renderer,
           'document.querySelector(".result-total")?.textContent.includes("Total results: 23")',
@@ -350,18 +349,18 @@ test(
           (await mongo.db('amdm_e2e').collection('effects').findOne({ _id: 'once' })).runs,
           1,
         )
-        await enterQuery('db.pages.find().sort({n:1}).limit(7)')
-        await key('Enter', 'Enter', 13, modifier)
+        await runQuery('db.pages.find().sort({n:1}).limit(7)')
         await waitForExpression(
           renderer,
-          'document.querySelector(".result-total")?.textContent.includes("Total results: 7")',
+          'document.querySelector(".result-total")?.textContent.trim() === "Total results: 7"',
         )
-        assert.equal(
-          await renderer.evaluate(
-            'document.querySelector(".page-size [role=combobox]").textContent.trim()',
-          ),
-          '50',
-        )
+        const pageSize = 'document.querySelector(".page-size [role=combobox]").textContent.trim()'
+        assert.equal(await renderer.evaluate(pageSize), '10')
+        assert.equal(await renderer.evaluate('document.querySelector(".result-range").textContent.trim()'), '1–7')
+
+        // A new default applies to future queries while the first result keeps its own size.
+        await displaySize(50)
+        await waitForExpression(renderer, `${pageSize} === "50"`)
         await clickElement(
           renderer,
           `document.querySelector('.rtab[data-tab-id=${JSON.stringify(pagingResultId)}]')`,
@@ -370,21 +369,16 @@ test(
           renderer,
           'document.querySelector(".result-range")?.textContent.trim() === "1–10"',
         )
-        assert.equal(
-          await renderer.evaluate(
-            'document.querySelector(".page-size [role=combobox]").textContent.trim()',
-          ),
-          '10',
-        )
+        assert.equal(await renderer.evaluate(pageSize), '10')
         report.steps.push(
-          'display size and page navigation preserve query limits, result state, history, and one-time writes',
+          'new queries inherit the selected size while earlier results retain their own size, history and one-time writes',
         )
-        await enterQuery('db.pages.aggregate([{$sort:{n:1}},{$limit:53}])')
-        await key('Enter', 'Enter', 13, modifier)
+        await runQuery('db.pages.aggregate([{$sort:{n:1}},{$limit:53}])')
         await waitForExpression(
           renderer,
           'document.querySelector(".result-total")?.textContent.includes("Pending")',
         )
+        assert.equal(await renderer.evaluate(pageSize), '50')
         await clickElement(renderer, `document.querySelector('button[aria-label="Next page"]')`)
         await waitForExpression(
           renderer,

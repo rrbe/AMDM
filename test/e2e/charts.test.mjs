@@ -6,7 +6,7 @@ import { updateRendererSettings } from '../helpers/quickSearch.mjs'
 import { runShellScenario } from '../helpers/shellUi.mjs'
 
 test('Chart examples teach a configuration and map it to compatible result fields', { timeout: 120_000 }, () =>
-  runShellScenario('chart-examples', async ({ renderer, enterQuery, key, modifier, report }) => {
+  runShellScenario('chart-examples', async ({ renderer, runQuery, key, report }) => {
     await updateRendererSettings(renderer, { enabledResultViews: ['tree', 'json', 'table', 'chart'] })
     const dialog = 'document.querySelector("[role=dialog]")'
     const button = (label, root = 'document') => `[...${root}.querySelectorAll('button')].find(button => (button.getAttribute('aria-label') || button.textContent.trim()) === ${JSON.stringify(label)})`
@@ -17,8 +17,7 @@ test('Chart examples teach a configuration and map it to compatible result field
       await waitForExpression(renderer, '!!document.querySelector(".amdm-field-select-popup input:focus")')
       await clickElement(renderer, option('region'))
     }
-    await enterQuery('[{region:"north",price:100},{region:"north",price:50},{region:"south",price:80},{region:null,orphan:200}]')
-    await key('Enter', 'Enter', 13, modifier)
+    await runQuery('[{region:"north",price:100},{region:"north",price:50},{region:"south",price:80},{region:null,orphan:200}]')
     await clickElement(renderer, button('Chart'))
     await clickElement(renderer, button('Examples'))
     await waitForExpression(renderer, `${dialog}?.textContent.includes('Sample data · 3 rows')`)
@@ -82,7 +81,7 @@ test('Chart examples teach a configuration and map it to compatible result field
 )
 
 test('Query charts render BSON results and preserve configuration and page scope', { timeout: 120_000 }, () =>
-  runShellScenario('query-charts', async ({ renderer, main, mongo, enterQuery, key, modifier, report }) => {
+  runShellScenario('query-charts', async ({ renderer, main, mongo, runQuery, key, report }) => {
     await updateRendererSettings(renderer, { enabledResultViews: ['tree', 'json', 'table', 'chart'] })
     await mongo.db('amdm_e2e').collection('chartSales').insertMany([
       ...Array.from({ length: 12 }, () => ({ status: 'paid' })),
@@ -102,11 +101,7 @@ test('Query charts render BSON results and preserve configuration and page scope
     }
     const button = label => `document.querySelector('button[aria-label=${JSON.stringify(label)}]')`
     async function run(code) {
-      const count = await renderer.evaluate('document.querySelectorAll(".rtab").length')
-      await enterQuery(code)
-      await key('Enter', 'Enter', 13, modifier)
-      await waitForExpression(renderer, `document.querySelectorAll('.rtab').length === ${Math.max(count, 1) + 1}`)
-      await waitForExpression(renderer, '!!document.querySelector("button[aria-label=Chart]")')
+      await runQuery(code)
       await clickElement(renderer, button('Chart'))
       await waitForExpression(renderer, '!!document.querySelector("[data-chart-view]")')
     }
@@ -120,6 +115,7 @@ test('Query charts render BSON results and preserve configuration and page scope
       if (multiple) assert.equal(await renderer.evaluate('!!document.querySelector(".amdm-field-select-popup [role=checkbox]")'), false)
       await renderer.call('Input.insertText', { text: value })
       await waitForExpression(renderer, `document.querySelector('.amdm-field-select-popup [role=option][data-highlighted]')?.textContent.trim() === ${JSON.stringify(value)}`)
+      await renderer.evaluate('window.chartLabels.clear()')
       await key('Enter', 'Enter', 13)
       if (multiple) await key('Escape', 'Escape', 27)
       await waitForExpression(renderer, '!document.querySelector(".amdm-field-select-popup")')
@@ -131,11 +127,11 @@ test('Query charts render BSON results and preserve configuration and page scope
     }
     async function plotted(count) {
       await waitForExpression(renderer, `document.querySelector('[data-chart-points]')?.dataset.chartPoints === '${count}'`)
-      assert.equal(await renderer.evaluate(`(() => {
+      await waitForExpression(renderer, `(() => {
         const canvas = document.querySelector('[data-chart-view] canvas');
         if (!canvas || !canvas.width || !canvas.height) return false;
         return canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some((value, index) => index % 4 === 3 && value > 0);
-      })()`), true)
+      })()`)
     }
     async function screenshot(name) {
       const shot = await renderer.call('Page.captureScreenshot')
@@ -182,9 +178,12 @@ test('Query charts render BSON results and preserve configuration and page scope
     await renderer.evaluate('document.documentElement.setAttribute("data-theme", "dark")')
     await main.evaluate(`(() => { const { BrowserWindow } = process.getBuiltinModule('module').createRequire(process.cwd() + '/package.json')('electron'); BrowserWindow.getAllWindows()[0].setContentSize(1080, 760); })()`)
     await waitForExpression(renderer, 'innerWidth === 1080')
+    await waitForExpression(renderer, `(() => {
+      const host = document.querySelector('[data-chart-type]');
+      return host.clientWidth > 200 && host.clientHeight > 100 && host.querySelector('canvas')?.clientWidth === host.clientWidth;
+    })()`)
     await plotted(3)
     await screenshot('pie-dark')
-    assert.equal(await renderer.evaluate(`(() => { const host = document.querySelector('[data-chart-type]'); return host.clientWidth > 200 && host.clientHeight > 100 && host.querySelector('canvas').clientWidth === host.clientWidth; })()`), true)
     assert.equal(await renderer.evaluate(`(() => {
       const group = document.querySelector('.view-switch').getBoundingClientRect();
       return [...document.querySelectorAll('.view-switch button')].every(button => {

@@ -143,6 +143,13 @@ export async function runShellScenario(name, exercise) {
         true,
       )
     }
+    async function runQuery(code) {
+      await enterQuery(code)
+      // The previous result's view controls stay clickable while the query runs.
+      const previous = await renderer.evaluate('document.querySelector(".rtab.active").dataset.tabId')
+      await key('Enter', 'Enter', 13, modifier)
+      await waitForExpression(renderer, `!!document.querySelector('.rtab.active:not([data-tab-id="${previous}"])')`)
+    }
     await exercise({
       renderer,
       main,
@@ -151,6 +158,7 @@ export async function runShellScenario(name, exercise) {
       mongo,
       report,
       enterQuery,
+      runQuery,
       key,
       modifier,
     })
