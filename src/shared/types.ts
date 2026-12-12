@@ -329,6 +329,8 @@ export interface ShellOutputLine {
 
 export interface ShellResult {
   kind: ShellResultKind
+  /** The script completed but its history entry could not be persisted. */
+  historySaveFailed?: true
   /**
    * EJSON-canonical serialized payload (plain JSON-cloneable objects, with
    * extended-type markers like {$oid}, {$date}). Renderer interprets these for

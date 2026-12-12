@@ -1,11 +1,10 @@
+import { writeJson } from "../main/store/writeJson";
 import {
   appendFileSync,
   chmodSync,
   existsSync,
   mkdirSync,
   readFileSync,
-  renameSync,
-  writeFileSync,
 } from "node:fs";
 import {
   createCipheriv,
@@ -141,13 +140,7 @@ export class WebStore implements ConnectionSource {
   private persist(state: UserState): void {
     const path = this.statePath(userKey(state.user));
     mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
-    const temp = `${path}.${process.pid}.${randomUUID()}.tmp`;
-    writeFileSync(temp, JSON.stringify(state, null, 2), {
-      encoding: "utf8",
-      mode: 0o600,
-    });
-    renameSync(temp, path);
-    chmodSync(path, 0o600);
+    writeJson(path, state);
   }
 
   private encrypt(value: string): string {
@@ -364,12 +357,12 @@ export class WebStore implements ConnectionSource {
 
   addHistory(user: string, entry: Omit<HistoryEntry, "id" | "ranAt">): void {
     const state = this.load(user);
-    state.history.unshift({ id: randomUUID(), ranAt: Date.now(), ...entry });
-    state.history.length = Math.min(
-      state.history.length,
-      Math.max(1, state.settings.historyLimit),
-    );
-    this.persist(state);
+    const history = [
+      { id: randomUUID(), ranAt: Date.now(), ...entry },
+      ...state.history.slice(0, Math.max(1, state.settings.historyLimit) - 1),
+    ];
+    this.persist({ ...state, history });
+    state.history = history;
   }
 
   clearHistory(user: string): void {

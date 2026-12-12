@@ -1,20 +1,22 @@
 import type { SchemaAnalysis, SchemaTarget } from '../../shared/types'
-import { sessionManager } from './desktopSession'
+import type { SessionManager } from './sessionManager'
 import { analyzeCollectionSchemaOnDb } from './schemaAnalysisCore'
-import { schemaTargetKey } from '../../shared/schemaStoreCore'
+import { schemaTargetKey, SCHEMA_SAMPLE_SIZES, type SchemaSampleSize } from '../../shared/schemaStoreCore'
 
 export async function analyzeCollectionSchema(
+  sessions: SessionManager,
   target: SchemaTarget,
   timeoutMS: number,
-  sampleSize: number,
+  sampleSize: SchemaSampleSize,
   signal: AbortSignal
 ): Promise<SchemaAnalysis> {
   schemaTargetKey(target)
-  const client = sessionManager.getClient(target.connectionId)
+  if (!SCHEMA_SAMPLE_SIZES.includes(sampleSize)) throw new Error('Invalid Schema sample size.')
+  const client = sessions.getClient(target.connectionId)
   const analysis = await analyzeCollectionSchemaOnDb(
     client.db(target.database), target.collection, timeoutMS, sampleSize, signal
   )
   signal.throwIfAborted()
-  if (sessionManager.getClient(target.connectionId) !== client) throw new Error('Connection has changed.')
+  if (sessions.getClient(target.connectionId) !== client) throw new Error('Connection has changed.')
   return analysis
 }

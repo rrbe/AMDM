@@ -39,23 +39,20 @@ import {
   deleteDocumentOnDb,
   setFieldOnDb,
   replaceDocumentOnDb,
-  readDocumentOnDb,
 } from "../main/mongo/docOpsCore";
-import { analyzeCollectionSchemaOnDb } from "../main/mongo/schemaAnalysisCore";
-import { serializerPool } from "../main/workers/serializerPool";
+import { analyzeCollectionSchema } from "../main/mongo/schemaAnalysis";
 import { shellResults } from "../main/mongo/shellResults";
 import {
   schemaTargetKey,
   cloneMongoJsonSchema,
   SCHEMA_SAMPLE_SIZE,
-  SCHEMA_SAMPLE_SIZES,
   type SchemaSampleSize,
 } from "../shared/schemaStoreCore";
 import { WebStore } from "./webStore";
 import { BrowserSessions } from "./browserSessions";
+import { recordShellHistory } from "../shared/shellHistory";
 import { QUERY_TIMEOUTS_MS } from "../shared/types";
 import {
-  webHistorySummary,
   type WebRpcRequest,
   type WebStorageMode,
 } from "../shared/webStorage";
@@ -251,18 +248,12 @@ function ownerId(user: string): string {
   return createHash("sha256").update(user).digest("hex");
 }
 
-interface ReadTask {
-  connectionId: string;
-  controller: AbortController;
-}
-
 async function dispatch(
   store: WebStore,
   sessions: SessionManager,
   user: string,
   method: string,
   args: unknown[],
-  reads: Map<string, ReadTask>,
   context: RequestContext,
 ): Promise<unknown> {
   const { owner } = context;
@@ -291,8 +282,6 @@ async function dispatch(
     case "connections.delete": {
       const id = stringArg(args, 0);
       const sessionId = context.sessionId(id);
-      for (const task of reads.values())
-        if (task.connectionId === sessionId) task.controller.abort();
       await sessions.disconnect(sessionId);
       store.deleteConnection(user, id);
       return;
@@ -338,8 +327,6 @@ async function dispatch(
     }
     case "session.disconnect": {
       const id = context.sessionId(stringArg(args, 0));
-      for (const task of reads.values())
-        if (task.connectionId === id) task.controller.abort();
       const current = context.browser.getDecrypted(id);
       await sessions.disconnect(id);
       if (current) context.browser.forget(id, current);
@@ -408,20 +395,12 @@ async function dispatch(
       if (method === "schemas.get") return store.getSchema(user, target);
       if (method === "schemas.analyze") {
         const size = (args[1] === undefined ? SCHEMA_SAMPLE_SIZE : args[1]) as SchemaSampleSize;
-        if (!SCHEMA_SAMPLE_SIZES.includes(size)) throw new Error("Invalid Schema sample size.");
-        const client = sessions.getClient(connectionId);
         const controller = new AbortController();
         const unsubscribe = context.onResponseClose(() => controller.abort());
         try {
-          const analysis = await analyzeCollectionSchemaOnDb(
-            client.db(target.database),
-            target.collection,
-            context.timeoutMS(),
-            size,
-            controller.signal,
+          const analysis = await analyzeCollectionSchema(
+            sessions, { ...target, connectionId }, context.timeoutMS(), size, controller.signal,
           );
-          controller.signal.throwIfAborted();
-          if (sessions.getClient(connectionId) !== client) throw new Error("Connection has changed.");
           return context.mode === "browser"
             ? analysis
             : store.saveSchemaAnalysis(user, target, analysis, size);
@@ -464,20 +443,12 @@ async function dispatch(
       try {
         const result = await executeShell(request, owner, sessions);
         ok = result.kind !== "error";
-        if (context.mode === "server")
-          store.addHistory(user, {
-            code: request.code,
-            connectionId: String(external.connectionId),
-            database: request.database,
-            ok,
-            summary: webHistorySummary(
-              result.kind,
-              result.count,
-              result.elapsedMs,
-              result.errorName,
-            ),
-          });
-        return result;
+        if (context.mode === "browser") return result;
+        return await recordShellHistory(
+          { ...request, connectionId: String(external.connectionId) },
+          result,
+          (entry) => store.addHistory(user, entry),
+        );
       } finally {
         store.audit({
           user,
@@ -516,46 +487,13 @@ async function dispatch(
       return store.listHistory(user);
     case "history.clear":
       return store.clearHistory(user);
-    case "docs.cancelRead": {
-      const task = reads.get(`${owner}:${stringArg(args, 0)}`);
-      if (!task) return false;
-      task.controller.abort();
-      return true;
-    }
+    case "docs.cancelRead":
+      return sessions.documentReads.cancel(stringArg(args, 0), owner);
     case "docs.read": {
       const { request } = documentRequest<DocReadRequest>(args, context);
       if (typeof request.taskId !== "string" || !request.taskId)
         throw new Error("Missing document refresh task id.");
-      const key = `${owner}:${request.taskId}`;
-      const controller = new AbortController();
-      reads.get(key)?.controller.abort();
-      reads.set(key, { connectionId: request.connectionId, controller });
-      try {
-        const document = await readDocumentOnDb(
-          sessions.getClient(request.connectionId).db(request.database),
-          request.collection,
-          request.id,
-          {
-            signal: controller.signal,
-            timeoutMS: context.timeoutMS(),
-          },
-        );
-        return document === null
-          ? { ok: true, found: false }
-          : {
-              ok: true,
-              found: true,
-              document: await serializerPool.serializeOne(document),
-            };
-      } catch (error) {
-        return {
-          ok: false,
-          found: false,
-          error: error instanceof Error ? error.message : String(error),
-        };
-      } finally {
-        if (reads.get(key)?.controller === controller) reads.delete(key);
-      }
+      return sessions.documentReads.read(request, owner, context.timeoutMS());
     }
     case "docs.update": {
       const { externalConnectionId, request } =
@@ -722,7 +660,6 @@ export function createWebRequestHandler({
         ? browser.getDecrypted(id)
         : store.getDecrypted(id),
   });
-  const reads = new Map<string, ReadTask>();
   const streams = new Map<
     ServerResponse,
     { user: string; mode: WebStorageMode; owner: string }
@@ -826,8 +763,7 @@ export function createWebRequestHandler({
           clearInterval(heartbeat);
           unsubscribe();
           streams.delete(res);
-          for (const [key, task] of reads)
-            if (key.startsWith(`${owner}:`)) task.controller.abort();
+          sessions.documentReads.closeOwner(owner);
           void shellResults.closeOwner(owner);
           if (mode === "browser") {
             void closeBrowserOwner(owner);
@@ -875,7 +811,6 @@ export function createWebRequestHandler({
         user,
         body.method,
         body.args,
-        reads,
         requestContext(
           user,
           body.clientId,
@@ -896,7 +831,6 @@ export function createWebRequestHandler({
     handle,
     closeSessions: async () => {
       for (const stream of streams.keys()) stream.end();
-      for (const task of reads.values()) task.controller.abort();
       await sessions.closeAll();
       browser.clear();
     },

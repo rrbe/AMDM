@@ -44,6 +44,8 @@ The result's `collection` is a display hint. Editing, deletion, and refresh by I
 
 ## State and resource ownership
 
+- Desktop and Web share the session manager's `DocumentReads` and the schema analysis service. Document reads end when the requesting window or page closes, the connection closes, or the same owner replaces a task. Check cancellation again after serialization.
+- Shell history persistence has its own outcome. A failure to save history adds a warning to the original execution result. File-backed JSON stores publish a complete temporary file by renaming it within the destination directory.
 - Desktop credential storage belongs to main. When Electron secure storage is unavailable, the current fallback saves credentials using reversible Base64 encoding. Such profiles contain unencrypted credentials. Ordinary connection reads expose only presence flags for secret fields.
 - Desktop connection transfers use owner-scoped, expiring import previews. Imported
   source text and decrypted credentials stay in main; the Renderer receives only
@@ -59,3 +61,9 @@ The result's `collection` is a display hint. Editing, deletion, and refresh by I
 - Disconnecting releases the live catalog, while the Renderer retains a namespace-only snapshot for search during the current app session. Successful reconnection and connection deletion discard that snapshot. Directory search includes loaded descendants regardless of expansion; it does not fetch missing namespaces or persist offline snapshots.
 - Quick Search indexes loaded catalog metadata, open tabs, saved queries, and history. Keep credentials and result documents out of the search index, and query text out of persisted recent visits. Closing search releases its worker and index.
 - Cancellation must do more than stop waiting. Terminate or isolate underlying work and late callbacks so they cannot mutate state after cancellation.
+
+## Database process experiment
+
+`prototypes/database-process` runs the existing session and Shell code in a Node child process for integration testing. The desktop and Web runtimes still own their sessions directly. Run `pnpm build:mongosh-runtime` followed by `pnpm exec vitest run test/integration/databaseProcess.test.ts --reporter=verbose` to exercise paging, cancellation, host responsiveness and cleanup after an unexpected exit.
+
+The prototype uses cooperative query cancellation. Forced termination ends every session in that child and rejects outstanding calls. A write might already have committed, so the host never replays a call.

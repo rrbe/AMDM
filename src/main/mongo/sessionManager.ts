@@ -7,6 +7,7 @@ import { classifyOperationFailure } from './errorCore'
 import { readAuthorization } from './authorization'
 import { AuthorizationCache, authorizationCacheKey } from './authorizationCache'
 import { clearFieldCache } from './catalog'
+import { DocumentReads } from './documentReads'
 import { shellResults } from './shellResults'
 
 function classifyConnectionFailure(error: unknown): FailureKind {
@@ -37,6 +38,7 @@ interface PendingSession {
 
 /** Owns all live MongoClient connections and their SSH tunnels. */
 export class SessionManager {
+  readonly documentReads = new DocumentReads(this)
   private sessions = new Map<string, Session>()
   private authorizationCache = new AuthorizationCache()
   private pending = new Map<string, PendingSession>()
@@ -221,6 +223,7 @@ export class SessionManager {
   disconnect(id: string): Promise<void> {
     const existing = this.disconnecting.get(id)
     if (existing) return existing
+    this.documentReads.closeConnection(id)
     clearFieldCache(id)
     const pending = this.pending.get(id)
     this.pending.delete(id)

@@ -1,4 +1,5 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { writeJson } from './writeJson'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { app } from 'electron'
 import type { MongoJsonSchema, SchemaAnalysis, SchemaModel, SchemaTarget } from '../../shared/types'
@@ -26,7 +27,7 @@ class SchemaStore {
   }
 
   private persist(): void {
-    writeFileSync(this.filePath, JSON.stringify(this.data, null, 2), 'utf8')
+    writeJson(this.filePath, this.data)
   }
 
   get(target: SchemaTarget): SchemaModel | null {

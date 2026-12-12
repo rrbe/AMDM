@@ -169,6 +169,7 @@
     "saveQueryFailed": "儲存查詢失敗：{{error}}",
     "deleteQueryFailed": "刪除查詢失敗：{{error}}",
     "loadHistoryFailed": "載入歷史紀錄失敗：{{error}}",
+    "saveHistoryFailed": "查詢未能儲存到歷史紀錄。",
     "clearHistoryFailed": "清除歷史紀錄失敗：{{error}}",
     "updateFailed": "更新失敗：{{error}}",
     "deleteFailed": "刪除失敗：{{error}}",

@@ -1,5 +1,6 @@
+import { writeJson } from './writeJson'
 import { randomUUID } from 'node:crypto'
-import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { app } from 'electron'
 import type { HistoryEntry, SavedQuery, SavedQueryInput } from '../../shared/types'
@@ -32,7 +33,7 @@ class QueryStore {
   }
 
   private persist(): void {
-    writeFileSync(this.filePath, JSON.stringify(this.data, null, 2), 'utf8')
+    writeJson(this.filePath, this.data)
   }
 
   // --- saved queries ---
@@ -88,12 +89,9 @@ class QueryStore {
       ranAt: Date.now(),
       ...entry
     }
-    // Newest first, capped.
-    this.data.history.unshift(item)
-    if (this.data.history.length > cap) {
-      this.data.history.length = cap
-    }
-    this.persist()
+    const history = [item, ...this.data.history.slice(0, cap - 1)]
+    writeJson(this.filePath, { ...this.data, history })
+    this.data.history = history
   }
 
   trimHistory(limit: number): void {

@@ -127,7 +127,7 @@ export async function listIndexes(
 // --- field sampling for autocomplete (bounded + cached) ---
 
 const SAMPLE_LIMIT = 50
-const fieldCache = new Map<string, string[]>()
+const fieldCache = new Map<string, Promise<string[]>>()
 
 /** Destructive catalog operations must surface disconnects and server failures. */
 export async function dropCollection(
@@ -153,16 +153,21 @@ export async function sampleFields(
   sessions: SessionManager
 ): Promise<string[]> {
   const cacheKey = `${connectionId}:${database}.${collection}`
-  const cached = fieldCache.get(cacheKey)
-  if (cached) return cached
-
-  // On a disconnect race, return [] WITHOUT caching, so a later reconnect re-samples.
+  // Cache the in-flight work. A disconnect or drop can now discard the entry
+  // without a late response putting it back into a new session.
   return guardClosed(async () => {
+    const cached = fieldCache.get(cacheKey)
+    if (cached) return cached
     const db = sessions.getClient(connectionId).db(database)
-    const fields = await sampleFieldsOnDb(db, collection, SAMPLE_LIMIT)
+    const pending = sampleFieldsOnDb(db, collection, SAMPLE_LIMIT)
     if (fieldCache.size >= 500) fieldCache.delete(fieldCache.keys().next().value!)
-    fieldCache.set(cacheKey, fields)
-    return fields
+    fieldCache.set(cacheKey, pending)
+    try {
+      return await pending
+    } catch (error) {
+      if (fieldCache.get(cacheKey) === pending) fieldCache.delete(cacheKey)
+      throw error
+    }
   }, [])
 }
 

@@ -1,5 +1,6 @@
+import { writeJson } from './writeJson'
 import { randomUUID } from 'node:crypto'
-import { readFileSync, writeFileSync, existsSync, renameSync, rmSync } from 'node:fs'
+import { readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { app, safeStorage } from 'electron'
 import type { ConnectionConfig, ConnectionInput } from '../../shared/types'
@@ -47,7 +48,7 @@ class ConnectionStore {
   }
 
   private persist(): void {
-    writeFileSync(this.filePath, JSON.stringify(this.data, null, 2), 'utf8')
+    writeJson(this.filePath, this.data)
   }
 
   private encrypt(value: string): string {
@@ -155,18 +156,8 @@ class ConnectionStore {
       return stored
     })
     const next: StoreFile = { version: 1, connections }
-    const temporary = `${this.filePath}.${randomUUID()}.tmp`
-    try {
-      writeFileSync(temporary, JSON.stringify(next, null, 2), {
-        encoding: 'utf8',
-        mode: 0o600,
-        flag: 'wx'
-      })
-      renameSync(temporary, this.filePath)
-      this.data = next
-    } finally {
-      rmSync(temporary, { force: true })
-    }
+    writeJson(this.filePath, next)
+    this.data = next
     return imported.map((connection) => this.sanitize(connection))
   }
 
