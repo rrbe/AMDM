@@ -3,10 +3,8 @@ import test from "node:test";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createServer, request as httpRequest } from "node:http";
-import { once } from "node:events";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir, homedir } from "node:os";
-import { existsSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { MongoMemoryServer } from "mongodb-memory-server";
@@ -21,6 +19,7 @@ import {
   assertRuntimeHealthy,
   quitPackaged,
 } from "../helpers/packagedElectron.mjs";
+import { stopWebServer } from "../helpers/webServer.mjs";
 
 const root = resolve(import.meta.dirname, "../..");
 const user = "web-storage-e2e";
@@ -63,15 +62,7 @@ test(
     const diagnostics = join(root, "dist/e2e-validation/web-storage");
     try {
       await mkdir(diagnostics, { recursive: true });
-      const binary = join(
-        homedir(),
-        ".cache/mongodb-binaries/mongod-arm64-darwin-8.2.1",
-      );
-      database = await MongoMemoryServer.create(
-        existsSync(binary)
-          ? { binary: { systemBinary: binary, version: "8.2.1" } }
-          : undefined,
-      );
+      database = await MongoMemoryServer.create();
       mongo = new MongoClient(database.getUri());
       await mongo.connect();
       const password = "browser-password-never-persisted";
@@ -424,7 +415,8 @@ test(
       const data = await Promise.all([...db.objectStoreNames].map((name) => new Promise((resolve, reject) => { const request = db.transaction(name).objectStore(name).getAll(); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); })));
       db.close(); return JSON.stringify(data);
     })()`);
-      assert.doesNotMatch(persisted, /browser-password-never-persisted/);
+      assert.ok(persisted.includes(saved.id));
+      assert.ok(!persisted.includes(password));
       assert.equal(await readFile(statePath, "utf8"), serverSnapshot);
       const oldClient = requests
         .filter(
@@ -606,12 +598,7 @@ test(
     } finally {
       for (const client of clients) client.close();
       await application?.stop();
-      if (backend?.exitCode == null) {
-        const stopped = once(backend, "exit");
-        backend.kill("SIGTERM");
-        await Promise.race([stopped, delay(5_000)]);
-        if (backend.exitCode == null) backend.kill("SIGKILL");
-      }
+      await stopWebServer(backend);
       if (proxy) await new Promise((resolveClose) => proxy.close(resolveClose));
       await mongo?.close();
       await database?.stop();

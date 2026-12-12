@@ -20,13 +20,16 @@ test(
       await clickElement(renderer, 'document.querySelector(".result-bar button[aria-label=JSON]")')
       await waitForExpression(
         renderer,
-        'document.querySelector(".result-body")?.textContent.includes("e2e-visible-1")',
+        'document.querySelector(".json-view-wrap")?.textContent.includes("e2e-visible-1")',
       )
-      const jsonText = await renderer.evaluate('document.querySelector(".result-body").textContent')
+      const jsonText = await renderer.evaluate('document.querySelector(".json-view-wrap").textContent')
       assert.match(jsonText, /e2e-visible-0/)
       assert.doesNotMatch(jsonText, /e2e-visible-2/)
       await clickElement(renderer, 'document.querySelector(".result-bar button[aria-label=Table]")')
-      await waitForExpression(renderer, '!!document.querySelector(".result-body .table-scroller")')
+      await waitForExpression(renderer, `(() => {
+        const rows = document.querySelectorAll('.table-scroller .tbl-row');
+        return rows.length === 2 && rows[0].textContent.includes('e2e-visible-0') && rows[1].textContent.includes('e2e-visible-1');
+      })()`)
       report.steps.push('Run button produced two documents; JSON and Table views rendered')
 
       await enterQuery('db.items.find({n:2})')

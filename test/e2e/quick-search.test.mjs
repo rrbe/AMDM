@@ -136,6 +136,8 @@ test(
 
       await openQuickSearch(renderer)
       await searchQuickly(renderer, 'items')
+      assert.equal(await renderer.evaluate('document.querySelector("[data-quick-search]").dataset.searchEngine'), 'worker')
+      assert.equal(await renderer.evaluate('window.searchWorkerStats.live'), 1)
       const backButton = `document.querySelector('[data-quick-search] button[aria-label="Back to all groups"]')`
       assert.equal(await renderer.evaluate(`!!${backButton}`), false)
       await selectSearchGroup(renderer, 'Connections')
@@ -223,7 +225,7 @@ test(
       await openQuickSearch(renderer)
       await pressKey(renderer, 'k', 'KeyK', 75, primaryModifier)
       await waitForExpression(renderer, '!document.querySelector("[data-quick-search]")')
-      assert.equal(await renderer.evaluate('window.searchWorkerStats.live'), 0)
+      await waitForExpression(renderer, 'window.searchWorkerStats.live === 0')
       report.steps.push(
         'both shortcuts share the panel, Escape restores editor focus, and close terminates search workers'
       )

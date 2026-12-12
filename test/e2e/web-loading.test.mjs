@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { spawn } from 'node:child_process'
-import { once } from 'node:events'
 import { createServer, request } from 'node:http'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import {
-  DebuggerClient, launchPackaged, waitForTarget, waitForExpression, clickElement, assertRuntimeHealthy,
+  DebuggerClient, launchPackaged, quitPackaged, waitForTarget, waitForExpression, clickElement, assertRuntimeHealthy,
 } from '../helpers/packagedElectron.mjs'
+import { stopWebServer } from '../helpers/webServer.mjs'
 
 const root = resolve(import.meta.dirname, '../..')
 
@@ -145,18 +145,14 @@ test(
         }),
       )
       assertRuntimeHealthy(clients, app)
+      await quitPackaged(app, main, clients)
     } catch (error) {
       console.error(logs, app?.logs)
       throw error
     } finally {
       clients.forEach((c) => c.close())
       await app?.stop()
-      if (backend?.exitCode == null) {
-        const stopped = once(backend, 'exit')
-        backend.kill('SIGTERM')
-        await Promise.race([stopped, delay(5000)])
-        if (backend.exitCode == null) backend.kill('SIGKILL')
-      }
+      await stopWebServer(backend)
       proxy?.closeAllConnections()
       if (proxy) await new Promise((r) => proxy.close(r))
       await rm(profile, { recursive: true, force: true })
