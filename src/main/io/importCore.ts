@@ -4,8 +4,36 @@ import type { Document } from 'mongodb'
 
 export type ImportFileFormat = 'json' | 'csv' | 'tsv' | 'xlsx' | 'bson'
 
+/** Recover an integer from its source digits before a JS number can round it. */
+export function importNumber(text: string, value: number): number | bigint {
+  if (Math.abs(value) <= Number.MAX_SAFE_INTEGER || !/^[+-]?\d+$/.test(text)) return value
+  const digits = text.replace(/^([+-]?)0+(?=\d)/, '$1')
+  if (digits.length <= 20) {
+    const exact = BigInt(digits)
+    if (BigInt.asIntN(64, exact) === exact) return exact
+  }
+  throw new Error('Integer outside the signed 64-bit range. Store it as text or Decimal128.')
+}
+
+function parseEjson(text: string): unknown {
+  if (!/\d{16}/.test(text)) return EJSON.parse(text, { relaxed: false })
+  // JSON.parse exposes the source token even when the parsed number has lost precision.
+  const json = JSON.parse(text, (key, value, context?: { source: string }) => {
+    if (key === '$numberLong' && typeof value === 'string') importNumber(value, Number(value))
+    if (typeof value === 'number' && context) {
+      const exact = importNumber(context.source, value)
+      if (typeof exact === 'bigint') return { $numberLong: exact.toString() }
+      // EJSON.deserialize stringifies its input, which would turn -0 into 0 and infinities into null.
+      if (Object.is(value, -0)) return { $numberDouble: '-0.0' }
+      if (!Number.isFinite(value)) return { $numberDouble: String(value) }
+    }
+    return value
+  })
+  return EJSON.deserialize(json, { relaxed: false })
+}
+
 function parseDocument(text: string): Document {
-  const value = EJSON.parse(text, { relaxed: false })
+  const value = parseEjson(text)
   if (typeof value !== 'object' || value === null || Array.isArray(value) ||
     (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null)) {
     throw new Error('JSON import requires document objects.')

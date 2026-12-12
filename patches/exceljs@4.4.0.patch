@@ -46,8 +46,16 @@ diff --git a/lib/stream/xlsx/worksheet-reader.js b/lib/stream/xlsx/worksheet-rea
 +                break;
                case 'cols':
                  inCols = false;
-@@ -294,5 +316,14 @@
-                     if (c.v) {
+@@ -290,9 +312,21 @@
++                  if (c.v && (!c.t || c.t === 'n')) {
++                    cell.numericText = c.v.text;
++                  }
+                   if (c.f) {
+                     const cellValue = {
+                       formula: c.f.text,
+                     };
+-                    if (c.v) {
++                    if (c.v && (c.v.text !== '' || c.t === 'str')) {
                        if (c.t === 'str') {
 -                        cellValue.result = utils.xmlDecode(c.v.text);
 +                        cellValue.result = c.v.text;
@@ -62,7 +70,7 @@ diff --git a/lib/stream/xlsx/worksheet-reader.js b/lib/stream/xlsx/worksheet-rea
 +                        );
                        } else {
                          cellValue.result = parseFloat(c.v.text);
-@@ -316,4 +347,4 @@
+@@ -316,4 +350,4 @@
                        case 'inlineStr':
                        case 'str':
 -                        cell.value = utils.xmlDecode(c.v.text);
