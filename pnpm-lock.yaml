@@ -15,7 +15,7 @@ overrides:
 
 patchedDependencies:
   exceljs@4.4.0:
-    hash: 951e36e3aef15c0fe2f3abb1ca45b0f603ce9b1773b7e6ebab37b10343c49514
+    hash: 673108a10074f71aa53be485fb1dc81b097646a7078e28a867adeeb408ec6c32
     path: patches/exceljs@4.4.0.patch
   node-gyp@12.4.0:
     hash: e52d8804db1e9759e4f07af757e58e949175f296dd9eb19e76ed8f8da47979de
@@ -169,7 +169,7 @@ importers:
         version: 0.28.2
       exceljs:
         specifier: 4.4.0
-        version: 4.4.0(patch_hash=951e36e3aef15c0fe2f3abb1ca45b0f603ce9b1773b7e6ebab37b10343c49514)
+        version: 4.4.0(patch_hash=673108a10074f71aa53be485fb1dc81b097646a7078e28a867adeeb408ec6c32)
       fuse.js:
         specifier: 7.5.0
         version: 7.5.0
@@ -6476,7 +6476,7 @@ snapshots:
     transitivePeerDependencies:
       - bare-abort-controller
 
-  exceljs@4.4.0(patch_hash=951e36e3aef15c0fe2f3abb1ca45b0f603ce9b1773b7e6ebab37b10343c49514):
+  exceljs@4.4.0(patch_hash=673108a10074f71aa53be485fb1dc81b097646a7078e28a867adeeb408ec6c32):
     dependencies:
       archiver: 5.3.2
       dayjs: 1.11.23

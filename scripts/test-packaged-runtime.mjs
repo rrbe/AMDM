@@ -85,7 +85,12 @@ try {
   report.transaction = true
   const importFile = join(profile, 'items.xlsx')
   const workbook = new ExcelJS.Workbook()
-  workbook.addWorksheet('Items').addRows([['title', 'n'], ['First', 1], ['Second', 2]])
+  const unicode = '汉'.repeat(13_500)
+  workbook.addWorksheet('Items').addRows([
+    ['title', 'n', 'flag'],
+    [unicode, { formula: '1-1', result: 0 }, { formula: '1=2', result: false }],
+    ['Second', 2, true]
+  ])
   await workbook.xlsx.writeFile(importFile)
   await main.evaluate(`(() => {
     const { dialog } = process.getBuiltinModule('module').createRequire(${JSON.stringify(join(root, 'package.json'))})('electron')
@@ -102,6 +107,7 @@ try {
   })`)
   assert.equal(imported.ok, true, JSON.stringify(imported))
   assert.equal(imported.count, 2)
+  assert.equal(await mongo.db('esm_ci').collection('imported').countDocuments({ title: unicode, n: 0, flag: false }), 1)
   assert.equal(await mongo.db('esm_ci').collection('imported').countDocuments({ title: 'Second', n: 2 }), 1)
   const selection = await renderer.evaluate('window.api.io.chooseExportDirectory()')
   const exported = await renderer.evaluate(`window.api.io.export(${JSON.stringify({

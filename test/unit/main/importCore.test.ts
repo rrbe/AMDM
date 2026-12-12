@@ -54,6 +54,32 @@ describe('JSON import auto-detection', () => {
     expect(document.l.toString()).toBe('9007199254740993')
   })
 
+  it('keeps integer tokens exact in arrays, nested documents and JSONL', async () => {
+    const [first, second] = await parse(
+      '{"_id":9007199254740993,"a":[9223372036854775807,{"min":-9223372036854775808}]}\n' +
+      '{"_id":9007199254740992,"s":"9007199254740993","raw":{"$numberLong":"9007199254740993"}}'
+    )
+    expect(first._id).toBeInstanceOf(Long)
+    expect(first._id.toString()).toBe('9007199254740993')
+    expect(first.a[0]).toEqual(Long.MAX_VALUE)
+    expect(first.a[1].min).toEqual(Long.MIN_VALUE)
+    expect(second._id.toString()).toBe('9007199254740992')
+    expect(second.s).toBe('9007199254740993')
+    expect(second.raw).toEqual(first._id)
+  })
+
+  it.each(['9223372036854775808', '-9223372036854775809', '{"$numberLong":"9223372036854775808"}'])(
+    'rejects integers outside signed BSON Long range (%s)', async (value) => {
+      await expect(parse('{"n":' + value + '}')).rejects.toThrow(/64-bit/)
+    }
+  )
+
+  it('keeps other numeric values intact when a document contains a long integer', async () => {
+    const [doc] = await parse('{"id":9007199254740993,"zero":-0,"large":1e999}')
+    expect(doc.zero.valueOf()).toBe(-0)
+    expect(doc.large.valueOf()).toBe(Infinity)
+  })
+
   it('rejects non-document top-level values', async () => {
     await expect(parse('42')).rejects.toThrow('JSON import requires document objects.')
     await expect(parse('{"$oid":"64b7f0f0f0f0f0f0f0f0f0f0"}')).rejects.toThrow(

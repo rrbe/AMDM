@@ -8,20 +8,18 @@ import customParseFormat from 'dayjs/plugin/customParseFormat'
 import ExcelJS from 'exceljs'
 import type { Document } from 'mongodb'
 import { bsonRecords, decodeBsonDoc, encodeBsonDoc, isGzip } from './bsonFileCore'
-import { detectImportFileFormat, jsonDocuments } from './importCore'
+import { detectImportFileFormat, importNumber, jsonDocuments } from './importCore'
 
 dayjs.extend(customParseFormat)
 
 // Keep ExcelJS's CSV conversions while consuming records with backpressure.
 const dates = ['YYYY-MM-DD[T]HH:mm:ssZ', 'YYYY-MM-DD[T]HH:mm:ss', 'MM-DD-YYYY', 'YYYY-MM-DD']
-const spreadsheetErrors = new Set(['#N/A', '#REF!', '#NAME?', '#DIV/0!', '#NULL!', '#VALUE!', '#NUM!'])
 
 function csvValue(text: string): unknown {
   if (text === '') return undefined
   const number = Number(text)
-  if (!Number.isNaN(number) && number !== Infinity) return number
+  if (!Number.isNaN(number) && number !== Infinity) return importNumber(text.trim(), number)
   if (text === 'true' || text === 'false') return text === 'true'
-  if (spreadsheetErrors.has(text)) return { error: text }
   for (const format of dates) {
     const date = dayjs(text, format, true)
     if (date.isValid()) return date.toDate()
@@ -29,27 +27,27 @@ function csvValue(text: string): unknown {
   return text
 }
 
-function normalizeCell(value: unknown): unknown {
-  if (value == null) return undefined
-  if (value instanceof Date || typeof value !== 'object') return value
-  if ('text' in value && typeof value.text === 'string') return value.text
-  if ('result' in value) return value.result
-  return String(value)
+function columnNames(row: unknown[]): string[] {
+  const seen = new Set<string>()
+  return row.map((value) => {
+    const key = String(value ?? '').trim()
+    if (key && seen.has(key)) throw new Error(`Duplicate column name "${key}". Use unique column names.`)
+    seen.add(key)
+    return key
+  })
 }
 
 async function* spreadsheetDocuments(rows: AsyncIterable<unknown[]>): AsyncGenerator<Document> {
   let headers: string[] | undefined
   for await (const row of rows) {
     if (!headers) {
-      headers = row.map((value) => String(value ?? '').trim())
+      headers = columnNames(row)
       continue
     }
     const doc: Document = Object.create(null)
     row.forEach((cell, index) => {
       const key = headers![index]
-      if (!key) return
-      const value = normalizeCell(cell)
-      if (value !== undefined && value !== '') doc[key] = value
+      if (key && cell != null) doc[key] = cell
     })
     if (Object.keys(doc).length) yield doc
   }
@@ -63,6 +61,25 @@ interface DeferredWorksheet extends ExcelJS.stream.xlsx.WorksheetReader {
 // The XML parser has already resolved entities. Excel's own escapes need one pass.
 function excelText(value: string): string {
   return value.replace(/_x([0-9a-f]{4})_/gi, (_, code) => String.fromCharCode(parseInt(code, 16)))
+}
+
+function excelCell(row: ExcelJS.Row, column: number, value: unknown): unknown {
+  if (typeof value === 'string') return value ? excelText(value) : undefined
+  if (value && typeof value === 'object') {
+    if ('error' in value) return value.error
+    if ('formula' in value || 'sharedFormula' in value) {
+      // ExcelJS omits falsy results from row.values, but cell.result retains them.
+      const cell = row.getCell(column)
+      value = cell.result
+      if (value == null) throw new Error(`Cell ${cell.address} has no cached formula result. Recalculate and save the workbook before importing.`)
+      if (typeof value === 'string') return excelText(value)
+    }
+  }
+  if (typeof value === 'number' && Math.abs(value) > Number.MAX_SAFE_INTEGER) {
+    const cell = row.getCell(column) as ExcelJS.Cell & { numericText: string }
+    return importNumber(cell.numericText, value)
+  }
+  return value
 }
 
 async function* spreadsheetRows(file: string, output: string, signal: AbortSignal): AsyncGenerator<unknown[]> {
@@ -116,13 +133,15 @@ async function* spreadsheetRows(file: string, output: string, signal: AbortSigna
         while (active.size && previous + 1 < row.number) yield fillRow(previous + 1, [])
         const values = row.values as unknown[]
         for (const [column, value] of values.entries()) {
-          if (typeof value === 'string') values[column] = excelText(value)
-          if (!value || typeof value !== 'object' || !('sharedString' in value)) continue
+          if (!value || typeof value !== 'object' || !('sharedString' in value)) {
+            values[column] = excelCell(row, column, value)
+            continue
+          }
           const index = Number(value.sharedString)
           const length = offsets[index + 1] - offsets[index]
           if (!length) throw new Error('Invalid XLSX shared string reference.')
           const { buffer } = await strings.read(Buffer.alloc(length), 0, length, offsets[index])
-          values[column] = JSON.parse(buffer.toString('utf8'))
+          values[column] = JSON.parse(buffer.toString('utf8')) || undefined
         }
         yield fillRow(row.number, values)
       }
@@ -137,7 +156,12 @@ async function* spreadsheetRows(file: string, output: string, signal: AbortSigna
 async function* csvRows(file: string, delimiter: string, signal: AbortSignal): AsyncGenerator<unknown[]> {
   const input = createReadStream(file, { signal })
   const parser = input.compose(parse({ delimiter }))
-  for await (const row of parser) yield (row as string[]).map(csvValue)
+  let header = true
+  for await (const row of parser) {
+    const cells = row as string[]
+    yield header ? cells : cells.map(csvValue)
+    header = false
+  }
 }
 
 async function* validateBson(input: AsyncIterable<Buffer>) {

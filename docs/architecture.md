@@ -67,7 +67,9 @@ The result's `collection` is a display hint. Editing, deletion, and refresh by I
 
 The import worker validates the selected file into a private temporary BSON snapshot before the first database write. Allow temporary disk space for the uncompressed documents and, for Excel, worksheet XML and shared strings.
 
-The `unzipper` patch lets ExcelJS finish reading the ZIP directory before reporting the end of a workbook. The ExcelJS patch decodes UTF-8 across chunks, joins inline text runs, preserves cached formula types, and reads merge ranges from the staged worksheet XML. Recheck these behaviors, multi-sheet files and truncated workbooks when updating these dependencies.
+The `unzipper` patch lets ExcelJS finish reading the ZIP directory before reporting the end of a workbook. The ExcelJS patch decodes UTF-8 across chunks, joins inline text runs, retains the original numeric tokens and cached formula types, and reads merge ranges from the staged worksheet XML. Recheck these behaviors, multi-sheet files and truncated workbooks when updating these dependencies.
+
+Plain decimal integer tokens outside JavaScript's safe range use their original digits to produce a signed BSON Long. Out-of-range integers fail validation. CSV and TSV headers stay text. A repeated nonempty header after trimming or a formula without a cached result stops the import before any writes. Cached zero, false and empty strings are valid results. AMDM does not evaluate workbook formulas.
 
 Main inserts up to 1,000 documents or 16 MiB per batch. Cancellation stops parsing or waits for the active batch to report acknowledged writes. Committed batches remain in the collection. The task owns the worker and temporary directory, and shutdown waits for active file cleanup.
 

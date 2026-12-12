@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events'
 import type { WebContents } from 'electron'
 import ExcelJS from 'exceljs'
-import { Int32, ObjectId } from 'bson'
+import { Int32, Long, ObjectId } from 'bson'
 import { encodeBsonDocs, gzipBson } from '../../../src/main/io/bsonFileCore'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -79,6 +79,52 @@ describe('automatic data import', () => {
     expect(io.insertMany).not.toHaveBeenCalled()
   })
 
+  it.each(['csv', 'tsv', 'json'])('keeps adjacent 64-bit ids distinct in %s', async (extension) => {
+    io.filePath = join(directory, 'large.' + extension)
+    const ids = ['9007199254740992', '9007199254740993', '-9223372036854775808']
+    writeFileSync(io.filePath, extension === 'json'
+      ? '[' + ids.map((id) => '{"_id":' + id + '}').join(',') + ']'
+      : ['_id', ...ids].join('\n'))
+    expect(await run()).toMatchObject({ ok: true, count: ids.length })
+    expect(io.insertMany.mock.calls[0][0]).toEqual(ids.map((id) => ({ _id: Long.fromString(id) })))
+  })
+
+  it('reads the original numeric token when XLSX contains an exact 64-bit integer', async () => {
+    io.filePath = join(directory, 'ids.xlsx')
+    const workbook = new ExcelJS.Workbook()
+    const sheet = workbook.addWorksheet('ids')
+    sheet.addRows([['_id'], [1], [2]])
+    // Write numeric XML directly from the cell models to avoid JS number rounding in the test writer.
+    sheet.getCell('A2').model.value = '9007199254740992'
+    sheet.getCell('A3').model.value = '9007199254740993'
+    await workbook.xlsx.writeFile(io.filePath)
+    expect(await run()).toMatchObject({ ok: true, count: 2 })
+    expect(io.insertMany.mock.calls[0][0]).toEqual([
+      { _id: Long.fromString('9007199254740992') }, { _id: Long.fromString('9007199254740993') }
+    ])
+  })
+
+  it.each(['xlsx', 'csv', 'tsv'])('rejects duplicate trimmed %s headers before inserting', async (extension) => {
+    io.filePath = join(directory, 'duplicate.' + extension)
+    const rows = [['key', 'name', ' name  '], ['sample', 'Ada', 'Lin']]
+    if (extension === 'xlsx') {
+      const workbook = new ExcelJS.Workbook()
+      workbook.addWorksheet('people').addRows(rows)
+      await workbook.xlsx.writeFile(io.filePath)
+    } else {
+      writeFileSync(io.filePath, rows.map((row) => row.join(extension === 'tsv' ? '\t' : ',')).join('\n'))
+    }
+    expect(await run()).toMatchObject({ ok: false, error: expect.stringMatching(/duplicate.*name/i) })
+    expect(io.insertMany).not.toHaveBeenCalled()
+  })
+
+  it('keeps header names as text while inferring ordinary CSV cell values', async () => {
+    io.filePath = join(directory, 'columns.csv')
+    writeFileSync(io.filePath, '001,1,2026-12-12,flag\nfirst,second,000123,false')
+    expect(await run()).toMatchObject({ ok: true, count: 1 })
+    expect(io.insertMany.mock.calls[0][0]).toEqual([{ '001': 'first', '1': 'second', '2026-12-12': new Int32(123), flag: false }])
+  })
+
   it('imports the first worksheet only and preserves dates and computed values', async () => {
     io.filePath = join(directory, 'book.xlsx')
     const workbook = new ExcelJS.Workbook()
@@ -138,6 +184,29 @@ describe('automatic data import', () => {
     await workbook.xlsx.writeFile(io.filePath)
     expect(await run()).toMatchObject({ ok: true, count: 1 })
     expect(io.insertMany.mock.calls[0][0]).toEqual([{ flag: true, date, error: { error: '#DIV/0!' }, text: 'ab' }])
+  })
+
+  it('preserves false, zero and empty strings in cached formula results', async () => {
+    io.filePath = join(directory, 'falsy.xlsx')
+    const workbook = new ExcelJS.Workbook()
+    const sheet = workbook.addWorksheet('values')
+    sheet.addRow(['flag', 'count', 'text', 'ordinaryFalse', 'ordinaryZero', 'cellError'])
+    sheet.addRow([{ formula: '1=2', result: false }, { formula: '1-1', result: 0 },
+      { formula: '""', result: '' }, false, 0, { error: '#N/A' }])
+    await workbook.xlsx.writeFile(io.filePath)
+    expect(await run()).toMatchObject({ ok: true, count: 1 })
+    expect(io.insertMany.mock.calls[0][0]).toEqual([{
+      flag: false, count: new Int32(0), text: '', ordinaryFalse: false, ordinaryZero: new Int32(0), cellError: '#N/A'
+    }])
+  })
+
+  it('identifies a formula without a cached result before inserting rows', async () => {
+    io.filePath = join(directory, 'uncalculated.xlsx')
+    const workbook = new ExcelJS.Workbook()
+    workbook.addWorksheet('values').addRows([['n'], [1], [{ formula: 'SUM(A2)' }]])
+    await workbook.xlsx.writeFile(io.filePath)
+    expect(await run()).toMatchObject({ ok: false, error: expect.stringMatching(/A3.*cached/i) })
+    expect(io.insertMany).not.toHaveBeenCalled()
   })
 
   it('fills only the cells covered by the Excel merge ranges', async () => {
