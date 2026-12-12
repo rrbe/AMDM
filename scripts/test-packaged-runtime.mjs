@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import ExcelJS from 'exceljs'
 import { MongoClient } from 'mongodb'
 import { MongoMemoryReplSet } from 'mongodb-memory-server'
 import {
@@ -82,15 +83,26 @@ try {
   assert.equal(transaction.data, true)
   assert.equal((await mongo.db('esm_ci').collection('items').findOne({ n: 0 })).committed, true)
   report.transaction = true
+  const importFile = join(profile, 'items.xlsx')
+  const workbook = new ExcelJS.Workbook()
+  workbook.addWorksheet('Items').addRows([['title', 'n'], ['First', 1], ['Second', 2]])
+  await workbook.xlsx.writeFile(importFile)
   await main.evaluate(`(() => {
     const { dialog } = process.getBuiltinModule('module').createRequire(${JSON.stringify(join(root, 'package.json'))})('electron')
     const original = dialog.showOpenDialog
-    dialog.showOpenDialog = async () => {
-      dialog.showOpenDialog = original
-      return { canceled: false, filePaths: [${JSON.stringify(profile)}] }
+    dialog.showOpenDialog = async (...args) => {
+      const directory = args.at(-1).properties.includes('openDirectory')
+      if (directory) dialog.showOpenDialog = original
+      return { canceled: false, filePaths: [directory ? ${JSON.stringify(profile)} : ${JSON.stringify(importFile)}] }
     }
     return true
   })()`)
+  const imported = await renderer.evaluate(`window.api.io.import({
+    taskId: 'packaged-import', connectionId: 'esm-ci', database: 'esm_ci', collection: 'imported'
+  })`)
+  assert.equal(imported.ok, true, JSON.stringify(imported))
+  assert.equal(imported.count, 2)
+  assert.equal(await mongo.db('esm_ci').collection('imported').countDocuments({ title: 'Second', n: 2 }), 1)
   const selection = await renderer.evaluate('window.api.io.chooseExportDirectory()')
   const exported = await renderer.evaluate(`window.api.io.export(${JSON.stringify({
     taskId: 'packaged-export', source: 'cachedResult', resultId: first[0].resultId,
@@ -99,10 +111,13 @@ try {
   })})`)
   assert.equal(exported.ok, true, JSON.stringify(exported))
   assert.deepEqual(JSON.parse(await readFile(join(profile, 'selected.json'), 'utf8')).map(doc => doc.n), [1, 0])
+  report.imported = imported.count
   report.exported = exported.count
   report.workers = main.events.filter(event => event.method === 'NodeWorker.attachedToWorker')
     .map(event => event.params.workerInfo.url)
   assert.ok(report.workers.some(url => url.includes('serializer.worker.js')), 'Serializer worker did not start')
+  assert.ok(report.workers.some(url => url.includes('import.worker.js')), 'Import worker did not start')
+  assert.ok(!application.logs.includes('[import] Worker unavailable'), 'Import worker fell back to the main process')
   const coverage = await main.call('Profiler.takePreciseCoverage')
   await main.call('Profiler.stopPreciseCoverage')
   const mainScript = coverage.result.find(script => script.url.endsWith('/out/main/index.js'))

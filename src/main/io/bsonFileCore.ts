@@ -41,10 +41,14 @@ export function parseBsonDocs(buf: Buffer): Document[] {
     if (size < 5 || offset + size > total) {
       throw new Error(`Invalid BSON length ${size} at offset ${offset} (file size ${total})`)
     }
-    docs.push(BSON.deserialize(buf.subarray(offset, offset + size), DESERIALIZE_OPTS))
+    docs.push(decodeBsonDoc(buf.subarray(offset, offset + size)))
     offset += size
   }
   return docs
+}
+
+export function decodeBsonDoc(record: Buffer): Document {
+  return BSON.deserialize(record, DESERIALIZE_OPTS)
 }
 
 /** Serialize one document to its length-prefixed BSON bytes (for streaming export). */
@@ -65,4 +69,37 @@ export function decodeBsonFile(raw: Buffer): Document[] {
 /** Gzip a plain-`.bson` buffer — the `mongodump --gzip` equivalent. */
 export function gzipBson(buf: Buffer): Buffer {
   return gzipSync(buf)
+}
+
+/** Split length-prefixed records without assuming that file or gzip chunks
+ * end at document boundaries. Only split documents require reassembly. */
+export async function* bsonRecords(input: AsyncIterable<Buffer>): AsyncGenerator<Buffer> {
+  let pieces: Buffer[] = []
+  let buffered = 0
+  let size = 0
+  let offset = 0
+  for await (const chunk of input) {
+    let cursor = 0
+    while (cursor < chunk.length) {
+      if (!size && !buffered && chunk.length - cursor >= 4) {
+        size = chunk.readInt32LE(cursor)
+        if (size < 5) throw new Error(`Invalid BSON length ${size} at offset ${offset}`)
+      }
+      const take = Math.min((size || 4) - buffered, chunk.length - cursor)
+      pieces.push(chunk.subarray(cursor, cursor + take))
+      buffered += take
+      cursor += take
+      if (!size && buffered === 4) {
+        size = Buffer.concat(pieces).readInt32LE()
+        if (size < 5) throw new Error(`Invalid BSON length ${size} at offset ${offset}`)
+      }
+      if (buffered === size) {
+        yield pieces.length === 1 ? pieces[0] : Buffer.concat(pieces, size)
+        offset += size
+        pieces = []
+        buffered = size = 0
+      }
+    }
+  }
+  if (buffered) throw new Error(`Truncated BSON at offset ${offset}`)
 }

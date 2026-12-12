@@ -1,145 +1,161 @@
-import { readFileSync } from 'node:fs'
-import { dialog, type BrowserWindow } from 'electron'
-import ExcelJS from 'exceljs'
-import type { Document } from 'mongodb'
+import { createReadStream } from 'node:fs'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { Worker } from 'node:worker_threads'
+import { dialog, type BrowserWindow, type WebContents } from 'electron'
+import type { Collection, Document } from 'mongodb'
 import type { DataOpResult, ImportRequest } from '../../shared/types'
 import { sessionManager } from '../mongo/desktopSession'
-import { decodeBsonFile } from './bsonFileCore'
-import { detectImportFileFormat, parseJsonDocuments, type ImportFileFormat } from './importCore'
+import { bsonRecords, decodeBsonDoc } from './bsonFileCore'
+import { detectImportFileFormat } from './importCore'
 
-function errMsg(e: unknown): string {
-  return e instanceof Error ? e.message : String(e)
+interface ImportTask {
+  ownerId: number
+  controller: AbortController
+  running?: Promise<DataOpResult>
 }
 
-const OPEN_FILTERS = [
-  {
-    name: 'Supported data files',
-    extensions: ['json', 'jsonl', 'ndjson', 'csv', 'tsv', 'xlsx', 'bson', 'gz']
-  }
-]
+const tasks = new Map<string, ImportTask>()
 
-function normalizeCell(v: unknown): unknown {
-  if (v === null || v === undefined) return undefined
-  if (v instanceof Date) return v
-  if (typeof v === 'object') {
-    const o = v as Record<string, unknown>
-    if (typeof o.text === 'string') return o.text // hyperlink / richText
-    if ('result' in o) return o.result // formula
-    return String(v)
+/** Native pickers own no files. Wait only for imports that started staging. */
+export async function shutdownImports(): Promise<void> {
+  const pending: Promise<DataOpResult>[] = []
+  for (const task of tasks.values()) {
+    task.controller.abort()
+    if (task.running) pending.push(task.running)
   }
-  return v
+  await Promise.allSettled(pending)
 }
 
-function worksheetToDocs(ws: ExcelJS.Worksheet): Document[] {
-  const headers: string[] = []
-  ws.getRow(1).eachCell({ includeEmpty: true }, (cell, col) => {
-    headers[col] = String(cell.value ?? '').trim()
-  })
-  const docs: Document[] = []
-  ws.eachRow({ includeEmpty: false }, (row, rowNumber) => {
-    if (rowNumber === 1) return
-    const doc: Document = {}
-    row.eachCell({ includeEmpty: true }, (cell, col) => {
-      const h = headers[col]
-      if (!h) return
-      const val = normalizeCell(cell.value)
-      if (val !== undefined && val !== '') doc[h] = val
+export function cancelImport(taskId: string, ownerId: number): boolean {
+  const task = tasks.get(taskId)
+  if (task?.ownerId !== ownerId) return false
+  task.controller.abort()
+  return true
+}
+
+async function prepare(file: string, output: string, signal: AbortSignal): Promise<void> {
+  signal.throwIfAborted()
+  const directory = dirname(output)
+  let started = false
+  let worker: Worker | undefined
+  const stop = (): void => { void worker?.terminate() }
+  let response: { ok: boolean; error?: string }
+  try {
+    worker = new Worker(new URL('./import.worker.js', import.meta.url), {
+      workerData: { file, output },
+      // ExcelJS can spill worksheet XML to temporary files.
+      env: { ...process.env, TMPDIR: directory, TEMP: directory, TMP: directory }
     })
-    if (Object.keys(doc).length) docs.push(doc)
-  })
-  return docs
+    signal.addEventListener('abort', stop, { once: true })
+    response = await new Promise((resolve, reject) => {
+      worker!.on('message', (message) => {
+        if (message === 'ready') started = true
+        else resolve(message)
+      })
+      worker!.once('error', reject)
+      worker!.once('exit', (code) => reject(new Error(`Import worker exited (${code})`)))
+    })
+  } catch (error) {
+    signal.throwIfAborted()
+    if (started) throw error
+    console.warn('[import] Worker unavailable, using the streaming reader', error)
+    const { stageImport } = await import('./importStreams')
+    return await stageImport(file, output, signal)
+  } finally {
+    signal.removeEventListener('abort', stop)
+    await worker?.terminate()
+  }
+  signal.throwIfAborted()
+  if (!response.ok) throw new Error(response.error)
 }
 
-// --- insertion ---
-
-async function insertDocs(
-  connectionId: string,
-  database: string,
-  collection: string,
-  docs: Document[]
-): Promise<{ inserted: number; failures: number }> {
-  if (!docs.length) return { inserted: 0, failures: 0 }
-  const col = sessionManager.getClient(connectionId).db(database).collection(collection)
-  const BATCH = 1000
+/** Allow an in-flight batch to report the number of acknowledged writes before stopping. */
+async function insertSnapshot(file: string, collection: Collection, signal: AbortSignal) {
   let inserted = 0
   let failures = 0
-  for (let i = 0; i < docs.length; i += BATCH) {
-    const slice = docs.slice(i, i + BATCH)
+  let bytes = 0
+  let batch: Document[] = []
+  const flush = async (): Promise<void> => {
     try {
-      const res = await col.insertMany(slice, { ordered: false })
-      inserted += res.insertedCount
-    } catch (e) {
-      // Partial success (e.g. duplicate _id) — count what made it through.
-      const r = (e as { result?: { insertedCount?: number; nInserted?: number } }).result
-      const ok = r?.insertedCount ?? r?.nInserted ?? 0
-      inserted += ok
-      failures += slice.length - ok
+      const result = await collection.insertMany(batch, { ordered: false, timeoutMS: 30_000 })
+      inserted += result.insertedCount
+    } catch (error) {
+      const result = (error as { result?: { insertedCount?: number; nInserted?: number } }).result
+      const count = result?.insertedCount ?? result?.nInserted
+      if (count === undefined) throw error
+      inserted += count
+      failures += batch.length - count
     }
+    batch = []
+    bytes = 0
   }
+  for await (const record of bsonRecords(createReadStream(file))) {
+    if (signal.aborted) break
+    if (batch.length && bytes + record.length > 16 * 1024 * 1024) await flush()
+    if (signal.aborted) break
+    batch.push(decodeBsonDoc(record))
+    bytes += record.length
+    if (batch.length === 1000) await flush()
+  }
+  if (batch.length && !signal.aborted) await flush()
   return { inserted, failures }
 }
 
-/**
- * Native BSON import — reads a plain `.bson` file (length-prefixed documents,
- * gzip auto-detected) and inserts it into the chosen target db/collection. No
- * external tool, and unlike a `mongorestore --archive`, the target namespace
- * the user picked is honoured directly.
- */
-async function importBson(req: ImportRequest, filePath: string): Promise<DataOpResult> {
-  const docs = decodeBsonFile(readFileSync(filePath))
-  if (!docs.length) return { ok: true, filePath, count: 0, warning: 'No documents found in the file.' }
-  const { inserted, failures } = await insertDocs(req.connectionId, req.database, req.collection, docs)
-  return {
-    ok: true,
-    filePath,
-    count: inserted,
-    warning: failures ? `${failures} document(s) were skipped (e.g. duplicate _id).` : undefined
-  }
-}
-
-async function importNative(
-  req: ImportRequest,
-  filePath: string,
-  format: Exclude<ImportFileFormat, 'bson'>
-): Promise<DataOpResult> {
-  let docs: Document[]
-  if (format === 'json') {
-    docs = parseJsonDocuments(readFileSync(filePath, 'utf8'))
-  } else {
-    const wb = new ExcelJS.Workbook()
-    if (format === 'csv' || format === 'tsv') {
-      await wb.csv.readFile(filePath, format === 'tsv' ? { parserOptions: { delimiter: '\t' } } : undefined)
-    } else {
-      await wb.xlsx.readFile(filePath)
+async function importFile(filePath: string, collection: Collection, signal: AbortSignal): Promise<DataOpResult> {
+  const format = detectImportFileFormat(filePath)
+  const directory = await mkdtemp(join(tmpdir(), 'amdm-import-'))
+  try {
+    const snapshot = join(directory, 'documents.bson')
+    await prepare(filePath, snapshot, signal)
+    const { inserted, failures } = await insertSnapshot(snapshot, collection, signal)
+    if (signal.aborted) return { ok: false, cancelled: true, count: inserted, filePath }
+    const empty = format === 'bson' ? 'No documents found in the file.' : 'No rows found in the file.'
+    return {
+      ok: true, filePath, count: inserted,
+      warning: failures ? `${failures} document(s) were skipped (e.g. duplicate _id).` : inserted ? undefined : empty
     }
-    const ws = wb.worksheets[0]
-    docs = ws ? worksheetToDocs(ws) : []
-  }
-  if (!docs.length) return { ok: true, filePath, count: 0, warning: 'No rows found in the file.' }
-  const { inserted, failures } = await insertDocs(req.connectionId, req.database, req.collection, docs)
-  return {
-    ok: true,
-    filePath,
-    count: inserted,
-    warning: failures ? `${failures} document(s) were skipped (e.g. duplicate _id).` : undefined
+  } finally {
+    await rm(directory, { recursive: true, force: true })
   }
 }
 
 export async function importData(
   req: ImportRequest,
-  win: BrowserWindow | null
+  win: BrowserWindow | null,
+  owner: WebContents
 ): Promise<DataOpResult> {
-  const openOpts = {
-    properties: ['openFile' as const],
-    filters: OPEN_FILTERS
-  }
-  const picked = win ? await dialog.showOpenDialog(win, openOpts) : await dialog.showOpenDialog(openOpts)
-  if (picked.canceled || picked.filePaths.length === 0) return { ok: false, cancelled: true }
-  const filePath = picked.filePaths[0]
+  if (!req.taskId || tasks.has(req.taskId)) return { ok: false, error: 'Invalid or duplicate import task id.' }
+  const controller = new AbortController()
+  const { signal } = controller
+  const stop = (): void => controller.abort()
+  const task: ImportTask = { ownerId: owner.id, controller }
+  tasks.set(req.taskId, task)
+  owner.once('destroyed', stop)
+  let filePath: string | undefined
   try {
-    const format = detectImportFileFormat(filePath)
-    return format === 'bson' ? await importBson(req, filePath) : await importNative(req, filePath, format)
-  } catch (e) {
-    return { ok: false, error: errMsg(e), filePath }
+    const client = sessionManager.getClient(req.connectionId)
+    client.once('topologyClosed', stop)
+    try {
+      const options = {
+        properties: ['openFile' as const],
+        filters: [{ name: 'Supported data files', extensions: ['json', 'jsonl', 'ndjson', 'csv', 'tsv', 'xlsx', 'bson', 'gz'] }]
+      }
+      const picked = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
+      if (picked.canceled || !picked.filePaths.length || signal.aborted) return { ok: false, cancelled: true }
+      filePath = picked.filePaths[0]
+      const collection = client.db(req.database).collection(req.collection)
+      task.running = importFile(filePath, collection, signal)
+      return await task.running
+    } finally {
+      client.removeListener('topologyClosed', stop)
+    }
+  } catch (error) {
+    if (signal.aborted) return { ok: false, cancelled: true, filePath }
+    return { ok: false, error: error instanceof Error ? error.message : String(error), filePath }
+  } finally {
+    owner.removeListener('destroyed', stop)
+    tasks.delete(req.taskId)
   }
 }

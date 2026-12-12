@@ -1,0 +1,96 @@
+diff --git a/lib/stream/xlsx/worksheet-reader.js b/lib/stream/xlsx/worksheet-reader.js
+--- a/lib/stream/xlsx/worksheet-reader.js
++++ b/lib/stream/xlsx/worksheet-reader.js
+@@ -1,2 +1,3 @@
+ const {EventEmitter} = require('events');
++const fs = require('fs');
+ const parseSax = require('../../utils/parse-sax');
+@@ -111,3 +112,18 @@
+       }
+     }
++  }
++
++  // Deferred worksheets are already on disk. Merge definitions follow the
++  // rows, so collect only their bounds before streaming the cells.
++  async readMergeRanges(signal) {
++    const ranges = [];
++    const xml = fs.createReadStream(this.iterator.path, {signal});
++    for await (const events of parseSax(xml)) {
++      for (const {eventType, value} of events) {
++        if (eventType === 'opentag' && value.name === 'mergeCell') {
++          ranges.push(colCache.decode(value.attributes.ref));
++        }
++      }
++    }
++    return ranges;
+   }
+@@ -215,8 +231,9 @@
+                 }
+                 break;
+-              case 'is':
+               case 't':
+                 if (c) {
+-                  current = c.v = {text: ''};
++                  // A rich inline string can contain several text runs.
++                  if (!c.v) c.v = {text: ''};
++                  current = c.v;
+                 }
+                 break;
+@@ -263,4 +280,9 @@
+           if (emitSheet) {
+             switch (node.name) {
++              case 't':
++              case 'v':
++              case 'f':
++                current = null;
++                break;
+               case 'cols':
+                 inCols = false;
+@@ -294,5 +316,14 @@
+                     if (c.v) {
+                       if (c.t === 'str') {
+-                        cellValue.result = utils.xmlDecode(c.v.text);
++                        cellValue.result = c.v.text;
++                      } else if (c.t === 'b') {
++                        cellValue.result = parseInt(c.v.text, 10) !== 0;
++                      } else if (c.t === 'e') {
++                        cellValue.result = {error: c.v.text};
++                      } else if (utils.isDateFmt(cell.numFmt)) {
++                        cellValue.result = utils.excelToDate(
++                          parseFloat(c.v.text),
++                          properties.model && properties.model.date1904
++                        );
+                       } else {
+                         cellValue.result = parseFloat(c.v.text);
+@@ -316,4 +347,4 @@
+                       case 'inlineStr':
+                       case 'str':
+-                        cell.value = utils.xmlDecode(c.v.text);
++                        cell.value = c.v.text;
+                         break;
+diff --git a/lib/utils/parse-sax.js b/lib/utils/parse-sax.js
+--- a/lib/utils/parse-sax.js
++++ b/lib/utils/parse-sax.js
+@@ -1,3 +1,2 @@
+ const {SaxesParser} = require('saxes');
+ const {PassThrough} = require('readable-stream');
+-const {bufferToString} = require('./browser-buffer-decode');
+@@ -9,4 +8,6 @@
+     iterable = iterable.pipe(new PassThrough());
+   }
++  // Each XML entry has its own byte stream and may split a UTF-8 character.
++  const decoder = new TextDecoder('utf-8', {fatal: true});
+   const saxesParser = new SaxesParser();
+   let error;
+@@ -19,5 +20,5 @@
+   saxesParser.on('closetag', value => events.push({eventType: 'closetag', value}));
+   for await (const chunk of iterable) {
+-    saxesParser.write(bufferToString(chunk));
++    saxesParser.write(typeof chunk === 'string' ? chunk : decoder.decode(chunk, {stream: true}));
+     // saxesParser.write and saxesParser.on() are synchronous,
+     // so we can only reach the below line once all events have been emitted
+@@ -28,3 +29,4 @@
+     events = [];
+   }
++  decoder.decode();
+ };
