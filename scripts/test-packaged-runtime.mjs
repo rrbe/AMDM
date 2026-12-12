@@ -82,6 +82,24 @@ try {
   assert.equal(transaction.data, true)
   assert.equal((await mongo.db('esm_ci').collection('items').findOne({ n: 0 })).committed, true)
   report.transaction = true
+  await main.evaluate(`(() => {
+    const { dialog } = process.getBuiltinModule('module').createRequire(${JSON.stringify(join(root, 'package.json'))})('electron')
+    const original = dialog.showOpenDialog
+    dialog.showOpenDialog = async () => {
+      dialog.showOpenDialog = original
+      return { canceled: false, filePaths: [${JSON.stringify(profile)}] }
+    }
+    return true
+  })()`)
+  const selection = await renderer.evaluate('window.api.io.chooseExportDirectory()')
+  const exported = await renderer.evaluate(`window.api.io.export(${JSON.stringify({
+    taskId: 'packaged-export', source: 'cachedResult', resultId: first[0].resultId,
+    format: 'json', skip: 0, count: 2, indexes: [1, 0],
+    destination: { directorySelectionId: selection.selectionId, fileName: 'selected' }
+  })})`)
+  assert.equal(exported.ok, true, JSON.stringify(exported))
+  assert.deepEqual(JSON.parse(await readFile(join(profile, 'selected.json'), 'utf8')).map(doc => doc.n), [1, 0])
+  report.exported = exported.count
   report.workers = main.events.filter(event => event.method === 'NodeWorker.attachedToWorker')
     .map(event => event.params.workerInfo.url)
   assert.ok(report.workers.some(url => url.includes('serializer.worker.js')), 'Serializer worker did not start')

@@ -61,9 +61,10 @@ export function computeVisibleSelection(
   prev: ReadonlySet<number>,
   clickedVisibleIndex: number,
   anchorSourceIndex: number | null,
-  sourceIndexesInDisplayOrder: number[],
+  sourceIndexesInDisplayOrder: number[] | null,
   mods: SelectionMods
 ): SelectionState {
+  if (!sourceIndexesInDisplayOrder) return computeSelection(prev, clickedVisibleIndex, anchorSourceIndex, mods)
   const sourceToVisible = new Map<number, number>()
   sourceIndexesInDisplayOrder.forEach((sourceIndex, visibleIndex) => {
     sourceToVisible.set(sourceIndex, visibleIndex)

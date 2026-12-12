@@ -1,6 +1,23 @@
-import type { CollectionSort } from '@shared/types'
+import type { CollectionSort, GridHeightMode } from '@shared/types'
 import { isExtended, orderFieldNames } from './ejson'
 import { isPlainObject } from './tableShape'
+
+export interface FieldFocus {
+  docIndex: number
+  field: string | null
+}
+
+export interface GridViewState {
+  firstDocIndex: number
+  rowOffset: number
+  focused: FieldFocus | null
+  anchor: number | null
+  heightMode?: GridHeightMode
+}
+
+export function createGridViewState(): GridViewState {
+  return { firstDocIndex: 0, rowOffset: 0, focused: null, anchor: null }
+}
 
 export const GRID_GAP = 12
 export const GRID_FIELD_LIMIT = 8
@@ -22,7 +39,7 @@ export function gridFields(
 }
 
 export async function gridDocumentFieldCounts(
-  docs: readonly unknown[],
+  docs: Iterable<unknown>,
   visibleFields: readonly string[] | null,
   signal: AbortSignal
 ): Promise<number[] | undefined> {

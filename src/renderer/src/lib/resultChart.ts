@@ -1,3 +1,4 @@
+import { resultRows, type ResultRows } from '@renderer/lib/resultRows'
 import BigNumber from 'bignumber.js'
 import type { ShellResult } from '@shared/types'
 import { isEjsonWrapper } from '@shared/jsonSerialization'
@@ -67,7 +68,7 @@ function scalar(value: unknown, timeZone?: string): ChartScalar | null {
   return null
 }
 
-export async function prepareChartExampleFields(docs: unknown[], fields: string[], dimension: string, signal: AbortSignal, grouped = false): Promise<string[]> {
+export async function prepareChartExampleFields(docs: ResultRows, fields: string[], dimension: string, signal: AbortSignal, grouped = false): Promise<string[]> {
   const pending = new Set(fields.filter(Boolean))
   if (pending.size === 0) return []
   let deadline = performance.now() + 6
@@ -114,7 +115,7 @@ function chartAverage(total: BigNumber, count: number): BigNumber {
   return total.shiftedBy(shift).div(count).shiftedBy(-shift)
 }
 
-export function prepareChart(docs: unknown[], config: ResultChartConfig, timeZone?: string) {
+export function prepareChart(docs: ResultRows, config: ResultChartConfig, timeZone?: string) {
   const metrics = config.type === 'pie'
     ? [config.pieMetric === undefined ? config.metrics[0] : config.pieMetric].filter((field) => field !== undefined && field !== '')
     : config.metrics
@@ -205,7 +206,7 @@ export function prepareChart(docs: unknown[], config: ResultChartConfig, timeZon
 }
 
 export function chartHasCompleteResult(result: ShellResult): boolean {
-  const count = Array.isArray(result.data) ? result.data.length : 0
+  const count = resultRows(result.data).length
   return result.kind === 'documents' && (result.skip ?? 0) === 0 && result.truncated === false
     && (result.totalCount === undefined || result.totalCount === count)
 }

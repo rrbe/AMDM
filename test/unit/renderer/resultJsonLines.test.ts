@@ -1,3 +1,5 @@
+import { ResultPages, toDocuments } from '@renderer/lib/resultRows'
+import { getResultFieldInfo } from '@renderer/lib/resultFields'
 import { describe, expect, it, vi } from 'vitest'
 import { cachedResultJsonLines, createResultJsonLines } from '@renderer/lib/resultJsonLines'
 import * as format from '@renderer/lib/format'
@@ -31,6 +33,31 @@ describe('lazy result JSON lines', () => {
           }
         }
       }
+    }
+  })
+
+  it('indexes only new pages and preserves the old snapshot, line numbers and cross-page folds', async () => {
+    const keys = vi.fn(Reflect.ownKeys)
+    const first = [new Proxy({ name: 'Ada', items: [1, { n: 2 }] }, { ownKeys: keys })]
+    const signal = new AbortController().signal
+    getResultFieldInfo(first)
+    const previous = await createResultJsonLines(first, null, options, signal)
+    const docs = new ResultPages([first, [null, {}, 'hi'], [{ last: true }]])
+    keys.mockClear()
+    expect(getResultFieldInfo(docs).fields).toEqual(['name', 'items', 'last'])
+    const source = await createResultJsonLines(docs, null, options, signal)
+    expect(keys).not.toHaveBeenCalled()
+    expect(docs.at(0)).toBe(first[0])
+    expect(docs.at(-1)).toEqual({ last: true })
+    expect(docs.at(docs.length)).toBeUndefined()
+    expect(previous.getLine(previous.length - 2).text).toBe('}')
+    for (const selection of [null, ['name', 'last'], []]) {
+      const lines = selection ? await createResultJsonLines(docs, selection, options, signal) : source
+      const expected = format.toJsonLines(selectDisplayFields(toDocuments(docs), selection), options.timeZone)
+      expect(Array.from({ length: lines.length }, (_, i) => lines.getLine(i))).toEqual(expected)
+      const indexes = expected.flatMap((line, i) => line.fold ? [i] : [])
+      expect(lines.foldableIndexes(true)).toEqual(indexes)
+      expect(lines.foldableIndexes(false)).toEqual(indexes.slice(1))
     }
   })
 

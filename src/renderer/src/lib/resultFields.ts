@@ -1,33 +1,44 @@
+import { pagesOf, type ResultRows } from './resultRows'
 import { isExtended } from './ejson'
 import { isPlainObject } from './tableShape'
 
-const fieldInfoCache = new WeakMap<unknown[], {
+interface FieldInfo {
   fields: string[]
   allDocuments: boolean
-  documents: { value: unknown; keys: string[] | null }[]
-}>()
-
-function* collectResultFieldInfo(docs: unknown[]) {
-  const fields = new Set<string>()
-  const documents: { value: unknown; keys: string[] | null }[] = []
-  for (const value of docs) {
-    const keys = isPlainObject(value) && !isExtended(value) ? Object.keys(value) : null
-    if (keys) for (const key of keys) fields.add(key)
-    documents.push({ value, keys })
-    yield
-  }
-  return {
-    fields: [...fields],
-    allDocuments: docs.length > 0 && documents.every(({ keys }) => keys !== null),
-    documents
-  }
 }
 
-export function cachedResultFieldInfo(docs: unknown[]) {
+const fieldInfoCache = new WeakMap<ResultRows, FieldInfo>()
+
+function* collectResultFieldInfo(docs: ResultRows): Generator<void, FieldInfo> {
+  const fields = new Set<string>()
+  let allDocuments = docs.length > 0
+  for (const page of pagesOf(docs)) {
+    const cached = fieldInfoCache.get(page)
+    if (cached) {
+      for (const key of cached.fields) fields.add(key)
+      if (!cached.allDocuments) allDocuments = false
+      continue
+    }
+    const keys = new Set<string>()
+    let objects = true
+    for (const value of page) {
+      if (isPlainObject(value) && !isExtended(value)) {
+        for (const key of Object.keys(value)) keys.add(key)
+      } else objects = false
+      yield
+    }
+    if (page !== docs) fieldInfoCache.set(page, { fields: [...keys], allDocuments: objects })
+    if (!objects) allDocuments = false
+    for (const key of keys) fields.add(key)
+  }
+  return { fields: [...fields], allDocuments }
+}
+
+export function cachedResultFieldInfo(docs: ResultRows) {
   return fieldInfoCache.get(docs)
 }
 
-export function getResultFieldInfo(docs: unknown[]) {
+export function getResultFieldInfo(docs: ResultRows) {
   const cached = fieldInfoCache.get(docs)
   if (cached) return cached
   const iterator = collectResultFieldInfo(docs)
@@ -38,7 +49,7 @@ export function getResultFieldInfo(docs: unknown[]) {
   return info
 }
 
-export async function prepareResultFieldInfo(docs: unknown[], signal: AbortSignal) {
+export async function prepareResultFieldInfo(docs: ResultRows, signal: AbortSignal) {
   const cached = fieldInfoCache.get(docs)
   if (cached) return cached
   const iterator = collectResultFieldInfo(docs)
@@ -57,12 +68,14 @@ export async function prepareResultFieldInfo(docs: unknown[], signal: AbortSigna
   return step.value
 }
 
-export function selectDisplayFields(docs: unknown[], fields: readonly string[] | null): unknown[] {
+export function selectDisplayFields(docs: unknown[], fields: readonly string[] | null): unknown[]
+export function selectDisplayFields(docs: ResultRows, fields: readonly string[] | null): ResultRows
+export function selectDisplayFields(docs: ResultRows, fields: readonly string[] | null): ResultRows {
   if (fields === null) return docs
   const selected = new Set(fields)
-  return getResultFieldInfo(docs).documents.map(({ value, keys }) => {
-    if (keys === null) return value
-    const doc = value as Record<string, unknown>
+  return Array.from(docs, (doc) => {
+    if (!isPlainObject(doc) || isExtended(doc)) return doc
+    const keys = Object.keys(doc)
     const shown = keys.filter((key) => selected.has(key))
     if (shown.length === keys.length) return doc
     if (shown.length > keys.length / 2) {

@@ -1,3 +1,4 @@
+import { type ResultRows } from '@renderer/lib/resultRows'
 import { Braces, Copy, Eye, ListFilter, Pencil, Table2, TextCursorInput, Trash2 } from 'lucide-react'
 import { IS_WEB } from '@renderer/lib/platform'
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
@@ -68,7 +69,7 @@ interface FlatNode {
 }
 
 interface TreeViewProps {
-  docs: unknown[]
+  docs: ResultRows
   visibleFields: string[] | null
   onSelectFields: () => void
   fontSize: number
@@ -164,7 +165,11 @@ export function TreeView({
     }
     // Display badge is 1-based for humans; the path id stays 0-based (it keys
     // expand state and child paths).
-    docs.forEach((value, i) => walk(`(${i + 1})`, value, 0, String(i), i))
+    let index = 0
+    for (const value of docs) {
+      walk(`(${index + 1})`, value, 0, String(index), index)
+      index++
+    }
     return out
   }, [docs, selectedFields, expanded, fieldSort, idFirst])
 
@@ -202,7 +207,7 @@ export function TreeView({
   useCopyHotkey(() => {
     if (previewDoc) return null
     if (selectedDocs.size > 0) {
-      const picked = [...selectedDocs].sort((a, b) => a - b).map((i) => docs[i])
+      const picked = [...selectedDocs].sort((a, b) => a - b).map((i) => docs.at(i))
       return picked.length === 1 ? toPlainJson(picked[0]) : toPlainJson(picked)
     }
     if (!selectedId) return null
@@ -211,7 +216,7 @@ export function TreeView({
     return node.expandable ? toPlainJson(node.value) : plainScalarText(node.value)
   })
 
-  const rootDocOf = (node: FlatNode): unknown => docs[Number(node.id.split('.')[0])]
+  const rootDocOf = (node: FlatNode): unknown => docs.at(Number(node.id.split('.')[0]))
   const fieldPathOf = (node: FlatNode): string => node.id.split('.').slice(1).join('.')
 
   // A row is highlighted when its top-level doc is in the multi-doc selection
@@ -297,7 +302,8 @@ export function TreeView({
     }
     const picked = [...selectedDocs].sort((a, b) => a - b)
     const rootDoc = rootDocOf(node)
-    const selected = inMultiDoc && picked.length > 1 ? picked.map((index) => docs[index]) : [rootDoc]
+    const indexes = inMultiDoc ? picked : [Number(node.id.split('.')[0])]
+    const selected = indexes.map((index) => docs.at(index))
     const source: JsonPreviewSource | undefined = docCtx
       ? { ...docCtx, ...(docHasId(rootDoc) ? { id: rootDoc._id } : {}) }
       : undefined
@@ -330,7 +336,7 @@ export function TreeView({
       icon: <Copy size={16} strokeWidth={1.8} aria-hidden="true" />,
       children: treeCopyMenuItems(node, selected, fieldSort, setAdvancedCopy)
     })
-    if (!IS_WEB) items.push(resultExportMenuItem(() => onExport(selected)))
+    if (!IS_WEB) items.push(resultExportMenuItem(() => onExport(indexes)))
     if (docCtx && docHasId(rootDoc)) {
       items.push('separator')
       items.push({
@@ -347,7 +353,7 @@ export function TreeView({
     return <div className="center-msg muted">{t('tree.noDocuments')}</div>
   }
 
-  const editDoc = editIndex !== null ? docs[editIndex] : undefined
+  const editDoc = editIndex !== null ? docs.at(editIndex) : undefined
 
   return (
     <div

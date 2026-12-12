@@ -1,3 +1,4 @@
+import { resultRows } from '@renderer/lib/resultRows'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import {
@@ -234,7 +235,7 @@ function CollectionSchema({
   }, [loadSchemaModel, target, connected])
 
   const tree = useMemo(() => buildSchemaTree(model?.analysis.fields ?? []), [model?.analysis.fields])
-  const resultDocs = useMemo(() => canSelectFields && Array.isArray(activeResult?.result.data) ? activeResult.result.data : [], [canSelectFields, activeResult?.result.data])
+  const resultDocs = useMemo(() => canSelectFields ? resultRows(activeResult?.result.data) : [], [canSelectFields, activeResult?.result.data])
   const resultFieldInfo = useResultFieldInfo(resultDocs, canSelectFields)
   const availableFields = useMemo(() => [...new Set([
     ...tree.map((field) => field.name),

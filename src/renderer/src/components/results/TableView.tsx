@@ -1,3 +1,4 @@
+import { toDocuments, type ResultRows } from '@renderer/lib/resultRows'
 import { IS_WEB } from '@renderer/lib/platform'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -54,29 +55,25 @@ import { useResultTimeZone } from './ResultTimeZone'
  *    exist in the DOM, so a 100k-doc result renders the same handful of rows.
  *  - Body columns are virtualized horizontally; the identity and focused column
  *    stay mounted. Headers remain mounted for keyboard navigation and dragging.
- *  - Columns are derived ONCE (memoized on docs identity) by scanning every
- *    document for top-level field names, preserving first-seen order. We
+ *  - Loaded pages share cached field indexes in first-seen order. We
  *    show nested values inline by default; grouped mode gives object fields
  *    a second header row and independent child columns.
  *    EJSON wrappers ({$oid} etc.) are treated as scalar leaves.
  *  - The header sticks vertically; row handles and _id stay visible horizontally.
  *    Columns can fit sampled values or use a fixed width, and are resizable — drag the handle on a
  *    header cell's right edge; header and body share the per-column width.
- *
- * NOTE: column derivation scans all docs, but the result set is already bounded
- * at the data layer, so this is cheap.
  */
 
 interface TableViewProps {
-  docs: unknown[]
-  displayDocs?: unknown[]
+  docs: ResultRows
+  displayDocs?: ResultRows
   fields?: string[]
   loading?: boolean
   onSelectFields: () => void
   fontSize: number
   selectedDocIndexes: Set<number>
   onSelectedDocIndexesChange: (selection: Set<number>) => void
-  onDocumentOrderChange: (sourceIndexes: number[]) => void
+  onDocumentOrderChange: (sourceIndexes: number[] | null) => void
   onExport: ExportDocuments
   /** When set, rows whose doc has an _id get Edit/Delete actions. */
   docCtx?: DocActionContext | null
@@ -238,17 +235,17 @@ export function TableView({
   )
   useHorizontalReorder(parentRef, JSON.stringify(groups), COLUMN_REORDER, moveColumn, setDraggingGroup, endColumnDrag, reorderLayout)
   const sortColumnId = columns.find((column) => column.id === tableSort?.column)?.id
-  const rows = useMemo(() => {
+  const order = useMemo(() => {
     const sort = tableSort && sortColumnId ? { ...tableSort, column: JSON.parse(sortColumnId) as string[] } : null
-    return sortTableRows(docs, sort, tableI18n.resolvedLanguage ?? tableI18n.language)
+    return sort ? sortTableRows(docs, sort, tableI18n.resolvedLanguage ?? tableI18n.language).map((row) => row.sourceIndex) : null
   }, [docs, sortColumnId, tableSort, tableI18n.resolvedLanguage, tableI18n.language])
 
   useEffect(() => {
-    onDocumentOrderChange(rows.map((row) => row.sourceIndex))
-  }, [onDocumentOrderChange, rows])
+    onDocumentOrderChange(order)
+  }, [onDocumentOrderChange, order])
 
   const rowVirtualizer = useVirtualizer({
-    count: rows.length,
+    count: docs.length,
     getScrollElement: () => parentRef.current,
     estimateSize: () => fontSize + 11,
     overscan: 12
@@ -305,8 +302,8 @@ export function TableView({
   // Cmd/Ctrl+C copies the focused cell or the whole table after selecting all rows.
   useCopyHotkey(() => {
     if (preview) return null
-    if (!selectedCell && rows.length > 0 && selectedRows.size === rows.length) {
-      const picked = rows.map(({ sourceIndex }) => docs[sourceIndex])
+    if (!selectedCell && docs.length > 0 && selectedRows.size === docs.length) {
+      const picked = order ? order.map((index) => docs.at(index)) : toDocuments(docs)
       return toPlainJson(picked.length === 1 ? picked[0] : picked)
     }
     return tableCellCopyText(docs, selectedCell ? { row: selectedCell.row, col: selectedCell.col.path } : null)
@@ -319,7 +316,7 @@ export function TableView({
       selectedRows,
       visibleRow,
       anchorRow,
-      rows.map((row) => row.sourceIndex),
+      order,
       {
         shift: e.shiftKey,
         meta: e.metaKey,
@@ -343,7 +340,7 @@ export function TableView({
   // _id, the column isn't _id, and the value is a supported scalar.
   const canEditCell = (row: number, col: TableColumn): boolean => {
     if (!docCtx || col.path[0] === '_id') return false
-    const doc = docs[row]
+    const doc = docs.at(row)
     if (!docHasId(doc)) return false
     // A literal dotted key is readable/copyable, but Mongo's ordinary update
     // path syntax would target a nested field instead.
@@ -357,7 +354,7 @@ export function TableView({
     setEditing({ row, col })
   }
   const commitCell = async (row: number, col: TableColumn, text: string): Promise<void> => {
-    const doc = docs[row]
+    const doc = docs.at(row)
     if (!docCtx || !docHasId(doc)) return
     const { present, value } = cellValue(doc, col.path)
     if (!present) return
@@ -387,9 +384,9 @@ export function TableView({
     editingFromMenu.current = false
     // Right-clicking inside a multi-selection keeps it; otherwise focus this row
     // (and the cell under the cursor, if any).
-    const selectedInDisplayOrder = rows
-      .filter((candidate) => selectedRows.has(candidate.sourceIndex))
-      .map((candidate) => candidate.sourceIndex)
+    const selectedInDisplayOrder = order
+      ? order.filter((index) => selectedRows.has(index))
+      : [...selectedRows].sort((a, b) => a - b)
     const selectedIndexes = selectedRows.has(row) ? selectedInDisplayOrder : [row]
     if (!selectedRows.has(row)) {
       onSelectedDocIndexesChange(new Set([row]))
@@ -397,7 +394,7 @@ export function TableView({
     }
     const copyCol = selectedRows.has(row) && (selectedRows.size > 1 || selectedCell === null) ? null : col
     setSelectedCell(copyCol ? { row, col: copyCol } : null)
-    const doc = docs[row]
+    const doc = docs.at(row)
     const source: JsonPreviewSource | undefined = docCtx
       ? { ...docCtx, ...(docHasId(doc) ? { id: doc._id } : {}) }
       : undefined
@@ -431,7 +428,7 @@ export function TableView({
       icon: <Copy size={16} strokeWidth={1.8} aria-hidden="true" />,
       children: tableCopyMenuItems(selectedIndexes, row, copyCol, docs, fieldSort, setAdvancedCopy)
     })
-    if (!IS_WEB) items.push(resultExportMenuItem(() => onExport(selectedIndexes.map((index) => docs[index]))))
+    if (!IS_WEB) items.push(resultExportMenuItem(() => onExport(selectedIndexes)))
     if (docCtx && docHasId(doc)) {
       items.push('separator')
       items.push({
@@ -450,7 +447,7 @@ export function TableView({
 
   const totalWidth = INDEX_COL_WIDTH + columns.reduce((sum, c) => sum + widthOf(c), 0)
 
-  const editDoc = editIndex !== null ? docs[editIndex] : undefined
+  const editDoc = editIndex !== null ? docs.at(editIndex) : undefined
 
   const renderColumnHeader = (col: TableColumn, left?: number): React.JSX.Element => (
     <TableColumnHeader
@@ -529,7 +526,8 @@ export function TableView({
 
         {/* Virtualized rows */}
         {rowVirtualizer.getVirtualItems().map((vi) => {
-          const { doc, sourceIndex } = rows[vi.index]
+          const sourceIndex = order?.[vi.index] ?? vi.index
+          const doc = docs.at(sourceIndex)
           return (
             <div
               key={sourceIndex}
@@ -683,12 +681,12 @@ function tableCopyMenuItems(
   rows: number[],
   row: number,
   col: TableColumn | null,
-  docs: unknown[],
+  docs: ResultRows,
   fieldSort: CollectionSort,
   openAdvanced: (documents: unknown[]) => void
 ): ContextMenuEntry[] {
   if (col === null) {
-    const selected = rows.map((index) => docs[index])
+    const selected = rows.map((index) => docs.at(index))
     return [
       ...jsonCopyMenuItems(selected, (text) => void copyText(text), openAdvanced),
       {
@@ -703,7 +701,7 @@ function tableCopyMenuItems(
       }
     ]
   }
-  const cell = cellValue(docs[row], col.path)
+  const cell = cellValue(docs.at(row), col.path)
   return [
     {
       label: i18n.t('result.dataMenu.copyKey'),

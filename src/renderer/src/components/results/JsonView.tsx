@@ -1,3 +1,4 @@
+import { ResultPages, toDocuments } from '@renderer/lib/resultRows'
 import { useAppStore } from '@renderer/store/useAppStore'
 import { useEffect, useMemo, useState, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -79,12 +80,12 @@ export function JsonView({ value, appendKey, visibleFields = null, onSelectField
   // ⌘C with no drag-selection copies the whole result as pure JSON (the JSON
   // view has no per-row/cell selection model); a real text selection still
   // falls through to native copy inside useCopyHotkey.
-  useCopyHotkey(() => toPlainJson(value))
+  useCopyHotkey(() => toPlainJson(value instanceof ResultPages ? toDocuments(value) : value))
 
   const openMenu = (e: MouseEvent<HTMLDivElement>): void => {
     e.preventDefault()
     const selText = resultSelectionText(e.currentTarget)
-    const documents = Array.isArray(value) ? value : [value]
+    const documents = Array.isArray(value) || value instanceof ResultPages ? value : [value]
     const items: ContextMenuEntry[] = [
       ...jsonCopyMenuItems(documents, (text) => void copyText(text), setAdvancedCopy)
     ]

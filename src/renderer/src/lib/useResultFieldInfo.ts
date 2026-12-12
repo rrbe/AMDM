@@ -1,9 +1,10 @@
+import { type ResultRows } from '@renderer/lib/resultRows'
 import { useEffect, useState } from 'react'
 import { cachedResultFieldInfo, prepareResultFieldInfo } from './resultFields'
 
-export function useResultFieldInfo(docs: unknown[], enabled: boolean, appendKey?: string) {
+export function useResultFieldInfo(docs: ResultRows, enabled: boolean, appendKey?: string) {
   const [prepared, setPrepared] = useState<{
-    docs: unknown[]
+    docs: ResultRows
     appendKey?: string
     info?: ReturnType<typeof cachedResultFieldInfo>
     error?: Error

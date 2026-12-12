@@ -1,3 +1,4 @@
+import { type ResultRows } from '@renderer/lib/resultRows'
 /**
  * Tabular shape of a result set. Top-level columns are shared by Table and
  * CSV/TSV serialization; Table can additionally group one level of object fields.
@@ -62,7 +63,7 @@ export function cellValue(doc: unknown, column: TableColumnPath): { present: boo
 }
 
 /** Derive the ordered column list for a set of documents. */
-export function deriveColumns(docs: unknown[], sort: CollectionSort = 'alpha', idFirst = false): string[] {
+export function deriveColumns(docs: ResultRows, sort: CollectionSort = 'alpha', idFirst = false): string[] {
   const seen = new Set<string>()
   const cols: string[] = []
   let sawNonObject = false
@@ -84,7 +85,7 @@ export function deriveColumns(docs: unknown[], sort: CollectionSort = 'alpha', i
 
 /** Expand one object level only when every present value is a plain object. */
 export function deriveTableColumnGroups(
-  docs: unknown[],
+  docs: ResultRows,
   display: TableNestedDisplay,
   sort: CollectionSort = 'alpha',
   idFirst = false,
@@ -130,8 +131,8 @@ export function orderTableColumns(columns: string[], order: string[], idFirst = 
  * time, strings naturally, and so on). Null, undefined, and missing fields stay
  * at the end in both directions. Equal values retain server order.
  */
-export function sortTableRows(docs: unknown[], sort: TableSortState | null, locale?: string): TableRow[] {
-  const rows = docs.map((doc, sourceIndex) => ({ doc, sourceIndex }))
+export function sortTableRows(docs: ResultRows, sort: TableSortState | null, locale?: string): TableRow[] {
+  const rows = Array.from(docs, (doc, sourceIndex) => ({ doc, sourceIndex }))
   if (!sort) return rows
 
   const collator = new Intl.Collator(locale, { numeric: true, sensitivity: 'base' })

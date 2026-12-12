@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { FindCursor, type Document, type FindOptions, type MongoClient } from 'mongodb'
-import type { ShellResult, ShellResultTotal } from '../../shared/types'
+import type { ResultRange, ShellResult, ShellResultTotal } from '../../shared/types'
 import { serializerPool } from '../workers/serializerPool'
 import { withAbort } from './shellSupport'
 
@@ -165,18 +165,45 @@ export class ShellResultSession {
       }
     }
     const documents: unknown[] = []
-    for (const chunk of this.chunks) {
-      if (chunk.from >= end) break
-      if (chunk.from + chunk.count <= skip) continue
-      const data = JSON.parse(await readFile(chunk.path, 'utf8')) as unknown[]
-      documents.push(...data.slice(Math.max(0, skip - chunk.from), end - chunk.from))
-    }
+    const range = { skip, count: Math.min(end, this.loaded) - skip }
+    for await (const doc of this.cachedDocuments(range)) documents.push(doc)
     return {
       kind: 'documents', data: documents, count: documents.length,
       resultId: this.id, pageSize, skip, pageable: true,
       ...(this.documentSource && { documentSource: this.documentSource }),
       truncated: !this.exhausted || end < this.loaded,
       ...this.total
+    }
+  }
+
+  /** Read only already captured rows. Export never advances or cancels a live cursor. */
+  async *cachedDocuments(
+    { skip, count, indexes }: Omit<ResultRange, 'resultId'>,
+    signal?: AbortSignal
+  ): AsyncGenerator<unknown> {
+    if (!Number.isSafeInteger(skip) || !Number.isSafeInteger(count) ||
+      skip < 0 || count < 0 || skip + count > this.loaded) throw new Error('Invalid result range')
+    let chunk: (typeof this.chunks)[number] | undefined
+    let data: unknown[] = []
+    const size = indexes?.length ?? count
+    for (let i = 0; i < size; i++) {
+      signal?.throwIfAborted()
+      if (this.closed) throw new Error('Result is closed')
+      const index = indexes ? indexes[i] : i
+      if (!Number.isSafeInteger(index) || index < 0 || index >= count) throw new Error('Invalid result index')
+      const position = skip + index
+      if (!chunk || position < chunk.from || position >= chunk.from + chunk.count) {
+        let low = 0
+        let high = this.chunks.length - 1
+        while (low < high) {
+          const mid = (low + high + 1) >>> 1
+          if (this.chunks[mid].from <= position) low = mid
+          else high = mid - 1
+        }
+        chunk = this.chunks[low]
+        data = JSON.parse(await readFile(chunk.path, { encoding: 'utf8', signal })) as unknown[]
+      }
+      yield data[position - chunk.from]
     }
   }
 

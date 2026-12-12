@@ -6,8 +6,7 @@ import type {
   CollectionSort
 } from '@shared/types'
 import type { CatalogState } from '@renderer/store/useAppStore'
-import { flattenCatalog } from '@renderer/components/explorer/Explorer'
-import { formatMongoHosts } from '@renderer/lib/connectionUri'
+import { connectionSubtitle, flattenCatalog } from '@renderer/lib/catalogRows'
 import { resultTabLabel, tabLabel, type QueryTab } from '@renderer/lib/tabs'
 import i18n from '@renderer/i18n'
 import { searchId, type SearchDocument } from './types'
@@ -16,13 +15,6 @@ export interface CatalogDestination {
   connectionId: string
   rowId: string
   ancestors: string[]
-}
-
-const noActions = {
-  toggleNode: async () => {},
-  setActiveConnection: () => {},
-  browseCollection: () => {},
-  inspectIndex: () => {}
 }
 
 export function catalogSearchDocuments(
@@ -40,16 +32,14 @@ export function catalogSearchDocuments(
       id,
       group: 'connections',
       label: connection.name,
-      detail: connection.useSrv
-        ? `srv · ${connection.host}`
-        : formatMongoHosts(connection.host, connection.port ?? 27017),
+      detail: connectionSubtitle(connection),
       connectionId: connection.id
     })
     destinations.set(id, { connectionId: connection.id, rowId: connection.id, ancestors: [] })
     const catalog = catalogs[connection.id]
     if (!catalog) continue
     const ancestors: { id: string; label: string }[] = []
-    for (const row of flattenCatalog(connection.id, catalog, noActions, sort, true)) {
+    for (const row of flattenCatalog(connection.id, catalog, sort, true)) {
       ancestors.length = row.depth - 1
       // Empty-state notes are presentation, not navigable catalog resources.
       if (row.icon) {

@@ -1,3 +1,5 @@
+import type { GridViewState, FieldFocus } from '@renderer/lib/gridLayout'
+import { type ResultRows } from '@renderer/lib/resultRows'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { defaultRangeExtractor, observeElementOffset, useVirtualizer } from '@tanstack/react-virtual'
 import { Eye, Loader2 } from 'lucide-react'
@@ -35,21 +37,8 @@ import { ResourcePreview, useResourcePreviewSettings } from './ResourcePreview'
 import { useResultTimeZone } from './ResultTimeZone'
 import styles from './GridView.module.css'
 
-interface FieldFocus {
-  docIndex: number
-  field: string | null
-}
-
-export interface GridViewState {
-  firstDocIndex: number
-  rowOffset: number
-  focused: FieldFocus | null
-  anchor: number | null
-  heightMode?: GridHeightMode
-}
-
 interface GridViewProps {
-  docs: unknown[]
+  docs: ResultRows
   visibleFields: string[] | null
   onSelectFields: () => void
   fontSize: number
@@ -196,12 +185,12 @@ export function GridView({
   }
 
   const fieldValue = (target: FieldFocus): unknown =>
-    target.field === null ? docs[target.docIndex] : (docs[target.docIndex] as Record<string, unknown>)[target.field]
+    target.field === null ? docs.at(target.docIndex) : (docs.at(target.docIndex) as Record<string, unknown>)[target.field]
 
   useCopyHotkey(() => {
     if (preview || editIndex !== null || advancedCopy) return null
     if (selectedDocIndexes.size) {
-      const picked = [...selectedDocIndexes].sort((a, b) => a - b).map((index) => docs[index])
+      const picked = [...selectedDocIndexes].sort((a, b) => a - b).map((index) => docs.at(index))
       return toPlainJson(picked.length === 1 ? picked[0] : picked)
     }
     if (!focused) return null
@@ -210,7 +199,7 @@ export function GridView({
   })
 
   const openPreview = (docIndex: number, field: string | null = null): void => {
-    const doc = docs[docIndex]
+    const doc = docs.at(docIndex)
     setPreview({
       value: field === null ? doc : (doc as Record<string, unknown>)[field],
       title: field ?? t('result.documentPreviewTitle'),
@@ -223,12 +212,11 @@ export function GridView({
 
   const openMenu = (event: MouseEvent, docIndex: number, field?: string | null): void => {
     event.preventDefault()
-    const doc = docs[docIndex]
+    const doc = docs.at(docIndex)
     const fieldTarget = field === undefined ? null : { docIndex, field }
-    const selected =
-      fieldTarget || !selectedDocIndexes.has(docIndex)
-        ? [doc]
-        : [...selectedDocIndexes].sort((a, b) => a - b).map((index) => docs[index])
+    const indexes = fieldTarget || !selectedDocIndexes.has(docIndex)
+      ? [docIndex] : [...selectedDocIndexes].sort((a, b) => a - b)
+    const selected = indexes.map((index) => docs.at(index))
     if (fieldTarget) selectField(docIndex, fieldTarget.field)
     else if (!selectedDocIndexes.has(docIndex)) {
       viewState.anchor = docIndex
@@ -273,7 +261,7 @@ export function GridView({
             }
           ]
     })
-    if (!IS_WEB) items.push(resultExportMenuItem(() => onExport(selected)))
+    if (!IS_WEB) items.push(resultExportMenuItem(() => onExport(indexes)))
     if (docCtx && docHasId(doc))
       items.push('separator', {
         label: t('tree.deleteDoc'),
@@ -283,7 +271,7 @@ export function GridView({
     setMenu({ x: event.clientX, y: event.clientY, items })
   }
 
-  const editDoc = editIndex === null ? undefined : docs[editIndex]
+  const editDoc = editIndex === null ? undefined : docs.at(editIndex)
   return (
     <div
       ref={parentRef}
@@ -350,7 +338,7 @@ export function GridView({
                 return (
                   <GridCard
                     key={index}
-                    doc={docs[index]}
+                    doc={docs.at(index)}
                     index={index}
                     visibleFields={visibleFields}
                     selected={selectedDocIndexes.has(index)}

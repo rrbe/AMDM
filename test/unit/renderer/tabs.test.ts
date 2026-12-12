@@ -3,6 +3,7 @@
  * preservation for stable zustand selectors), close→next-active selection, and
  * the derived tab label.
  */
+import { createGridViewState } from '../../../src/renderer/src/lib/gridLayout'
 import { describe, it, expect } from 'vitest'
 import {
   activeResult,
@@ -387,6 +388,7 @@ describe('activeResult', () => {
 describe('resultTabLabel', () => {
   const rt = (result: ShellResult, seq = 1): ResultTab => ({
     id: 'r',
+    grid: createGridViewState(),
     seq,
     result,
     executedAt: 0,
