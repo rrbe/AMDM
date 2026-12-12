@@ -50,7 +50,7 @@ import {
   openExportedFile,
   revealExportedFile
 } from '../io/exporter'
-import { importData } from '../io/importer'
+import { cancelImport, importData } from '../io/importer'
 import { registerUpdatesIpc } from './registerUpdatesIpc'
 import { updateSparkleLanguage } from '../sparkle'
 import { registerConnectionTransferIpc } from './registerConnectionTransferIpc'
@@ -288,9 +288,10 @@ export function registerIpc(openSettingsWindow: (owner: BrowserWindow) => void):
   ipcMain.handle(IPC.ioRevealExportedFile, (event, taskId: string) =>
     revealExportedFile(taskId, event.sender)
   )
-  ipcMain.handle(IPC.ioImport, (_e, req: ImportRequest) =>
-    importData(req, BrowserWindow.getFocusedWindow())
+  ipcMain.handle(IPC.ioImport, (event, req: ImportRequest) =>
+    importData(req, BrowserWindow.fromWebContents(event.sender), event.sender)
   )
+  ipcMain.handle(IPC.ioImportCancel, (event, taskId: string) => cancelImport(taskId, event.sender.id))
 
   // settings
   ipcMain.handle(IPC.appOpenSettings, (event) => {

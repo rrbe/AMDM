@@ -207,6 +207,7 @@ export const webApi: Api = {
     revealExportedFile: unavailable,
     export: unavailable,
     import: unavailable,
+    cancelImport: unavailable,
   },
   settings: {
     get: () =>

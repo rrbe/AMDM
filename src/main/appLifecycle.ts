@@ -1,6 +1,7 @@
 import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 import { IPC } from '../shared/ipc'
 import { resolveLanguage } from '../shared/language'
+import { shutdownImports } from './io/importer'
 import { sessionManager } from './mongo/desktopSession'
 import { settingsStore } from './store/settingsStore'
 import { serializerPool } from './workers/serializerPool'
@@ -69,9 +70,12 @@ const shutdown = new ShutdownController({
       app.exit(1)
     }, CLEANUP_TIMEOUT_MS)
     try {
-      await sessionManager.shutdown().catch((error: unknown) => {
-        console.error('[app shutdown] Resource cleanup failed', error)
-      })
+      await Promise.all([
+        shutdownImports(),
+        sessionManager.shutdown().catch((error: unknown) => {
+          console.error('[app shutdown] Resource cleanup failed', error)
+        })
+      ])
       serializerPool.dispose()
     } finally {
       clearTimeout(deadline)

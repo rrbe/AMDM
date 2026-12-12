@@ -63,6 +63,14 @@ The result's `collection` is a display hint. Editing, deletion, and refresh by I
 - Quick Search indexes loaded catalog metadata, open tabs, saved queries, and history. Keep credentials and result documents out of the search index, and query text out of persisted recent visits. Closing search releases its worker and index.
 - Cancellation must do more than stop waiting. Terminate or isolate underlying work and late callbacks so they cannot mutate state after cancellation.
 
+## Desktop data import
+
+The import worker validates the selected file into a private temporary BSON snapshot before the first database write. Allow temporary disk space for the uncompressed documents and, for Excel, worksheet XML and shared strings.
+
+The `unzipper` patch lets ExcelJS finish reading the ZIP directory before reporting the end of a workbook. The ExcelJS patch decodes UTF-8 across chunks, joins inline text runs, preserves cached formula types, and reads merge ranges from the staged worksheet XML. Recheck these behaviors, multi-sheet files and truncated workbooks when updating these dependencies.
+
+Main inserts up to 1,000 documents or 16 MiB per batch. Cancellation stops parsing or waits for the active batch to report acknowledged writes. Committed batches remain in the collection. The task owns the worker and temporary directory, and shutdown waits for active file cleanup.
+
 ## Database process experiment
 
 `prototypes/database-process` runs the existing session and Shell code in a Node child process for integration testing. The desktop and Web runtimes still own their sessions directly. Run `pnpm build:mongosh-runtime` followed by `pnpm exec vitest run test/integration/databaseProcess.test.ts --reporter=verbose` to exercise paging, cancellation, host responsiveness and cleanup after an unexpected exit.

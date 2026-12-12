@@ -538,6 +538,7 @@ export interface CachedResultExportRequest extends ExportOptions, ResultRange {
 export type ExportFileRequest = (ExportRequest | CachedResultExportRequest) & { destination: ExportDestination }
 
 export interface ImportRequest {
+  taskId: string
   connectionId: string
   database: string
   collection: string
@@ -562,7 +563,7 @@ export interface DataOpResult {
   filePath?: string
   /** Non-fatal note (e.g. some documents skipped on duplicate _id). */
   warning?: string
-  /** True when the user cancelled the file dialog. */
+  /** The user cancelled the picker or stopped a running transfer. */
   cancelled?: boolean
 }
 

@@ -1,0 +1,12 @@
+diff --git a/lib/parse.js b/lib/parse.js
+--- a/lib/parse.js
++++ b/lib/parse.js
+@@ -22,5 +22,8 @@ function Parse(opts) {
+   PullStream.call(self, self._opts);
+   self.on('finish', function() {
++    // In stream mode the final input buffer can still contain ZIP entries.
++    // The readable side ends at push(null) after the central directory.
++    if (self._opts.forceStream) return;
+     self.emit('end');
+     self.emit('close');
+   });

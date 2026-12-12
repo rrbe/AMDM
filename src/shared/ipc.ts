@@ -101,6 +101,7 @@ export const IPC = {
   ioOpenExportedFile: 'io:openExportedFile',
   ioRevealExportedFile: 'io:revealExportedFile',
   ioImport: 'io:import',
+  ioImportCancel: 'io:importCancel',
 
   settingsGet: 'settings:get',
   settingsUpdate: 'settings:update',
@@ -207,6 +208,7 @@ export interface Api {
     revealExportedFile(taskId: string): Promise<string | null>
     /** Import into a collection; opens an open dialog for the source file. */
     import(request: ImportRequest): Promise<DataOpResult>
+    cancelImport(taskId: string): Promise<boolean>
   }
   settings: {
     get(): Promise<AppSettings>

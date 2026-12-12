@@ -10,6 +10,7 @@
  *  - `res.ok` keeps the modal open showing a success summary (+ any warning).
  *  - otherwise the error is shown in a red box.
  */
+import { randomUuid } from '@renderer/lib/randomUuid'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Modal } from '@renderer/components/common/Modal'
@@ -28,15 +29,21 @@ export function ImportModal({ connectionId, database, collection, onClose }: Imp
   const { t } = useTranslation()
   const importCollection = useAppStore((s) => s.importCollection)
 
-  const [running, setRunning] = useState(false)
+  const [taskId, setTaskId] = useState<string>()
+  const running = !!taskId
+  const close = (): void => {
+    if (taskId) void useAppStore.getState().cancelImport(taskId)
+    else onClose()
+  }
   const [result, setResult] = useState<DataOpResult | null>(null)
 
   const onImport = async (): Promise<void> => {
     setResult(null)
-    setRunning(true)
-    const res = await importCollection({ connectionId, database, collection })
-    setRunning(false)
-    if (res.cancelled) {
+    const id = randomUuid()
+    setTaskId(id)
+    const res = await importCollection({ taskId: id, connectionId, database, collection })
+    setTaskId(undefined)
+    if (res.cancelled && !res.count) {
       onClose()
       return
     }
@@ -49,11 +56,11 @@ export function ImportModal({ connectionId, database, collection, onClose }: Imp
     <Modal
       title={t('io.importTitle', { target: `${database}.${collection}` })}
       description={t('io.importDescription')}
-      onClose={onClose}
+      onClose={close}
       footer={
         <>
           <span className="spacer" />
-          <Button onClick={onClose}>{success ? t('io.close') : t('io.cancel')}</Button>
+          <Button onClick={close}>{success ? t('io.close') : t('io.cancel')}</Button>
           {!success && (
             <Button variant="primary" busy={running} onClick={() => void onImport()}>
               {t('io.importBtn')}
@@ -62,7 +69,8 @@ export function ImportModal({ connectionId, database, collection, onClose }: Imp
         </>
       }
     >
-      {result && !result.ok && (
+      {result?.cancelled && <div className="io-result">{t('io.importStopped', { count: result.count })}</div>}
+      {result && !result.ok && !result.cancelled && (
         <div className="io-result err">{result.error ?? t('io.importFailed')}</div>
       )}
       {success && (

@@ -61,6 +61,7 @@
     "@codemirror/search": "^6.7.2",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.43.14",
+    "@fast-csv/parse": "4.3.6",
     "@fontsource/jetbrains-mono": "^5.3.0",
     "@lezer/common": "^1.5.3",
     "@lezer/highlight": "^1.2.5",
@@ -89,7 +90,7 @@
     "electron-builder": "27.0.0-alpha.17",
     "electron-vite": "6.0.0-beta.1",
     "esbuild": "0.28.2",
-    "exceljs": "^4.4.0",
+    "exceljs": "4.4.0",
     "fuse.js": "7.5.0",
     "i18next": "^26.4.2",
     "lucide-react": "^1.54.0",
@@ -121,7 +122,9 @@
       "esbuild"
     ],
     "patchedDependencies": {
-      "node-gyp@12.4.0": "patches/node-gyp@12.4.0.patch"
+      "exceljs@4.4.0": "patches/exceljs@4.4.0.patch",
+      "node-gyp@12.4.0": "patches/node-gyp@12.4.0.patch",
+      "unzipper@0.12.5": "patches/unzipper@0.12.5.patch"
     }
   }
 }

@@ -182,6 +182,7 @@
     "cancelUpdateFailed": "Failed to cancel update download: {{error}}",
     "exportFailed": "Export failed: {{error}}",
     "exportWarning": "Export completed with a warning",
+    "cancelImportFailed": "Failed to cancel import",
     "cancelExportFailed": "Failed to cancel export",
     "importFailed": "Import failed: {{error}}",
     "importWarning": "Import completed with a warning",
@@ -804,6 +805,7 @@
     "revealExportedFileInFileManager": "Show in file manager",
     "revealExportedFileFailed": "Could not show the exported file in the file manager: {{error}}",
     "importFailed": "Import failed.",
+    "importStopped": "Import stopped after {{count}} documents were inserted.",
     "importSuccess": "Imported {{count}} docs"
   },
   "saveQuery": {

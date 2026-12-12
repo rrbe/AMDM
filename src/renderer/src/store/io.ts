@@ -25,6 +25,7 @@ export interface IoSlice {
   revealExportedFile(taskId: string): Promise<string | null>
   clearExportProgress(taskId: string): void
   importCollection(req: ImportRequest): Promise<DataOpResult>
+  cancelImport(taskId: string): Promise<boolean>
 }
 
 export const createIoSlice: StoreSlice<IoSlice> = (set, get) => ({
@@ -114,6 +115,15 @@ export const createIoSlice: StoreSlice<IoSlice> = (set, get) => ({
       const { [taskId]: _removed, ...exportProgress } = state.exportProgress
       return { exportProgress }
     })
+  },
+
+  async cancelImport(taskId) {
+    try {
+      return await window.api.io.cancelImport(taskId)
+    } catch (error) {
+      get().notify(appNotice('error', tr('notify.cancelImportFailed'), 'io', `import:${taskId}:cancel`, errMessage(error)))
+      return false
+    }
   },
 
   async importCollection(req) {

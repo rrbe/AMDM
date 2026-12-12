@@ -182,6 +182,7 @@
     "cancelUpdateFailed": "取消更新下載失敗：{{error}}",
     "exportFailed": "匯出失敗：{{error}}",
     "exportWarning": "匯出完成，但有需要注意的資訊",
+    "cancelImportFailed": "取消匯入失敗",
     "cancelExportFailed": "取消匯出失敗",
     "importFailed": "匯入失敗：{{error}}",
     "importWarning": "匯入完成，但有需要注意的資訊",
@@ -804,6 +805,7 @@
     "revealExportedFileInFileManager": "在檔案管理器中顯示",
     "revealExportedFileFailed": "無法在檔案管理器中顯示匯出的檔案：{{error}}",
     "importFailed": "匯入失敗。",
+    "importStopped": "匯入已停止，已寫入 {{count}} 筆文件。",
     "importSuccess": "已匯入 {{count}} 筆文件"
   },
   "saveQuery": {

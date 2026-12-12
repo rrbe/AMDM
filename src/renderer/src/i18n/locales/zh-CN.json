@@ -182,6 +182,7 @@
     "cancelUpdateFailed": "取消更新下载失败：{{error}}",
     "exportFailed": "导出失败：{{error}}",
     "exportWarning": "导出完成，但有需要注意的信息",
+    "cancelImportFailed": "取消导入失败",
     "cancelExportFailed": "取消导出失败",
     "importFailed": "导入失败：{{error}}",
     "importWarning": "导入完成，但有需要注意的信息",
@@ -804,6 +805,7 @@
     "revealExportedFileInFileManager": "在文件管理器中查看",
     "revealExportedFileFailed": "无法在文件管理器中查看导出的文件：{{error}}",
     "importFailed": "导入失败。",
+    "importStopped": "导入已停止，已写入 {{count}} 条文档。",
     "importSuccess": "已导入 {{count}} 条文档"
   },
   "saveQuery": {

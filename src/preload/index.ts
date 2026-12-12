@@ -95,7 +95,8 @@ const api: Api = {
     },
     openExportedFile: (taskId) => ipcRenderer.invoke(IPC.ioOpenExportedFile, taskId),
     revealExportedFile: (taskId) => ipcRenderer.invoke(IPC.ioRevealExportedFile, taskId),
-    import: (request) => ipcRenderer.invoke(IPC.ioImport, request)
+    import: (request) => ipcRenderer.invoke(IPC.ioImport, request),
+    cancelImport: (taskId) => ipcRenderer.invoke(IPC.ioImportCancel, taskId)
   },
   settings: {
     get: () => ipcRenderer.invoke(IPC.settingsGet),

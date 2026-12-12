@@ -39,6 +39,7 @@ export default defineConfig({
       externalizeDeps: {
         exclude: [
           'exceljs',
+          '@fast-csv/parse',
           '@mongodb-js/mongodb-schema',
           'reservoir',
           'mongodb',
@@ -61,8 +62,8 @@ export default defineConfig({
         ],
         input: {
           index: resolve(import.meta.dirname, 'src/main/index.ts'),
-          // Emitted as out/main/serializer.worker.js; loaded by serializerPool
-          // via a URL relative to the main bundle.
+          // Worker URLs resolve relative to the main bundle in out/main/.
+          'import.worker': resolve(import.meta.dirname, 'src/main/workers/import.worker.ts'),
           'serializer.worker': resolve(import.meta.dirname, 'src/main/workers/serializer.worker.ts')
         }
       }
