@@ -1537,6 +1537,9 @@ export const useAppStore = create<AppState>((set, get) => ({
       updateResultTotal(tabId, result)
       const notification = shellFailureNotice(result, tabId)
       if (notification && ownsExecution(get(), tabId, execId)) get().notify(notification)
+      if (result.historySaveFailed) {
+        get().notify(appNotice('warn', tr('notify.saveHistoryFailed'), 'query', 'history:save'))
+      }
       // `use <db>` REPL command: switch only the tab that still owns this run.
       const nextDatabase = result.useDatabase
       if (nextDatabase && ownsExecution(get(), tabId, execId)) {
@@ -1663,6 +1666,9 @@ export const useAppStore = create<AppState>((set, get) => ({
       updateResultTotal(tabId, result)
       const notification = shellFailureNotice(result, tabId)
       if (notification && ownsExecution(get(), tabId, execId)) get().notify(notification)
+      if (result.historySaveFailed) {
+        get().notify(appNotice('warn', tr('notify.saveHistoryFailed'), 'query', 'history:save'))
+      }
     } catch (e) {
       runFailed = true
       const result: ShellResult = {
@@ -1727,6 +1733,9 @@ export const useAppStore = create<AppState>((set, get) => ({
       updateResultTotal(tabId, result)
       const notification = shellFailureNotice(result, tabId)
       if (notification && ownsExecution(get(), tabId, execId)) get().notify(notification)
+      if (result.historySaveFailed) {
+        get().notify(appNotice('warn', tr('notify.saveHistoryFailed'), 'query', 'history:save'))
+      }
       if (pageMode === 'all' && result.resultId && result.truncated) {
         runFailed = await readResultPages(tabId, { ...rt, result }, execId, result.count ?? 0, pageMode)
       }

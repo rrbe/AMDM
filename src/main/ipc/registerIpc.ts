@@ -1,5 +1,6 @@
 import { BrowserWindow, dialog, ipcMain } from 'electron'
 import { homedir } from 'node:os'
+import { recordShellHistory } from '../../shared/shellHistory'
 import { IPC } from '../../shared/ipc'
 import { buildMongoUri } from '../../shared/connectionUri'
 import { DEFAULT_SETTINGS } from '../../shared/types'
@@ -39,9 +40,9 @@ import {
 } from '../mongo/catalog'
 import { executeShell, abortShell, readShellPage, readShellTotal, releaseShellResult } from '../mongo/shellEngine'
 import { shellResults } from '../mongo/shellResults'
-import { cancelDocumentRead, deleteDocument, readDocument, setDocumentField, updateDocument } from '../mongo/docOps'
+import { deleteDocument, setDocumentField, updateDocument } from '../mongo/docOps'
 import { analyzeCollectionSchema } from '../mongo/schemaAnalysis'
-import { SCHEMA_SAMPLE_SIZE, SCHEMA_SAMPLE_SIZES, type SchemaSampleSize } from '../../shared/schemaStoreCore'
+import { SCHEMA_SAMPLE_SIZE, type SchemaSampleSize } from '../../shared/schemaStoreCore'
 import {
   cancelExport,
   chooseExportDirectory,
@@ -54,11 +55,15 @@ import { registerUpdatesIpc } from './registerUpdatesIpc'
 import { updateSparkleLanguage } from '../sparkle'
 import { registerConnectionTransferIpc } from './registerConnectionTransferIpc'
 
-function historySummary(kind: string, count?: number, elapsedMs?: number, errorName?: string): string {
-  if (kind === 'documents') return `${count ?? 0} docs · ${elapsedMs ?? 0}ms`
-  if (kind === 'explain') return `explain · ${elapsedMs ?? 0}ms`
-  if (kind === 'error') return errorName ?? 'error'
-  return `${kind} · ${elapsedMs ?? 0}ms`
+async function withRenderer<T>(owner: Electron.WebContents, run: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const controller = new AbortController()
+  const close = (): void => controller.abort()
+  owner.once('destroyed', close)
+  try {
+    return await run(controller.signal)
+  } finally {
+    owner.removeListener('destroyed', close)
+  }
 }
 
 /**
@@ -197,19 +202,11 @@ export function registerIpc(openSettingsWindow: (owner: BrowserWindow) => void):
   ipcMain.handle(IPC.catalogCollectionCount, (_e, id: string, db: string, coll: string) =>
     estimateCollectionCount(id, db, coll, sessionManager)
   )
-  ipcMain.handle(IPC.catalogDropCollection, async (event, id: string, db: string, coll: string) => {
-    const controller = new AbortController()
-    const cancel = (): void => controller.abort()
-    event.sender.once('destroyed', cancel)
-    try {
-      await dropCollection(id, db, coll, {
-        timeoutMS: DEFAULT_SETTINGS.queryTimeoutMS,
-        signal: controller.signal
-      }, sessionManager)
-    } finally {
-      event.sender.removeListener('destroyed', cancel)
-    }
-  })
+  ipcMain.handle(IPC.catalogDropCollection, (event, id: string, db: string, coll: string) =>
+    withRenderer(event.sender, (signal) =>
+      dropCollection(id, db, coll, { timeoutMS: DEFAULT_SETTINGS.queryTimeoutMS, signal }, sessionManager)
+    )
+  )
   ipcMain.handle(IPC.catalogIndexes, (_e, id: string, db: string, coll: string) =>
     listIndexes(id, db, coll, sessionManager)
   )
@@ -220,18 +217,12 @@ export function registerIpc(openSettingsWindow: (owner: BrowserWindow) => void):
 
   // local Schema analysis + editable model
   ipcMain.handle(IPC.schemasGet, (_e, target: SchemaTarget) => schemaStore.get(target))
-  ipcMain.handle(IPC.schemasAnalyze, async (event, target: SchemaTarget, size: SchemaSampleSize = SCHEMA_SAMPLE_SIZE) => {
-    if (!SCHEMA_SAMPLE_SIZES.includes(size)) throw new Error('Invalid Schema sample size.')
-    const controller = new AbortController()
-    const close = (): void => controller.abort()
-    event.sender.once('destroyed', close)
-    try {
-      const analysis = await analyzeCollectionSchema(target, settingsStore.get().queryTimeoutMS, size, controller.signal)
+  ipcMain.handle(IPC.schemasAnalyze, (event, target: SchemaTarget, size: SchemaSampleSize = SCHEMA_SAMPLE_SIZE) =>
+    withRenderer(event.sender, async (signal) => {
+      const analysis = await analyzeCollectionSchema(sessionManager, target, settingsStore.get().queryTimeoutMS, size, signal)
       return schemaStore.saveAnalysis(target, analysis, size)
-    } finally {
-      event.sender.removeListener('destroyed', close)
-    }
-  })
+    })
+  )
   ipcMain.handle(IPC.schemasSaveDraft, (_e, target: SchemaTarget, draft: MongoJsonSchema) =>
     schemaStore.saveDraft(target, draft)
   )
@@ -246,17 +237,7 @@ export function registerIpc(openSettingsWindow: (owner: BrowserWindow) => void):
       event.sender.once('destroyed', () => { void shellResults.closeOwner(ownerId) })
     }
     const result = await executeShell(req, event.sender.id, sessionManager)
-    queryStore.addHistory(
-      {
-        code: req.code,
-        connectionId: req.connectionId,
-        database: req.database,
-        ok: result.kind !== 'error',
-        summary: historySummary(result.kind, result.count, result.elapsedMs, result.errorName)
-      },
-      settingsStore.get().historyLimit
-    )
-    return result
+    return recordShellHistory(req, result, (entry) => queryStore.addHistory(entry, settingsStore.get().historyLimit))
   })
   // Cancel an in-flight run (slow find/aggregate). Returns false if it already
   // finished — the renderer just clears its spinner either way.
@@ -279,9 +260,11 @@ export function registerIpc(openSettingsWindow: (owner: BrowserWindow) => void):
 
   // document read/edit/delete
   ipcMain.handle(IPC.docRead, (event, req: DocReadRequest) =>
-    readDocument(req, settingsStore.get().queryTimeoutMS || 30_000, event.sender)
+    withRenderer(event.sender, (signal) =>
+      sessionManager.documentReads.read(req, event.sender.id, settingsStore.get().queryTimeoutMS || 30_000, signal)
+    )
   )
-  ipcMain.handle(IPC.docReadCancel, (event, taskId: string) => cancelDocumentRead(taskId, event.sender.id))
+  ipcMain.handle(IPC.docReadCancel, (event, taskId: string) => sessionManager.documentReads.cancel(taskId, event.sender.id))
   ipcMain.handle(IPC.docUpdate, (_e, req: DocUpdateRequest) => updateDocument(req))
   ipcMain.handle(IPC.docSetField, (_e, req: DocSetFieldRequest) => setDocumentField(req))
   ipcMain.handle(IPC.docDelete, (_e, req: DocMutateRequest) => deleteDocument(req))

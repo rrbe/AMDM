@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { ConnectionInput, ShellResult, SchemaModel } from '../../src/shared/types'
 import { createWebServer } from '../../src/web/server'
 import { WebStore } from '../../src/web/webStore'
@@ -107,6 +107,30 @@ describe('AMDM Web against MongoDB', () => {
         id
       })
     ).toMatchObject({ ok: true, deleted: 1 })
+  })
+
+  it('keeps the write and its pageable result when the history store fails', async () => {
+    const connection: ConnectionInput = {
+      id: crypto.randomUUID(), name: 'History Mongo', useSrv: false,
+      host: new URL(mongo.server.getUri()).host, auth: { type: 'none' },
+      ssh: { enabled: false }, tls: { enabled: false }
+    }
+    await rpc('connections.save', connection)
+    await rpc('session.connect', connection.id)
+    const save = vi.spyOn(store, 'addHistory').mockImplementationOnce(() => { throw new Error('disk full') })
+    try {
+      const result = await rpc<ShellResult>('shell.execute', {
+        connectionId: connection.id, database: 'historyfail',
+        code: 'db.events.insertOne({ once: true }); db.events.find()', pageSize: 1, execId: crypto.randomUUID()
+      })
+      expect(result).toMatchObject({ kind: 'documents', count: 1, historySaveFailed: true })
+      const page = await rpc<ShellResult>('shell.page', { resultId: result.resultId, skip: 0, pageSize: 1, execId: crypto.randomUUID() })
+      expect(page.data).toEqual(result.data)
+      expect(await mongo.client.db('historyfail').collection('events').countDocuments()).toBe(1)
+    } finally {
+      save.mockRestore()
+      await rpc('session.disconnect', connection.id)
+    }
   })
 
   it('pages one mongosh execution, isolates results by page/user, persists schemas, and cleans up on SSE close', async () => {

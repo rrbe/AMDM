@@ -13,7 +13,8 @@ import {
   requestConnectionPassword,
   cancelConnectionPassword,
 } from "@renderer/lib/web/passwordPrompt";
-import { webConnectionUri, webHistorySummary } from "@shared/webStorage";
+import { recordShellHistory } from "@shared/shellHistory";
+import { webConnectionUri } from "@shared/webStorage";
 import type { SchemaAnalysis } from "@shared/types";
 
 const connecting = new Map<string, AbortController>();
@@ -163,25 +164,14 @@ export const webApi: Api = {
   },
   shell: {
     execute: async (request) => {
+      const context = await webStorageContext();
       const result = await rpc<Awaited<ReturnType<Api["shell"]["execute"]>>>(
         "shell.execute",
         request,
       );
-      const context = await webStorageContext();
-      if (context.mode === "browser")
-        await context.store.addHistory({
-          code: request.code,
-          connectionId: request.connectionId,
-          database: request.database,
-          ok: result.kind !== "error",
-          summary: webHistorySummary(
-            result.kind,
-            result.count,
-            result.elapsedMs,
-            result.errorName,
-          ),
-        });
-      return result;
+      return context.mode === "browser"
+        ? recordShellHistory(request, result, (entry) => context.store.addHistory(entry))
+        : result;
     },
     page: (request) => rpc("shell.page", request),
     total: (id) => rpc("shell.total", id),

@@ -1,4 +1,5 @@
-import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { writeJson } from './writeJson'
+import { readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { app } from 'electron'
 import type { WindowBounds } from './windowStateCore'
@@ -52,7 +53,7 @@ class WindowStateStore {
       isFullScreen: state.isFullScreen
     }
     try {
-      writeFileSync(this.filePath, JSON.stringify(this.data, null, 2), 'utf8')
+      writeJson(this.filePath, this.data)
     } catch {
       // Best-effort: a failed write just means we restore the default size next
       // launch — never worth crashing or blocking quit over.

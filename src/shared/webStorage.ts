@@ -72,18 +72,6 @@ export function webSavedQuery(
   };
 }
 
-export function webHistorySummary(
-  kind: string,
-  count?: number,
-  elapsedMs?: number,
-  errorName?: string,
-): string {
-  if (kind === "documents") return `${count ?? 0} docs · ${elapsedMs ?? 0}ms`;
-  if (kind === "explain") return `explain · ${elapsedMs ?? 0}ms`;
-  if (kind === "error") return errorName ?? "error";
-  return `${kind} · ${elapsedMs ?? 0}ms`;
-}
-
 export function webConnectionUri(
   input: ConnectionInput,
   password: string | undefined,

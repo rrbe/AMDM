@@ -169,6 +169,7 @@
     "saveQueryFailed": "Failed to save query: {{error}}",
     "deleteQueryFailed": "Failed to delete query: {{error}}",
     "loadHistoryFailed": "Failed to load history: {{error}}",
+    "saveHistoryFailed": "Could not save the query to history.",
     "clearHistoryFailed": "Failed to clear history: {{error}}",
     "updateFailed": "Update failed: {{error}}",
     "deleteFailed": "Delete failed: {{error}}",

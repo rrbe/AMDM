@@ -169,6 +169,7 @@
     "saveQueryFailed": "保存查询失败：{{error}}",
     "deleteQueryFailed": "删除查询失败：{{error}}",
     "loadHistoryFailed": "加载历史记录失败：{{error}}",
+    "saveHistoryFailed": "查询未能保存到历史记录。",
     "clearHistoryFailed": "清空历史记录失败：{{error}}",
     "updateFailed": "更新失败：{{error}}",
     "deleteFailed": "删除失败：{{error}}",

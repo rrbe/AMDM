@@ -1,4 +1,5 @@
-import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { writeJson } from './writeJson'
+import { readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { app } from 'electron'
 import { DEFAULT_SETTINGS, isValidResultViewSelection, type AppSettings } from '../../shared/types'
@@ -43,7 +44,7 @@ class SettingsStore {
   }
 
   private persist(): void {
-    writeFileSync(this.filePath, JSON.stringify(this.data, null, 2), 'utf8')
+    writeJson(this.filePath, this.data)
   }
 
   get(): AppSettings {

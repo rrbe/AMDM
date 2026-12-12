@@ -3,7 +3,7 @@
  * Electron's app + safeStorage are faked (see helpers/electron-mock.ts) and each
  * test runs against a fresh temp userData dir.
  */
-import { readFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 
@@ -51,6 +51,16 @@ describe('queryStore — saved queries', () => {
 
 describe('queryStore — history', () => {
   const entry = (code: string) => ({ code, connectionId: 'c', database: 'd', ok: true })
+
+  it('keeps the last saved history and removes the temporary file when publishing fails', () => {
+    queryStore.addHistory(entry('saved'), 3)
+    const path = join(dir, 'queries.json')
+    renameSync(path, path + '.previous')
+    mkdirSync(path)
+    expect(() => queryStore.addHistory(entry('unsaved'), 3)).toThrow()
+    expect(queryStore.listHistory().map((item) => item.code)).toEqual(['saved'])
+    expect(readdirSync(dir).filter((file) => file.endsWith('.tmp'))).toEqual([])
+  })
 
   it('prepends newest-first and applies the configured cap immediately', () => {
     for (let i = 0; i < 5; i++) queryStore.addHistory(entry(String(i)), 3)
