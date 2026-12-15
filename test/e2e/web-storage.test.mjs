@@ -554,7 +554,17 @@ test(
       await renderer.evaluate(
         `window.api.connections.delete(${JSON.stringify(copy.id)})`,
       );
-      await renderer.evaluate("window.api.history.clear()");
+      const runs = await renderer.evaluate("window.api.history.list()");
+      assert.ok(runs.length);
+      const removeRuns = () => renderer.evaluate(
+        `window.api.queries.delete("history", ${JSON.stringify(runs.map((run) => run.id))})`,
+      );
+      const deletion = await removeRuns();
+      assert.equal(deletion.count, runs.length);
+      assert.deepEqual(await renderer.evaluate("window.api.history.list()"), []);
+      await renderer.evaluate(`window.api.queries.undoDelete(${JSON.stringify(deletion.token)})`);
+      assert.deepEqual(await renderer.evaluate("window.api.history.list()"), runs);
+      await removeRuns();
       assert.equal(
         (await renderer.evaluate("window.api.connections.list()")).length,
         1,

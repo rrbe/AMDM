@@ -17,6 +17,7 @@ import type {
   ImportRequest,
   MongoJsonSchema,
   OpenFileOptions,
+  QuerySource,
   SavedQueryInput,
   SchemaTarget,
   ShellRequest,
@@ -249,14 +250,14 @@ export function registerIpc(openSettingsWindow: (owner: BrowserWindow) => void):
   // saved queries
   ipcMain.handle(IPC.queriesList, () => queryStore.listQueries())
   ipcMain.handle(IPC.queriesSave, (_e, input: SavedQueryInput) => queryStore.saveQuery(input))
-  ipcMain.handle(IPC.queriesDelete, (_e, id: string) => queryStore.deleteQuery(id))
+  ipcMain.handle(IPC.queriesDelete, (_e, source: QuerySource, ids: string[]) => queryStore.deleteQueries(source, ids))
+  ipcMain.handle(IPC.queriesUndoDelete, (_e, token: string) => queryStore.undoDelete(token, settingsStore.get().historyLimit))
 
   // history
   ipcMain.handle(IPC.historyList, () => {
     queryStore.trimHistory(settingsStore.get().historyLimit)
     return queryStore.listHistory()
   })
-  ipcMain.handle(IPC.historyClear, () => queryStore.clearHistory())
 
   // document read/edit/delete
   ipcMain.handle(IPC.docRead, (event, req: DocReadRequest) =>

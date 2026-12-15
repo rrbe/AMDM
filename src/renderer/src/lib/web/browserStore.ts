@@ -4,6 +4,8 @@ import {
   type ConnectionConfig,
   type ConnectionInput,
   type HistoryEntry,
+  type QueryDeletion,
+  type QuerySource,
   type SavedQuery,
   type SavedQueryInput,
   type SchemaAnalysis,
@@ -40,6 +42,11 @@ function transactionDone(transaction: IDBTransaction): Promise<void> {
 /** Metadata belongs to the authenticated user on this browser origin. Secrets are never written here. */
 export class BrowserStore {
   private opened?: Promise<IDBDatabase>;
+  private deleted?: {
+    token: string;
+    table: "queries" | "history";
+    entries: (HistoryEntry | SavedQuery)[];
+  };
 
   constructor(readonly userId: string) {}
 
@@ -205,12 +212,44 @@ export class BrowserStore {
     });
   }
 
-  async deleteQuery(id: string): Promise<void> {
+  async deleteQueries(source: QuerySource, ids: string[]): Promise<QueryDeletion> {
     const db = await this.database();
-    const transaction = db.transaction("queries", "readwrite");
+    const table = source === "saved" ? "queries" : "history";
+    const transaction = db.transaction(table, "readwrite");
     const done = transactionDone(transaction);
-    transaction.objectStore("queries").delete(id);
+    const store = transaction.objectStore(table);
+    const entries: (HistoryEntry | SavedQuery)[] = [];
+    for (const id of new Set(ids)) {
+      const read = store.get(id);
+      read.onsuccess = () => {
+        if (read.result) {
+          entries.push(read.result);
+          store.delete(id);
+        }
+      };
+    }
     await done;
+    const token = randomUuid();
+    if (entries.length) this.deleted = { token, table, entries };
+    return { token, count: entries.length };
+  }
+
+  async undoDelete(token: string): Promise<void> {
+    const db = await this.database();
+    const batch = this.deleted;
+    if (!batch || batch.token !== token)
+      throw new Error("Query deletion is no longer available");
+    const transaction = db.transaction(batch.table, "readwrite");
+    const done = transactionDone(transaction);
+    const store = transaction.objectStore(batch.table);
+    for (const entry of batch.entries) {
+      const read = store.getKey(entry.id);
+      read.onsuccess = () => {
+        if (read.result === undefined) store.add(entry);
+      };
+    }
+    await done;
+    if (this.deleted === batch) this.deleted = undefined;
   }
 
   async getSettings(): Promise<AppSettings> {
@@ -269,14 +308,6 @@ export class BrowserStore {
       if (++count > limit) cursor.delete();
       cursor.continue();
     };
-    await done;
-  }
-
-  async clearHistory(): Promise<void> {
-    const db = await this.database();
-    const transaction = db.transaction("history", "readwrite");
-    const done = transactionDone(transaction);
-    transaction.objectStore("history").clear();
     await done;
   }
 

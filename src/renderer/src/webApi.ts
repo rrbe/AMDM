@@ -183,14 +183,14 @@ export const webApi: Api = {
       storedWebData("queries.list", [], (store) => store.listQueries()),
     save: (input) =>
       storedWebData("queries.save", [input], (store) => store.saveQuery(input)),
-    delete: (id) =>
-      storedWebData("queries.delete", [id], (store) => store.deleteQuery(id)),
+    delete: (source, ids) =>
+      storedWebData("queries.delete", [source, ids], (store) => store.deleteQueries(source, ids)),
+    undoDelete: (token) =>
+      storedWebData("queries.undoDelete", [token], (store) => store.undoDelete(token)),
   },
   history: {
     list: () =>
       storedWebData("history.list", [], (store) => store.listHistory()),
-    clear: () =>
-      storedWebData("history.clear", [], (store) => store.clearHistory()),
   },
   docs: {
     read: (request) => rpc("docs.read", request),

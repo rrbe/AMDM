@@ -3,7 +3,8 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { app } from 'electron'
-import type { HistoryEntry, SavedQuery, SavedQueryInput } from '../../shared/types'
+import { deleteQueries, undoQueryDeletion } from './queryDeletion'
+import type { HistoryEntry, QueryDeletion, QuerySource, SavedQuery, SavedQueryInput } from '../../shared/types'
 
 interface QueryFile {
   version: 1
@@ -63,9 +64,12 @@ class QueryStore {
     return q
   }
 
-  deleteQuery(id: string): void {
-    this.data.queries = this.data.queries.filter((q) => q.id !== id)
-    this.persist()
+  deleteQueries(source: QuerySource, ids: string[]): QueryDeletion {
+    return deleteQueries(this.data, source, ids, (next) => writeJson(this.filePath, next))
+  }
+
+  undoDelete(token: string, limit: number): void {
+    undoQueryDeletion(this.data, token, limit, (next) => writeJson(this.filePath, next))
   }
 
   // --- history ---
@@ -98,11 +102,6 @@ class QueryStore {
     const cap = Math.max(1, Math.floor(limit) || 1)
     if (this.data.history.length <= cap) return
     this.data.history.length = cap
-    this.persist()
-  }
-
-  clearHistory(): void {
-    this.data.history = []
     this.persist()
   }
 }

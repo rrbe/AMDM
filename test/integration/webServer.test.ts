@@ -58,6 +58,19 @@ async function callAs<T>(user: string, clientId: string, method: string, ...args
 const rpc = <T>(method: string, ...args: unknown[]): Promise<T> => callAs('alice@example.com', CLIENT_ID, method, ...args)
 
 describe('AMDM Web against MongoDB', () => {
+  it('scopes batch deletion and undo to the authenticated user', async () => {
+    const user = 'query-owner'
+    for (const code of ['a', 'b']) store.addHistory(user, { code, connectionId: 'c', database: 'd', ok: true })
+    const [b, a] = store.listHistory(user)
+    await expect(callAs(user, CLIENT_ID, 'queries.delete', 'history', [1])).rejects.toThrow('Invalid query IDs')
+    await expect(callAs(user, CLIENT_ID, 'queries.delete', 'connections', [a.id])).rejects.toThrow()
+    const batch = await callAs<{token: string}>(user, CLIENT_ID, 'queries.delete', 'history', [a.id])
+    expect(store.listHistory(user)).toEqual([b])
+    await expect(callAs('bob', CLIENT_ID, 'queries.undoDelete', batch.token)).rejects.toThrow()
+    await callAs(user, CLIENT_ID, 'queries.undoDelete', batch.token)
+    expect(store.listHistory(user)).toEqual([b, a])
+  })
+
   it('connects, queries, cancels ownership keys, and mutates one document through RPC', async () => {
     const connection: ConnectionInput = {
       id: crypto.randomUUID(),

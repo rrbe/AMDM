@@ -69,11 +69,11 @@ const api: Api = {
   queries: {
     list: () => ipcRenderer.invoke(IPC.queriesList),
     save: (input) => ipcRenderer.invoke(IPC.queriesSave, input),
-    delete: (id) => ipcRenderer.invoke(IPC.queriesDelete, id)
+    delete: (source, ids) => ipcRenderer.invoke(IPC.queriesDelete, source, ids),
+    undoDelete: (token) => ipcRenderer.invoke(IPC.queriesUndoDelete, token)
   },
   history: {
-    list: () => ipcRenderer.invoke(IPC.historyList),
-    clear: () => ipcRenderer.invoke(IPC.historyClear)
+    list: () => ipcRenderer.invoke(IPC.historyList)
   },
   docs: {
     read: (request) => ipcRenderer.invoke(IPC.docRead, request),

@@ -21,7 +21,6 @@ import {
   Plug,
   Plus,
   RefreshCw,
-  Search,
   Settings,
   Sun,
   Table,
@@ -29,8 +28,7 @@ import {
   Unplug,
   Upload,
   User as UserIcon,
-  Users as UsersIcon,
-  X
+  Users as UsersIcon
 } from 'lucide-react'
 import type { ConnectionConfig, ConnectionState, SchemaTarget } from '@shared/types'
 import { useAppStore, type NodeKind, type NodePayload } from '@renderer/store/useAppStore'
@@ -43,6 +41,7 @@ import { currentWebStorageMode } from '@renderer/lib/web/storageContext'
 import { IS_WEB } from '@renderer/lib/platform'
 import { copyText } from '@renderer/lib/resultCopy'
 import { applyConnectionOrder, reorderConnectionIds, type DropEdge } from '@renderer/lib/connectionOrder'
+import { ExplorerSearchHeader } from './ExplorerSearchHeader'
 import { ConnectionForm } from '@renderer/components/sidebar/ConnectionForm'
 import { ContextMenu, type ContextMenuEntry } from '@renderer/components/ContextMenu'
 import type { CollectionExportSource } from '@renderer/components/io/ExportModal'
@@ -53,6 +52,7 @@ import { Tooltip } from '@renderer/components/ui/Tooltip'
 import type { CatalogDestination } from '@renderer/lib/quickSearch/documents'
 import { searchId } from '@renderer/lib/quickSearch/types'
 import { recordSearchVisit } from '@renderer/lib/quickSearch/visits'
+import type { QueryGrouping } from '@renderer/lib/storedQueryRows'
 import type { StoredQuerySelection } from '@renderer/components/explorer/SavedQueriesPanel'
 
 const SavedQueriesView = lazy(async () => ({
@@ -197,12 +197,9 @@ export function Explorer({
   const updateSettings = useAppStore((s) => s.updateSettings)
   const showAvailableUpdate = useAppStore((s) => s.showAvailableUpdate)
 
+  const [savedGrouping, setSavedGrouping] = useState<QueryGrouping>('folder')
+  const [historyGrouping, setHistoryGrouping] = useState<QueryGrouping>('date')
   const [searchOpen, setSearchOpen] = useState(false)
-  const searchInputRef = useRef<HTMLInputElement>(null)
-  const searchToggleRef = useRef<HTMLButtonElement>(null)
-  useEffect(() => {
-    if (view === 'connections' && searchOpen) searchInputRef.current?.focus({ preventScroll: true })
-  }, [view, searchOpen])
   const [search, setSearch] = useState('')
   const [searchExpansion, setSearchExpansion] = useState<Map<string, boolean>>(() => new Map())
   const searching = search.trim().length > 0
@@ -216,12 +213,6 @@ export function Explorer({
   useLayoutEffect(() => {
     if (bodyRef.current) bodyRef.current.scrollTop = searching ? 0 : originalScroll.current
   }, [searching, search])
-  const closeSearch = (): void => {
-    setSearch('')
-    setSearchExpansion(new Map())
-    setSearchOpen(false)
-    searchToggleRef.current?.focus({ preventScroll: true })
-  }
   const [selectedRowId, setSelectedRowId] = useState<string | null>(null)
   const [connForm, setConnForm] = useState<{
     open: boolean
@@ -696,52 +687,16 @@ export function Explorer({
       {view === 'connections' ? (
         <>
           <div className="side-section side-section--conns">
-            <div className={searchOpen ? 'side-section-head is-searching' : 'side-section-head'} onContextMenu={openTransferMenu}>
-              <div className="side-search-slot">
-                <div className="side-search-heading" aria-hidden={searchOpen}>
-                  <span className="side-section-title">Connections</span>
-                  <span className="library-count">· {connections.length}</span>
-                </div>
-                <div className="explorer-search" inert={!searchOpen} aria-hidden={!searchOpen}>
-                  <Search size={14} aria-hidden />
-                  <input
-                    ref={searchInputRef}
-                    value={search}
-                    onChange={(event) => changeSearch(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
-                        event.preventDefault()
-                        event.stopPropagation()
-                        closeSearch()
-                      }
-                    }}
-                    placeholder={t('explorer.searchPlaceholder')}
-                    aria-label={t('explorer.search')}
-                  />
-                  {search && (
-                    <Tooltip content={t('explorer.clearSearch')}>
-                      <button onClick={() => setSearch('')} aria-label={t('explorer.clearSearch')}>
-                        <X size={13} />
-                      </button>
-                    </Tooltip>
-                  )}
-                </div>
-              </div>
-              <Tooltip content={t(searchOpen ? 'explorer.closeSearch' : 'explorer.search')}>
-                <button
-                  ref={searchToggleRef}
-                  className="side-head-action side-search-toggle"
-                  aria-label={t(searchOpen ? 'explorer.closeSearch' : 'explorer.search')}
-                  aria-expanded={searchOpen}
-                  onClick={() => {
-                    if (searchOpen) closeSearch()
-                    else setSearchOpen(true)
-                  }}
-                >
-                  {searchOpen ? t('common.cancel') : <Search size={16} />}
-                </button>
-              </Tooltip>
-            </div>
+            <ExplorerSearchHeader
+              title="Connections"
+              count={connections.length}
+              placeholder={t('explorer.searchPlaceholder')}
+              search={search}
+              searchOpen={searchOpen}
+              onSearch={changeSearch}
+              onOpenChange={setSearchOpen}
+              onContextMenu={openTransferMenu}
+            />
             <div className="explorer-body" ref={bodyRef} onContextMenu={openTransferMenu}>
               {connections.length === 0 && (
                 <div className="explorer-empty">No connections. Click "New" to add one.</div>
@@ -792,9 +747,13 @@ export function Explorer({
           </div>
         </>
       ) : view === 'savedQueries' ? (
-        <Suspense fallback={null}><SavedQueriesView onLoad={onQueryLoad} /></Suspense>
+        <Suspense fallback={null}>
+          <SavedQueriesView onLoad={onQueryLoad} grouping={savedGrouping} onGroupChange={setSavedGrouping} />
+        </Suspense>
       ) : (
-        <Suspense fallback={null}><HistoryView onLoad={onQueryLoad} /></Suspense>
+        <Suspense fallback={null}>
+          <HistoryView onLoad={onQueryLoad} grouping={historyGrouping} onGroupChange={setHistoryGrouping} />
+        </Suspense>
       )}
 
       {/* App-level controls stay in the quiet footer. */}

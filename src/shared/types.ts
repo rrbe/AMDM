@@ -377,6 +377,13 @@ export interface ShellResult {
 // Saved queries + execution history (Phase 2)
 // ---------------------------------------------------------------------------
 
+export type QuerySource = 'saved' | 'history'
+
+export interface QueryDeletion {
+  token: string
+  count: number
+}
+
 export interface SavedQuery {
   id: string
   name: string

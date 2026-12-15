@@ -1,4 +1,4 @@
-import type { SavedQuery, SavedQueryInput, HistoryEntry } from '@shared/types'
+import type { SavedQuery, SavedQueryInput, HistoryEntry, QueryDeletion, QuerySource } from '@shared/types'
 import { appNotice, errMessage, tr } from './notices'
 import type { StoreSlice } from './useAppStore'
 
@@ -8,9 +8,9 @@ export interface QueriesSlice {
 
   loadQueries(): Promise<void>
   saveQuery(input: SavedQueryInput): Promise<SavedQuery | null>
-  deleteQuery(id: string): Promise<void>
+  deleteQueries(source: QuerySource, ids: string[]): Promise<QueryDeletion | null>
+  undoQueryDeletion(source: QuerySource, token: string): Promise<void>
   loadHistory(): Promise<void>
-  clearHistory(): Promise<void>
 }
 
 export const createQueriesSlice: StoreSlice<QueriesSlice> = (set, get) => ({
@@ -39,17 +39,6 @@ export const createQueriesSlice: StoreSlice<QueriesSlice> = (set, get) => ({
     }
   },
 
-  async deleteQuery(id) {
-    try {
-      await window.api.queries.delete(id)
-      await get().loadQueries()
-    } catch (e) {
-      get().notify(
-        appNotice('error', tr('notify.deleteQueryFailed', { error: errMessage(e) }), 'query', `query:${id}:delete`)
-      )
-    }
-  },
-
   async loadHistory() {
     try {
       set({ history: await window.api.history.list() })
@@ -60,12 +49,23 @@ export const createQueriesSlice: StoreSlice<QueriesSlice> = (set, get) => ({
     }
   },
 
-  async clearHistory() {
+  async deleteQueries(source, ids) {
     try {
-      await window.api.history.clear()
-      set({ history: [] })
+      const batch = await window.api.queries.delete(source, ids)
+      await (source === 'saved' ? get().loadQueries() : get().loadHistory())
+      return batch
     } catch (e) {
-      get().notify(appNotice('error', tr('notify.clearHistoryFailed', { error: errMessage(e) }), 'system'))
+      get().notify(appNotice('error', tr('notify.deleteQueryFailed', { error: errMessage(e) }), 'query'))
+      return null
+    }
+  },
+
+  async undoQueryDeletion(source, token) {
+    try {
+      await window.api.queries.undoDelete(token)
+      await (source === 'saved' ? get().loadQueries() : get().loadHistory())
+    } catch (e) {
+      get().notify(appNotice('error', tr('notify.undoQueryDeletionFailed', { error: errMessage(e) }), 'query'))
     }
   }
 })

@@ -1,3 +1,4 @@
+import { deleteQueries, undoQueryDeletion } from "../main/store/queryDeletion";
 import { writeJson } from "../main/store/writeJson";
 import {
   appendFileSync,
@@ -26,6 +27,8 @@ import {
   type ConnectionConfig,
   type ConnectionInput,
   type HistoryEntry,
+  type QueryDeletion,
+  type QuerySource,
   type SavedQuery,
   type SavedQueryInput,
 } from "../shared/types";
@@ -339,10 +342,13 @@ export class WebStore implements ConnectionSource {
     return query;
   }
 
-  deleteQuery(user: string, id: string): void {
+  deleteQueries(user: string, source: QuerySource, ids: string[]): QueryDeletion {
+    return deleteQueries(this.load(user), source, ids, (next) => this.persist(next));
+  }
+
+  undoDelete(user: string, token: string): void {
     const state = this.load(user);
-    state.queries = state.queries.filter((item) => item.id !== id);
-    this.persist(state);
+    undoQueryDeletion(state, token, state.settings.historyLimit, (next) => this.persist(next));
   }
 
   listHistory(user: string): HistoryEntry[] {
@@ -363,12 +369,6 @@ export class WebStore implements ConnectionSource {
     ];
     this.persist({ ...state, history });
     state.history = history;
-  }
-
-  clearHistory(user: string): void {
-    const state = this.load(user);
-    state.history = [];
-    this.persist(state);
   }
 
   getSettings(user: string): AppSettings {

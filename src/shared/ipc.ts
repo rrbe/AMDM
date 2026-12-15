@@ -27,6 +27,8 @@ import type {
   ExportFileRequest,
   ExportProgress,
   HistoryEntry,
+  QueryDeletion,
+  QuerySource,
   ImportRequest,
   IndexInfo,
   MongoJsonSchema,
@@ -84,9 +86,9 @@ export const IPC = {
   queriesList: 'queries:list',
   queriesSave: 'queries:save',
   queriesDelete: 'queries:delete',
+  queriesUndoDelete: 'queries:undoDelete',
 
   historyList: 'history:list',
-  historyClear: 'history:clear',
 
   docUpdate: 'doc:update',
   docSetField: 'doc:setField',
@@ -182,11 +184,11 @@ export interface Api {
   queries: {
     list(): Promise<SavedQuery[]>
     save(input: SavedQueryInput): Promise<SavedQuery>
-    delete(id: string): Promise<void>
+    delete(source: QuerySource, ids: string[]): Promise<QueryDeletion>
+    undoDelete(token: string): Promise<void>
   }
   history: {
     list(): Promise<HistoryEntry[]>
-    clear(): Promise<void>
   }
   docs: {
     read(request: DocReadRequest): Promise<DocReadResult>

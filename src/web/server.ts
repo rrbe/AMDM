@@ -481,12 +481,17 @@ async function dispatch(
       if (input.connectionId) context.sessionId(input.connectionId);
       return store.saveQuery(user, input);
     }
-    case "queries.delete":
-      return store.deleteQuery(user, stringArg(args, 0));
+    case "queries.delete": {
+      const source = stringArg(args, 0);
+      if (source !== "saved" && source !== "history")
+        throw new Error("Invalid query source");
+      if (!Array.isArray(args[1])) throw new Error("Invalid query IDs");
+      return store.deleteQueries(user, source, args[1]);
+    }
+    case "queries.undoDelete":
+      return store.undoDelete(user, stringArg(args, 0));
     case "history.list":
       return store.listHistory(user);
-    case "history.clear":
-      return store.clearHistory(user);
     case "docs.cancelRead":
       return sessions.documentReads.cancel(stringArg(args, 0), owner);
     case "docs.read": {
