@@ -747,13 +747,9 @@ export function Explorer({
           </div>
         </>
       ) : view === 'savedQueries' ? (
-        <Suspense fallback={null}>
-          <SavedQueriesView onLoad={onQueryLoad} grouping={savedGrouping} onGroupChange={setSavedGrouping} />
-        </Suspense>
+        <SavedQueriesView onLoad={onQueryLoad} grouping={savedGrouping} onGroupChange={setSavedGrouping} />
       ) : (
-        <Suspense fallback={null}>
-          <HistoryView onLoad={onQueryLoad} grouping={historyGrouping} onGroupChange={setHistoryGrouping} />
-        </Suspense>
+        <HistoryView onLoad={onQueryLoad} grouping={historyGrouping} onGroupChange={setHistoryGrouping} />
       )}
 
       {/* App-level controls stay in the quiet footer. */}

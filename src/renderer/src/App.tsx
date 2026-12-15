@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { startTransition, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PanelLeftOpen } from 'lucide-react'
 import { getActiveTab, useAppStore } from '@renderer/store/useAppStore'
@@ -340,7 +340,7 @@ export default function App(): React.JSX.Element {
         <Collapsible open={explorerOpen} axis="horizontal" className="explorer-disclosure">
           <Explorer
             view={view}
-            onViewChange={setView}
+            onViewChange={(next) => startTransition(() => setView(next))}
             onQueryLoad={requestQueryLoad}
             onExport={openExport}
             reveal={catalogReveal}
