@@ -8,6 +8,7 @@
 import type { ResultPageMode, ResultView, ShellResult } from '@shared/types'
 import { createGridViewState, type GridViewState } from './gridLayout'
 import type { ResultChartConfig } from './resultChart'
+import type { QueryEditorMemory } from './queryUndo'
 
 export type { ResultView }
 export const RESULT_VIEW_LABELS = { tree: 'Tree', json: 'JSON', table: 'Table', grid: 'Grid' } as const
@@ -116,6 +117,10 @@ export interface QueryTab {
   /** Per-tab active database shown in the workspace breadcrumb. */
   activeDatabase: string
   code: string
+  /** Most recent execution first, independent of result tab order and lifetime. */
+  executedQueries: string[]
+  /** Owned by this tab's lazy editor across mounts. */
+  editorMemory: QueryEditorMemory
   /** True while `code` is blank or a programmatic fill (browse seed, loaded
       query) the user hasn't edited. Only pristine tabs may be refilled in
       place; anything the user typed gets a tab of its own. Cleared by the
@@ -147,6 +152,8 @@ export function createTab(id: string, init: Partial<QueryTab> = {}): QueryTab {
     connectionId: null,
     activeDatabase: '',
     code: '',
+    executedQueries: [],
+    editorMemory: { runs: [], next: 0, forward: [] },
     pristine: true,
     results: [],
     activeResultId: null,

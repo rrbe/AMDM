@@ -86,6 +86,10 @@ function appendExecutionResult(
   const tab = s.tabs.find((item) => item.id === tabId)
   if (!tab || tab.runningExecId !== execId) return {}
   const patch = appendResult(tab, randomUuid(), result, query, MAX_RESULT_TABS, pageMode, sessionOwner)
+  if (query && result.errorName !== 'Aborted' && result.failureKind !== 'cancelled') {
+    const previous = tab.executedQueries
+    patch.executedQueries = (previous[0] === query.code ? previous : [query.code, ...previous]).slice(0, s.settings.historyLimit)
+  }
   const evicted = patch.results!.length < tab.results.length + 1
   return {
     tabs: patchTab(s.tabs, tabId, patch),

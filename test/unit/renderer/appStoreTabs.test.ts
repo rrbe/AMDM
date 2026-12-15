@@ -851,6 +851,30 @@ db.unselectedAfter.find({})`
     expect(useAppStore.getState().tabs[0].results[0].query?.code).toBe(selection)
   })
 
+  it('keeps bounded execution history on the originating query tab after results close', async () => {
+    const execute = vi.fn().mockResolvedValue({ kind: 'documents', data: [] })
+    vi.stubGlobal('window', { api: { shell: { execute }, history: { list: vi.fn().mockResolvedValue([]) } } })
+    const { runShell, closeResultTab, duplicateTab } = useAppStore.getState()
+    const limit = useAppStore.getState().settings.historyLimit
+    useAppStore.setState({
+      tabs: [createTab('first', {
+        connectionId: 'c1',
+        executedQueries: Array.from({ length: limit }, (_, i) => String(i))
+      })],
+      activeTabId: 'first'
+    })
+    await runShell('db.items.find()')
+    closeResultTab(useAppStore.getState().tabs[0].activeResultId!)
+    const pending = runShell('db.items.find()')
+    duplicateTab('first')
+    await pending
+    const [source, copy] = useAppStore.getState().tabs
+    expect(source.executedQueries).toHaveLength(limit)
+    expect(source.executedQueries.slice(0, 2)).toEqual(['db.items.find()', '0'])
+    expect(copy.executedQueries).toEqual([])
+    expect(copy.editorMemory).not.toBe(source.editorMemory)
+  })
+
 })
 
 describe('result retention notice', () => {

@@ -2,6 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_SETTINGS } from '../../../src/shared/types'
 import { mergeWebSettings } from '../../../src/shared/webSettings'
 
+it('accepts whole seconds for the undo toast', () => {
+  for (const undoToastSeconds of [1, 5, 60]) {
+    expect(mergeWebSettings(DEFAULT_SETTINGS, { undoToastSeconds }).undoToastSeconds).toBe(undoToastSeconds)
+  }
+  for (const undoToastSeconds of [0, 1.5, 61]) {
+    expect(() => mergeWebSettings(DEFAULT_SETTINGS, { undoToastSeconds })).toThrow('Invalid settings patch.')
+  }
+})
+
 it('requires at least one distinct supported result view', () => {
   expect(mergeWebSettings(DEFAULT_SETTINGS, { enabledResultViews: ['grid'] }).enabledResultViews).toEqual(['grid'])
   for (const invalid of [[], ['grid', 'grid'], ['other']]) {

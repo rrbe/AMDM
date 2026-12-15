@@ -53,6 +53,9 @@ export function mergeWebSettings(
     next.dataFontSize < 9 ||
     next.dataFontSize > 28 ||
     ![2, 4].includes(next.editorTabSize) ||
+    !Number.isInteger(next.undoToastSeconds) ||
+    next.undoToastSeconds < 1 ||
+    next.undoToastSeconds > 60 ||
     typeof next.editorWordWrap !== "boolean" ||
     typeof next.activeEditorColorSchemeId !== "string" ||
     !Array.isArray(next.editorColorSchemes) ||

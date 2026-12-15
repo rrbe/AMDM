@@ -415,7 +415,8 @@
 /* CodeMirror (height="100%") fills the resizable wrap and scrolls internally.
    The react-codemirror container div is auto-height by default, so 100% would
    otherwise resolve against shrink-wrapped content — pin the whole chain. */
-.editor-wrap > * {
+.editor-wrap > .cm-theme,
+.editor-wrap > .editor-loading {
   height: 100%;
 }
 .editor-wrap .cm-editor {

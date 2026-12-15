@@ -165,6 +165,7 @@ export function SettingsWindow({ onClose }: { onClose?: () => void }): React.JSX
         t('settings.dataFontSize'),
         t('settings.editorWordWrap'),
         t('settings.editorTabSize'),
+        t('settings.undoToastSeconds'),
         t('settings.resetEditorSettings'),
         t('settings.editorColors.title'),
         t('settings.editorColors.scheme'),
@@ -599,6 +600,17 @@ export function SettingsWindow({ onClose }: { onClose?: () => void }): React.JSX
                     ]}
                   />
                 </Field>
+                <Field label={t('settings.undoToastSeconds')}>
+                  <NumberField
+                    min={1}
+                    max={60}
+                    value={settings.undoToastSeconds}
+                    onChange={(n) => {
+                      if (n != null) void updateSettings({ undoToastSeconds: n })
+                    }}
+                    aria-label={t('settings.undoToastSeconds')}
+                  />
+                </Field>
               </div>
               <Checkbox
                 checked={settings.editorWordWrap}
@@ -613,6 +625,7 @@ export function SettingsWindow({ onClose }: { onClose?: () => void }): React.JSX
                     settings.editorFontSize === DEFAULT_SETTINGS.editorFontSize &&
                     settings.dataFontSize === DEFAULT_SETTINGS.dataFontSize &&
                     settings.editorTabSize === DEFAULT_SETTINGS.editorTabSize &&
+                    settings.undoToastSeconds === DEFAULT_SETTINGS.undoToastSeconds &&
                     settings.editorWordWrap === DEFAULT_SETTINGS.editorWordWrap
                   }
                   onClick={() =>
@@ -620,6 +633,7 @@ export function SettingsWindow({ onClose }: { onClose?: () => void }): React.JSX
                       editorFontSize: DEFAULT_SETTINGS.editorFontSize,
                       dataFontSize: DEFAULT_SETTINGS.dataFontSize,
                       editorTabSize: DEFAULT_SETTINGS.editorTabSize,
+                      undoToastSeconds: DEFAULT_SETTINGS.undoToastSeconds,
                       editorWordWrap: DEFAULT_SETTINGS.editorWordWrap
                     })
                   }

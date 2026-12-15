@@ -147,6 +147,20 @@
 .toast-info .toast-icon {
   color: var(--primary);
 }
+.action-toast-countdown {
+  animation: action-toast-countdown linear forwards;
+}
+.action-toast:is(:hover, :focus-within) .action-toast-countdown {
+  animation-play-state: paused;
+}
+@keyframes action-toast-countdown {
+  to { transform: scaleX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .action-toast-countdown {
+    visibility: hidden;
+  }
+}
 @keyframes toast-in {
   from {
     opacity: 0;

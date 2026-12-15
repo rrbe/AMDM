@@ -194,6 +194,53 @@ test('Query context menu editing commands preserve text, selection, and focus', 
   }),
 )
 
+test('Query undo keeps tab edits and walks executed statements without running them', { timeout: 90_000 }, () =>
+  runShellScenario('shell-undo', async ({ renderer, report, enterQuery, key, modifier }) => {
+    const editor = 'document.querySelector(".cm-content")'
+    const prompt = 'document.querySelector(".action-toast")'
+    const expectCode = code => waitForExpression(renderer, `${editor}?.textContent === ${JSON.stringify(code)}`)
+    const undo = () => key('z', 'KeyZ', 90, modifier)
+    const original = await renderer.evaluate(`${editor}.textContent`)
+    const statement = 'db.items.find({})'
+    await clickElement(renderer, editor)
+    await key('a', 'KeyA', 65, modifier)
+    await key('ArrowLeft', 'ArrowLeft', 37)
+    for (let i = 0; i < statement.length; i++) await key('ArrowRight', 'ArrowRight', 39, 8)
+    await waitForExpression(renderer, `window.getSelection().toString() === ${JSON.stringify(statement)}`)
+    await key('Enter', 'Enter', 13, modifier)
+    await waitForExpression(renderer, 'document.querySelectorAll(".rtab").length === 2')
+
+    const draft = 'db.items.countDocuments()'
+    await enterQuery(draft)
+    await waitForExpression(renderer, `${prompt}?.textContent.includes("Query replaced")`)
+    const placement = await renderer.evaluate(`(() => {
+      const area = document.querySelector('.editor-wrap').getBoundingClientRect()
+      const toast = ${prompt}.getBoundingClientRect()
+      return { right: area.right - toast.right, bottom: area.bottom - toast.bottom, inside: toast.top > area.top }
+    })()`)
+    assert.ok(placement.inside && placement.right > 0 && placement.right < 20 && placement.bottom > 0 && placement.bottom < 20)
+    await clickElement(renderer, 'document.querySelector(".qtab-new")')
+    await expectCode('')
+    await waitForExpression(renderer, `!${prompt}`)
+    await enterQuery('db.pages.find()')
+    await clickElement(renderer, 'document.querySelector(".qtab")')
+    await expectCode(draft)
+    await clickElement(renderer, editor)
+    await undo()
+    await expectCode(original)
+    await undo()
+    await expectCode(statement)
+    await waitForExpression(renderer, `${prompt}?.textContent.includes("Previous query restored")`)
+    await clickElement(renderer, `${prompt}.querySelector("button")`)
+    await expectCode(original)
+    await queryMenuCommand(renderer, 'Redo')
+    await expectCode(draft)
+    assert.equal(await renderer.evaluate('document.querySelectorAll(".rtab").length'), 2)
+    assert.equal(await renderer.evaluate('window.api.history.list().then(entries => entries.length)'), 2)
+    report.steps.push('undo crossed the editor and execution histories and redo returned to the draft')
+  }),
+)
+
 test('Query context menu execution commands use the correct scope and busy state', { timeout: 90_000 }, () =>
   runShellScenario('shell-menu-execution', async ({ renderer, main, mongo, report, enterQuery, key }) => {
     // Keep long-line and horizontally scrolled menu interactions covered on large desktops too.

@@ -661,6 +661,8 @@ export interface AppSettings {
   editorWordWrap: boolean
   /** Indent width (spaces) for Tab / auto-indent in the shell editor. */
   editorTabSize: number
+  /** How long the undo action stays visible after a query is replaced. */
+  undoToastSeconds: number
   /** Active built-in or user-defined editor/result color scheme id. */
   activeEditorColorSchemeId: string
   /** User-defined schemes; the built-in Pine scheme stays in code. */
@@ -733,6 +735,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   gridHeightMode: 'fixed',
   editorWordWrap: false,
   editorTabSize: 2,
+  undoToastSeconds: 5,
   activeEditorColorSchemeId: PINE_COLOR_SCHEME_ID,
   editorColorSchemes: [],
   exportIncludeRealPassword: false,
