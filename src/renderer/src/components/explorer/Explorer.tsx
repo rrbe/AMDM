@@ -688,7 +688,7 @@ export function Explorer({
         <>
           <div className="side-section side-section--conns">
             <ExplorerSearchHeader
-              title="Connections"
+              title={t('explorer.connections')}
               count={connections.length}
               placeholder={t('explorer.searchPlaceholder')}
               search={search}

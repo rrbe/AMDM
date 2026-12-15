@@ -354,6 +354,7 @@
     }
   },
   "explorer": {
+    "connections": "连接",
     "dropCollection": "删除集合",
     "dropCollectionConfirm": "确定要删除此集合吗？\n\n连接：{{connection}}\n数据库：{{database}}\n集合：{{collection}}\n\n集合内的所有文档和索引都将被永久删除，此操作无法撤销。",
     "search": "搜索已加载目录",
