@@ -1,4 +1,40 @@
 {
+  "localize the connections sidebar heading": {
+    "en": "Use the selected language for the Connections sidebar heading",
+    "zh": "侧边栏的“连接”标题随界面语言切换"
+  },
+  "add grouping, search and bulk deletion to saved queries and history": {
+    "en": "Group and search saved queries and query history, delete multiple entries at once, and undo deletions",
+    "zh": "已保存的查询和查询历史支持分组、搜索、批量删除和撤销删除"
+  },
+  "preserve per-tab query undo history and show a timed undo prompt": {
+    "en": "Keep undo history for each query tab and choose how long the undo prompt stays visible after replacing or clearing a query",
+    "zh": "每个查询标签页独立保留撤销记录。替换或清空查询后会显示撤销提示，提示时长可调"
+  },
+  "preserve import values and reject duplicate headers (#49)": {
+    "en": "Preserve 64-bit integers and cached Excel formula results on import, and reject duplicate column headers before writing data (#49)",
+    "zh": "导入时保留 64 位整数精度和 Excel 公式的缓存结果，遇到重复列名时在写入前停止导入 (#49)"
+  },
+  "validate and stream desktop imports in a worker (#48)": {
+    "en": "Validate the entire file in the background before importing data in batches on desktop (#48)",
+    "zh": "桌面版在后台校验整个文件，通过后分批导入数据 (#48)"
+  },
+  "split workspace state and export paged results from cache (#47)": {
+    "en": "Separate workspace state into modules and export loaded pages directly from the result cache on desktop (#47)",
+    "zh": "按模块管理工作区状态，桌面版直接从缓存导出已加载的分页结果 (#47)"
+  },
+  "share database services and isolate query history writes (#46)": {
+    "en": "Share database services across desktop and web, and keep query results visible if saving history fails (#46)",
+    "zh": "桌面版和网页版共用数据库服务，保存历史记录失败时仍显示查询结果并给出警告 (#46)"
+  },
+  "document NSH migration research and benchmarks": {
+    "en": "Document the NSH migration study and benchmark results",
+    "zh": "记录 NSH 迁移调研和性能测试结果"
+  },
+  "stabilize daily E2E checks for result views and web storage (#45)": {
+    "en": "Improve the reliability of daily end-to-end tests for result views and web storage (#45)",
+    "zh": "提高每日端到端测试中结果视图和网页存储相关用例的稳定性 (#45)"
+  },
   "restore unsigned Windows installer builds": {
     "en": "Restore packaging for unsigned Windows installers",
     "zh": "修复未签名 Windows 安装包的构建"
