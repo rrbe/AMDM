@@ -4,6 +4,26 @@
 
 <!-- Generated from published release tags and translated commit entries. Dates follow the tagged commits. -->
 
+## [v26.12.2](https://github.com/rrbe/AMDM/releases/tag/v26.12.2) — 2026-12-15
+
+### Features
+
+- Group and search saved queries and query history, delete multiple entries at once, and undo deletions
+- Keep undo history for each query tab and choose how long the undo prompt stays visible after replacing or clearing a query
+
+### Fixes
+
+- Use the selected language for the Connections sidebar heading
+- Preserve 64\-bit integers and cached Excel formula results on import, and reject duplicate column headers before writing data \(\#49\)
+
+### Other Updates
+
+- Validate the entire file in the background before importing data in batches on desktop \(\#48\)
+- Separate workspace state into modules and export loaded pages directly from the result cache on desktop \(\#47\)
+- Share database services across desktop and web, and keep query results visible if saving history fails \(\#46\)
+- Document the NSH migration study and benchmark results
+- Improve the reliability of daily end\-to\-end tests for result views and web storage \(\#45\)
+
 ## [v26.12.1](https://github.com/rrbe/AMDM/releases/tag/v26.12.1) — 2026-12-10
 
 ### Features
