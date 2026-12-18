@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import test from 'node:test'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -15,6 +16,35 @@ import {
 } from '../helpers/packagedElectron.mjs'
 
 const root = resolve(import.meta.dirname, '../..')
+
+test('macOS Quit exits the process with confirmation disabled', {
+  skip: process.platform !== 'darwin',
+  timeout: 30_000,
+}, async () => {
+  const profile = await mkdtemp(join(tmpdir(), 'amdm-quit-'))
+  let application, main
+  try {
+    await writeFile(
+      join(profile, 'settings.json'),
+      JSON.stringify({ version: 1, settings: { confirmBeforeQuit: false } }),
+    )
+    application = await launchPackaged(root, profile)
+    await waitForTarget(application.rendererPort, (target) => target.type === 'page' && target.url.startsWith('file:'))
+    main = await DebuggerClient.connect((await waitForTarget(application.mainPort, () => true)).webSocketDebuggerUrl)
+    const pid = await main.evaluate('process.pid')
+    main.close()
+
+    // Send the Dock's native Quit event to this test instance only.
+    execFileSync('osascript', ['-l', 'JavaScript', '-e',
+      `ObjC.import('AppKit'); $.NSRunningApplication.runningApplicationWithProcessIdentifier(${pid}).terminate`,
+    ], { timeout: 5000 })
+    assert.deepEqual(await application.waitForExit(5000), { code: 0, signal: null })
+  } finally {
+    main?.close()
+    await application?.stop()
+    await rm(profile, { recursive: true, force: true })
+  }
+})
 
 test(
   'last workspace close confirms, preserves cancellation, and awaits disconnect before exiting',

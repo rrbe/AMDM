@@ -1,3 +1,4 @@
+import { setImmediate } from 'node:timers/promises'
 import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 import { IPC } from '../shared/ipc'
 import { resolveLanguage } from '../shared/language'
@@ -97,8 +98,11 @@ function requestQuit(): void {
   if (quitRequested) return
   quitRequested = true
   void prepareAppQuit()
-    .then((confirmed) => {
-      if (confirmed) app.quit()
+    .then(async (confirmed) => {
+      if (!confirmed) return
+      // Let macOS finish handling the original Quit event before requesting exit again.
+      if (process.platform === 'darwin') await setImmediate()
+      app.quit()
     })
     .catch((error: unknown) => {
       console.error('[app shutdown]', error)
