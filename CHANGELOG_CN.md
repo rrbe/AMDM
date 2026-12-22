@@ -4,6 +4,14 @@
 
 <!-- Generated from published release tags and translated commit entries. Dates follow the tagged commits. -->
 
+## [v26.12.3](https://github.com/rrbe/AMDM/releases/tag/v26.12.3) — 2026-12-22
+
+### 修复
+
+- 树形视图默认展开新查询结果中的第一条文档
+- 修复从 macOS 程序坞退出 AMDM 后进程仍可能在后台运行的问题
+- 首次加载已保存的查询或查询历史时，侧边栏会保留当前内容
+
 ## [v26.12.2](https://github.com/rrbe/AMDM/releases/tag/v26.12.2) — 2026-12-15
 
 ### 新功能

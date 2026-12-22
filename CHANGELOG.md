@@ -4,6 +4,14 @@
 
 <!-- Generated from published release tags and translated commit entries. Dates follow the tagged commits. -->
 
+## [v26.12.3](https://github.com/rrbe/AMDM/releases/tag/v26.12.3) — 2026-12-22
+
+### Fixes
+
+- In Tree view, automatically expand the first document of each new query result
+- Fix an issue where AMDM could keep running after you quit it from the macOS Dock
+- Keep the current sidebar content visible the first time you open Saved or History
+
 ## [v26.12.2](https://github.com/rrbe/AMDM/releases/tag/v26.12.2) — 2026-12-15
 
 ### Features
