@@ -1,4 +1,16 @@
 {
+  "expand the first document of each new Tree result": {
+    "en": "In Tree view, automatically expand the first document of each new query result",
+    "zh": "树形视图默认展开新查询结果中的第一条文档"
+  },
+  "ensure AMDM exits fully when quitting from the macOS Dock": {
+    "en": "Fix an issue where AMDM could keep running after you quit it from the macOS Dock",
+    "zh": "修复从 macOS 程序坞退出 AMDM 后进程仍可能在后台运行的问题"
+  },
+  "keep sidebar content visible while Saved and History load": {
+    "en": "Keep the current sidebar content visible the first time you open Saved or History",
+    "zh": "首次加载已保存的查询或查询历史时，侧边栏会保留当前内容"
+  },
   "localize the connections sidebar heading": {
     "en": "Use the selected language for the Connections sidebar heading",
     "zh": "侧边栏的“连接”标题随界面语言切换"
