@@ -174,7 +174,9 @@ export const createExecutionSlice: StoreSlice<ExecutionSlice> = (set, get) => {
       }
       return patchResult(currentTab, entry.id, {
         result, pageMode, pageReadIssue, skip: pageMode ? 0 : (lastPage.skip ?? skip),
-        ...(append ? { grid: current.grid, foldedLines: current.foldedLines } : { foldedLines: {} })
+        ...(append
+          ? { grid: current.grid, treeExpandedPaths: current.treeExpandedPaths, foldedLines: current.foldedLines }
+          : { foldedLines: {} })
       })
     }))
     const notification = failure && shellFailureNotice(failure, tabId)

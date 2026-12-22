@@ -32,6 +32,7 @@ export interface ResultTab {
   showConsole?: boolean
   /** Imperative scroll and focus state, scoped to the displayed page. */
   grid: GridViewState
+  treeExpandedPaths?: ReadonlySet<string>
   foldedLines?: Partial<Record<ResultFoldView, number[]>>
   /** 1-based run sequence within its query tab (drives the "结果 N" label).
       Monotonic — eviction of old results never renumbers survivors. */
@@ -287,6 +288,7 @@ export function patchResult(tab: QueryTab, resultId: string, patch: Partial<Resu
     results: tab.results.map((r) => r.id === resultId
       ? {
           ...r, ...patch,
+          treeExpandedPaths: patch.treeExpandedPaths ?? (patch.result && patch.result.data !== r.result.data ? undefined : r.treeExpandedPaths),
           foldedLines: patch.foldedLines ?? (patch.result && patch.result !== r.result ? undefined : r.foldedLines),
           grid: patch.grid ?? (patch.result && patch.result.data !== r.result.data ? createGridViewState() : r.grid)
         }

@@ -127,6 +127,17 @@ describe('display pagination', () => {
     expect(useAppStore.getState().tabs[0].results).toMatchObject([{skip:50,result:{pageSize:50}}, {skip:0,result:{pageSize:20}}])
   })
 
+  it('preserves manual Tree collapse when appending rows and resets it on a new page', async () => {
+    useAppStore.setState({ settings: { ...DEFAULT_SETTINGS, queryLimit: 'scroll' } })
+    const current = () => useAppStore.getState().tabs[0].results[0]
+    await useAppStore.getState().runShell()
+    useAppStore.getState().setTreeExpandedPaths(new Set())
+    await useAppStore.getState().loadMoreResult(current().id)
+    expect(current().treeExpandedPaths).toEqual(new Set())
+    await useAppStore.getState().loadPage(50, 50)
+    expect(current().treeExpandedPaths).toBeUndefined()
+  })
+
   it('loads one batch at a time in scroll mode and remembers it for later queries', async () => {
     execute.mockImplementation(async ({ pageSize }) => resultPage('backend', 0, pageSize))
     page.mockImplementation(async ({ resultId, skip, pageSize }) => resultPage(resultId, skip, pageSize))

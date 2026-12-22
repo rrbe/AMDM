@@ -466,7 +466,9 @@ function ResultPanelContent({
           <>
             {view === 'tree' && (
               <TreeView
+                key={active?.id}
                 docs={docs}
+                expanded={active?.treeExpandedPaths}
                 visibleFields={visibleFields}
                 onSelectFields={openFieldModal}
                 fontSize={dataFontSize}

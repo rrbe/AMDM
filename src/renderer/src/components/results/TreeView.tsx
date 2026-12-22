@@ -70,6 +70,7 @@ interface FlatNode {
 
 interface TreeViewProps {
   docs: ResultRows
+  expanded?: ReadonlySet<string>
   visibleFields: string[] | null
   onSelectFields: () => void
   fontSize: number
@@ -80,6 +81,8 @@ interface TreeViewProps {
   docCtx?: DocActionContext | null
 }
 
+// Open only the first document until the user changes this result's expansion.
+const DEFAULT_EXPANDED: ReadonlySet<string> = new Set(['0'])
 const DEFAULT_KEY_WIDTH = 280
 const MIN_KEY_WIDTH = 120
 const MAX_KEY_WIDTH = 680
@@ -91,6 +94,7 @@ function hasFields(value: object): boolean {
 
 export function TreeView({
   docs,
+  expanded = DEFAULT_EXPANDED,
   visibleFields,
   onSelectFields,
   fontSize,
@@ -111,9 +115,7 @@ export function TreeView({
   // failed validation (red border).
   const [editing, setEditing] = useState<{ id: string } | null>(null)
   const [editError, setEditError] = useState<string | null>(null)
-  // Expanded paths. Top-level docs start collapsed except the first (for
-  // context); nested containers always start collapsed.
-  const [expanded, setExpanded] = useState<Set<string>>(() => (docs.length > 0 ? new Set(['0']) : new Set()))
+  const setExpanded = useAppStore((s) => s.setTreeExpandedPaths)
   const [keyWidth, setKeyWidth] = useState(DEFAULT_KEY_WIDTH)
   // Click-to-select: the selected node is highlighted and is what Cmd+C copies.
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -127,12 +129,10 @@ export function TreeView({
   const selectedFields = useMemo(() => visibleFields === null ? null : new Set(visibleFields), [visibleFields])
 
   const toggle = (id: string): void => {
-    setExpanded((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
+    const next = new Set(expanded)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    setExpanded(next)
   }
 
   // Flatten visible nodes. Memo keyed by docs identity + expanded set reference.

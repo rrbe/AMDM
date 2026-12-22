@@ -55,6 +55,29 @@ function queryMenuState(renderer) {
   }]))`)
 }
 
+test('Tree expands only the first document of each new result', { timeout: 90_000 }, () =>
+  runShellScenario('tree-expansion', async ({ renderer, runQuery }) => {
+    const query = 'db.items.find({}, { _id: 0, marker: 1, nested: 1 }).sort({ n: 1 })'
+    const values = `[...document.querySelectorAll('.kv-row .tree-val')].map(el => el.textContent)`
+    const checkNewResult = async () => {
+      await runQuery(query)
+      await waitForExpression(renderer, `document.querySelectorAll('.doc-badge').length === 3`)
+      assert.deepEqual(await renderer.evaluate(values), ['e2e-visible-0'])
+    }
+    await checkNewResult()
+    const first = await renderer.evaluate(`document.querySelector('.rtab.active').dataset.tabId`)
+    await clickElement(renderer, `document.querySelector('.kv-row .twisty')`)
+    await waitForExpression(renderer, `${values}.length === 0`)
+    await checkNewResult()
+    await clickElement(renderer, `document.querySelector('.rtab[data-tab-id="${first}"]')`)
+    await waitForExpression(renderer, `document.querySelector('.rtab.active').dataset.tabId === "${first}" && document.querySelectorAll('.doc-badge').length === 3`)
+    assert.deepEqual(await renderer.evaluate(values), [])
+    await runQuery('db.items.find({ n: -1 })')
+    await waitForExpression(renderer, `document.querySelector('.result-body .center-msg')?.textContent === 'No documents.'`)
+    await checkNewResult()
+  }),
+)
+
 test('Query context menu editing commands preserve text, selection, and focus', { timeout: 90_000 }, () =>
   runShellScenario('shell-paste', async ({ renderer, main, report, enterQuery, key, modifier }) => {
     // Restore every clipboard format after exercising the native clipboard.

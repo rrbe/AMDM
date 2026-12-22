@@ -72,6 +72,7 @@ export interface WorkspaceSlice {
   setResultView(view: ResultView): void
   setResultConsole(show: boolean): void
   setResultChartConfig(config: ResultChartConfig): void
+  setTreeExpandedPaths(paths: ReadonlySet<string>): void
   setResultFoldedLines(view: ResultFoldView, lines: number[]): void
   setVisibleFields(fields: string[] | null): void
   setTableColumnWidths(resultId: string, widths: Record<string, number>): void
@@ -289,6 +290,14 @@ export const createWorkspaceSlice: StoreSlice<WorkspaceSlice> = (set, get) => ({
       const tab = getActiveTab(s)
       if (!tab.activeResultId) return s
       return { tabs: patchTab(s.tabs, tab.id, patchResult(tab, tab.activeResultId, { chartConfig: config })) }
+    })
+  },
+
+  setTreeExpandedPaths(treeExpandedPaths) {
+    set((s) => {
+      const tab = getActiveTab(s)
+      if (!tab.activeResultId) return s
+      return { tabs: patchTab(s.tabs, tab.id, patchResult(tab, tab.activeResultId, { treeExpandedPaths })) }
     })
   },
 
