@@ -5,17 +5,34 @@ import { clickElement, waitForExpression } from '../helpers/packagedElectron.mjs
 import { updateRendererSettings } from '../helpers/quickSearch.mjs'
 import { runShellScenario } from '../helpers/shellUi.mjs'
 
+const fieldInputFocused = '!!document.querySelector(".amdm-field-select-popup input:focus")'
+
+async function highlightField(renderer, value) {
+  await renderer.call('Input.insertText', { text: value })
+  await waitForExpression(renderer, `
+    document.querySelector('.amdm-field-select-popup input:focus')?.value === ${JSON.stringify(value)} &&
+    document.querySelector('.amdm-field-select-popup [role=option][data-highlighted]')?.textContent.trim() === ${JSON.stringify(value)}
+  `)
+}
+
 test('Chart examples teach a configuration and map it to compatible result fields', { timeout: 120_000 }, () =>
   runShellScenario('chart-examples', async ({ renderer, runQuery, key, report }) => {
     await updateRendererSettings(renderer, { enabledResultViews: ['tree', 'json', 'table', 'chart'] })
     const dialog = 'document.querySelector("[role=dialog]")'
     const button = (label, root = 'document') => `[...${root}.querySelectorAll('button')].find(button => (button.getAttribute('aria-label') || button.textContent.trim()) === ${JSON.stringify(label)})`
     const option = (name) => `[...document.querySelectorAll('.amdm-field-select-popup [role=option]')].find(option => option.textContent.trim() === ${JSON.stringify(name)})`
+    async function selectField(value) {
+      // The popup can still move between measuring an option and dispatching a mouse click.
+      await waitForExpression(renderer, fieldInputFocused)
+      await highlightField(renderer, value)
+      await key('Enter', 'Enter', 13)
+      await waitForExpression(renderer, '!document.querySelector(".amdm-field-select-popup")')
+    }
     async function selectRegion() {
       await waitForExpression(renderer, `${dialog}?.contains(document.activeElement) && document.activeElement.getAttribute('aria-label') === 'Add dimension'`)
       await key('ArrowDown', 'ArrowDown', 40)
-      await waitForExpression(renderer, '!!document.querySelector(".amdm-field-select-popup input:focus")')
-      await clickElement(renderer, option('region'))
+      await selectField('region')
+      await waitForExpression(renderer, `${button('Change dimension', dialog)}?.textContent.trim() === 'region'`)
     }
     await runQuery('[{region:"north",price:100},{region:"north",price:50},{region:"south",price:80},{region:null,orphan:200}]')
     await clickElement(renderer, button('Chart'))
@@ -31,7 +48,7 @@ test('Chart examples teach a configuration and map it to compatible result field
     const previewHeight = await renderer.evaluate(`${dialog}.querySelector('[data-chart-type]').clientHeight`)
     assert.ok(previewHeight > 180, `Chart preview height: ${previewHeight}`)
     await clickElement(renderer, button('Change dimension', dialog))
-    await clickElement(renderer, option('paymentMethod'))
+    await selectField('paymentMethod')
     await waitForExpression(renderer, `${dialog}.querySelector('[data-chart-type]')?.getAttribute('aria-label').includes('paymentMethod')`)
     assert.match(await renderer.evaluate(`${dialog}.querySelector('p').textContent`), /paymentMethod.*card.*90/)
     report.steps.push('the three example presets use the editable chart preview and the sample data is labeled')
@@ -45,7 +62,7 @@ test('Chart examples teach a configuration and map it to compatible result field
     await clickElement(renderer, button('Add metric', dialog))
     await waitForExpression(renderer, `!!(${option('price')})`)
     assert.equal(await renderer.evaluate(`!!(${option('orphan')})`), false)
-    await clickElement(renderer, option('price'))
+    await selectField('price')
     await clickElement(renderer, button('Apply chart', dialog))
     await waitForExpression(renderer, `!${dialog} && document.querySelector('[data-chart-points]')?.dataset.chartPoints === '2'`)
     assert.match(await renderer.evaluate(`document.querySelector('[data-chart-type]').getAttribute('aria-label')`), /region \/ price · Average/)
@@ -72,7 +89,7 @@ test('Chart examples teach a configuration and map it to compatible result field
     await clickElement(renderer, button('Use with current result', dialog))
     await selectRegion()
     await clickElement(renderer, button('Add metric', dialog))
-    await clickElement(renderer, option('price'))
+    await selectField('price')
     await clickElement(renderer, button('Apply chart', dialog))
     await waitForExpression(renderer, `!${dialog} && document.querySelector('[data-chart-points]')?.dataset.chartPoints === '3'`)
     assert.match(await renderer.evaluate(`document.querySelector('[data-chart-type]').getAttribute('aria-label')`), /region \/ price$/)
@@ -111,10 +128,9 @@ test('Query charts render BSON results and preserve configuration and page scope
         ? `${button('Add dimension')} || ${button('Change dimension')}`
         : `${button('Add metric')} || ${button('Change metric')}`
       await clickElement(renderer, trigger)
-      await waitForExpression(renderer, 'document.activeElement === document.querySelector(".amdm-field-select-popup input") && !!document.activeElement?.closest(".amdm-field-select-popup")')
+      await waitForExpression(renderer, fieldInputFocused)
       if (multiple) assert.equal(await renderer.evaluate('!!document.querySelector(".amdm-field-select-popup [role=checkbox]")'), false)
-      await renderer.call('Input.insertText', { text: value })
-      await waitForExpression(renderer, `document.querySelector('.amdm-field-select-popup [role=option][data-highlighted]')?.textContent.trim() === ${JSON.stringify(value)}`)
+      await highlightField(renderer, value)
       await renderer.evaluate('window.chartLabels.clear()')
       await key('Enter', 'Enter', 13)
       if (multiple) await key('Escape', 'Escape', 27)
@@ -233,7 +249,7 @@ test('Query charts render BSON results and preserve configuration and page scope
 
     await run('db.pages.find({ n: 0 }).map(d => Object.fromEntries(Array.from({ length: 500 }, (_, i) => ["field" + i, i])))')
     await clickElement(renderer, button('Add dimension'))
-    await waitForExpression(renderer, 'document.activeElement === document.querySelector(".amdm-field-select-popup input") && !!document.activeElement?.closest(".amdm-field-select-popup")')
+    await waitForExpression(renderer, fieldInputFocused)
     await waitForExpression(renderer, 'document.querySelectorAll(".amdm-field-select-popup [role=option]").length > 0')
     assert.ok(await renderer.evaluate('document.querySelectorAll(".amdm-field-select-popup [role=option]").length > 0 && document.querySelectorAll(".amdm-field-select-popup [role=option]").length < 30'))
     await key('Escape', 'Escape', 27)

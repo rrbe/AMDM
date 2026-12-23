@@ -131,8 +131,8 @@ describe('desktop close and quit through the preload bridge', () => {
     expect(fake.shutdown).not.toHaveBeenCalled()
     expect(fake.app.exit).not.toHaveBeenCalled()
     confirm({ response: 1 })
-    await vi.advanceTimersByTimeAsync(0)
-    expect(main.destroyed).toBe(true)
+    // macOS defers app.quit() until the next event loop turn.
+    await vi.waitFor(() => expect(main.destroyed).toBe(true))
     await vi.advanceTimersByTimeAsync(20_000)
     expect(fake.app.exit).not.toHaveBeenCalled()
   })

@@ -195,6 +195,19 @@ export function waitForUi(client) {
   return waitForExpression(client, '!!window.api && !!document.querySelector("button")')
 }
 
+export async function focusWorkspace(main, renderer) {
+  // Hosted desktops can show the window without giving it native input focus.
+  await main.evaluate(`setTimeout(() => {
+    const { BrowserWindow } = process.getBuiltinModule('module').createRequire(process.cwd() + '/package.json')('electron');
+    const window = BrowserWindow.getAllWindows()[0];
+    window.show();
+    window.focus();
+    window.webContents.focus();
+  }, 0); true`)
+  await renderer.call('Emulation.setFocusEmulationEnabled', { enabled: true })
+  await waitForExpression(renderer, 'document.hasFocus() && document.visibilityState === "visible"')
+}
+
 // Send input through Electron's real Renderer, retaining event/focus behavior.
 export async function clickElement(client, expression, clickCount = 1, settleFrames = true) {
   for (let count = 1; count <= clickCount; count++) {

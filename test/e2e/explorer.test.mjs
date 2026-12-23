@@ -7,6 +7,7 @@ import {
   assertRuntimeHealthy,
   clickElement,
   DebuggerClient,
+  focusWorkspace,
   launchPackaged,
   quitPackaged,
   waitForExpression,
@@ -26,8 +27,11 @@ test('Explorer keeps its content visible on first opening Saved and History', { 
     renderer = await DebuggerClient.connect(page.webSocketDebuggerUrl)
     main = await DebuggerClient.connect((await waitForTarget(application.mainPort, () => true)).webSocketDebuggerUrl)
     await waitForExpression(renderer, `!!document.querySelector('.explorer-nav [aria-label="Data"][aria-current]')`)
+    await focusWorkspace(main, renderer)
 
     for (const view of ['Saved', 'Data', 'History']) {
+      // Expanding the active label moves the other navigation buttons.
+      await waitForExpression(renderer, `document.querySelector('.explorer-nav').getAnimations({ subtree: true }).length === 0`)
       const button = `document.querySelector('.explorer-nav [aria-label="${view}"]')`
       const [visible] = await Promise.all([
         renderer.evaluate(`new Promise(resolve => {
