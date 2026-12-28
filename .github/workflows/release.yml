@@ -79,7 +79,7 @@ jobs:
           node-version: 22
           cache: pnpm
 
-      # onlyBuiltDependencies 放行了 electron + esbuild,这里需要它们的二进制来打包。
+      # allowBuilds 放行了 electron + esbuild,这里需要它们的二进制来打包。
       # mongodb-memory-server 的 postinstall 仍被拦截(不会联网下载 mongod)。
       - name: Install
         run: pnpm install --frozen-lockfile

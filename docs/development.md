@@ -3,8 +3,8 @@
 ## Package management
 
 - Use pnpm exclusively; `package.json#packageManager` pins the version.
-- `.npmrc` uses a hoisted layout for compatibility with Electron and externalized dependencies.
-- pnpm v10 blocks dependency build scripts by default. When adding a package that compiles native code or downloads a binary, review and update `pnpm.onlyBuiltDependencies`.
+- `pnpm-workspace.yaml` uses a hoisted layout for compatibility with Electron and externalized dependencies.
+- pnpm v12 blocks dependency build scripts by default. When adding a package that compiles native code or downloads a binary, review and update `allowBuilds`.
 - Documentation must reference scripts that exist in the current `package.json#scripts`. Check Markdown and workflows whenever a script is added, renamed, or removed.
 
 ## Running tests locally

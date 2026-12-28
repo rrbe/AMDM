@@ -45,7 +45,7 @@ jobs:
           key: mongodb-${{ runner.os }}-${{ runner.arch }}-8.2.1
 
       # mongodb-memory-server's postinstall is intentionally not allowed
-      # (onlyBuiltDependencies); it would otherwise try to download mongod.
+      # (allowBuilds); it would otherwise try to download mongod.
       - name: Install
         run: pnpm install --frozen-lockfile
 

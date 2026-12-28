@@ -1,0 +1,30 @@
+# Electron tooling is happiest with a flat node_modules layout.
+# pnpm still uses its global content-addressable store + hardlinks, so we keep
+# the disk/speed wins while avoiding symlink-isolation issues with Electron and
+# externalized native deps (mongodb, ssh2).
+nodeLinker: hoisted
+
+overrides:
+  app-builder-lib>tar: 8.1.2
+  archiver-utils>glob: 14.0.8
+  exceljs>unzipper: 0.12.5
+  exceljs>uuid: 11.1.1
+  get-uri>basic-ftp: 6.2.6
+  minimatch@>=7 <11.0.10: 11.0.10
+  node-gyp@12.4.0>tar: 8.1.2
+
+allowBuilds:
+  cpu-features: false
+  electron: true
+  esbuild: true
+  kerberos: false
+  macos-export-certificate-and-key: false
+  mongodb-client-encryption: false
+  mongodb-memory-server: false
+  os-dns-native: false
+  ssh2: false
+
+patchedDependencies:
+  exceljs@4.4.0: patches/exceljs@4.4.0.patch
+  node-gyp@12.4.0: patches/node-gyp@12.4.0.patch
+  unzipper@0.12.5: patches/unzipper@0.12.5.patch
