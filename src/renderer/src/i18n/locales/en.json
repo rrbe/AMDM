@@ -442,6 +442,7 @@
     "tabSearchPlaceholder": "Search tabs",
     "openTabsLabel": "Open tabs",
     "noMatchingTabs": "No matching tabs.",
+    "reconnectMenu": "Reconnect",
     "reconnect": "Connection lost. Click to reconnect",
     "loadingEditor": "Loading editor…",
     "search": {

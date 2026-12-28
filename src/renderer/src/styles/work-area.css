@@ -242,10 +242,13 @@
   height: 10px;
   color: var(--accent);
 }
+.qtab-offline :is(.document-tab-label, .qtab-disconnected) {
+  opacity: 0.6;
+  filter: saturate(0.5);
+}
 .qtab-disconnected {
   width: 11px;
   height: 11px;
-  color: var(--err);
 }
 .qtab-error-dot {
   width: 6px;

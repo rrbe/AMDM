@@ -442,6 +442,7 @@
     "tabSearchPlaceholder": "搜尋分頁",
     "openTabsLabel": "開啟的分頁",
     "noMatchingTabs": "沒有相符的分頁。",
+    "reconnectMenu": "重新連線",
     "reconnect": "連線已中斷，點擊重新連線",
     "loadingEditor": "編輯器載入中…",
     "search": {

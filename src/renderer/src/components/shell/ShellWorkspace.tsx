@@ -16,7 +16,7 @@ import {
   Unplug
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useAppStore, getActiveTab } from '@renderer/store/useAppStore'
+import { useAppStore, getActiveTab, statusFor, type QueryTab } from '@renderer/store/useAppStore'
 import { tabCollection, tabLabel } from '@renderer/lib/tabs'
 import type { ShellEditorHandle } from './ShellEditor'
 import { SaveQueryModal } from './SaveQueryModal'
@@ -361,6 +361,22 @@ function TabBar({
     return color ? `color-mix(in srgb, ${color} 60%, var(--text-secondary))` : undefined
   }
 
+  const reconnectAction = (tab: QueryTab) => {
+    const { connectionId } = tab
+    if (!connectionId) return
+    const { state, error } = statusFor(connectionId, statuses)
+    if (state !== 'disconnected' && state !== 'error') return
+    return {
+      label: error ? `${t('shell.reconnect')}: ${error}` : t('shell.reconnect'),
+      onClick: () => {
+        setActiveTab(tab.id)
+        void connect(connectionId)
+      }
+    }
+  }
+  const menuTab = menu && tabs.find((tab) => tab.id === menu.tabId)
+  const menuReconnect = menuTab && reconnectAction(menuTab)
+
   // Cmd/Ctrl+W closes the query first; an already empty workspace closes the window.
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -405,23 +421,17 @@ function TabBar({
         {tabs.map((tab, i) => {
           const connectionStatus = tab.connectionId ? statuses[tab.connectionId] : undefined
           const connectionName = connections.find((connection) => connection.id === tab.connectionId)?.name
+          const reconnect = reconnectAction(tab)
+          const connectionStyle = { color: connectionTextColor(tab.connectionId) }
           const collection = tabCollection(tab)
-          const unavailable =
-            !!tab.connectionId &&
-            (connectionStatus === undefined ||
-              connectionStatus.state === 'disconnected' ||
-              connectionStatus.state === 'error')
-          const reconnectLabel = connectionStatus?.error
-            ? `${t('shell.reconnect')}: ${connectionStatus.error}`
-            : t('shell.reconnect')
           return (
             <DocumentTab
               key={tab.id}
               active={tab.id === activeTabId}
               contextMenuOpen={menu?.tabId === tab.id}
-              className="qtab"
+              className={reconnect ? 'qtab qtab-offline' : 'qtab'}
               dataTabId={tab.id}
-              label={<span style={{ color: connectionTextColor(tab.connectionId) }}>{tabLabel(tab, i)}</span>}
+              label={<span style={connectionStyle}>{tabLabel(tab, i)}</span>}
               tooltip={() => (
                 <dl
                   data-query-tab-tooltip=""
@@ -443,20 +453,10 @@ function TabBar({
                 event.preventDefault()
                 setMenu({ x: event.clientX, y: event.clientY, tabId: tab.id })
               }}
-              statusAction={
-                unavailable && tab.connectionId
-                  ? {
-                      label: reconnectLabel,
-                      onClick: () => {
-                        setActiveTab(tab.id)
-                        void connect(tab.connectionId!)
-                      }
-                    }
-                  : undefined
-              }
+              statusAction={reconnect}
               status={
-                unavailable ? (
-                  <Unplug className="qtab-disconnected" />
+                reconnect ? (
+                  <Unplug className="qtab-disconnected" style={connectionStyle} />
                 ) : connectionStatus?.state === 'connecting' || tab.running ? (
                   <LoaderCircle className="qtab-spinner animate-spin" />
                 ) : tab.runFailed ? (
@@ -506,15 +506,18 @@ function TabBar({
           y={menu.y}
           onClose={() => setMenu(null)}
           items={[
+            ...(menuReconnect
+              ? [{ label: t('shell.reconnectMenu'), onClick: menuReconnect.onClick }, 'separator' as const]
+              : []),
             { label: t('shell.newTabMenu'), onClick: () => newTab(menu.tabId) },
             { label: t('shell.duplicateTab'), onClick: () => duplicateTab(menu.tabId) },
             'separator',
             { label: t('shell.closeTab'), onClick: () => closeTab(menu.tabId) },
             {
               label: t('shell.closeConnectionTabs'),
-              disabled: !tabs.find((tab) => tab.id === menu.tabId)?.connectionId,
+              disabled: !menuTab?.connectionId,
               onClick: () => {
-                const connectionId = tabs.find((tab) => tab.id === menu.tabId)?.connectionId
+                const connectionId = menuTab?.connectionId
                 closeTabs(tabs.filter((tab) => tab.connectionId === connectionId).map((tab) => tab.id))
               }
             },

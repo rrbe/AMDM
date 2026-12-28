@@ -442,6 +442,7 @@
     "tabSearchPlaceholder": "搜索标签页",
     "openTabsLabel": "打开的标签页",
     "noMatchingTabs": "没有匹配的标签页。",
+    "reconnectMenu": "重新连接",
     "reconnect": "连接已断开，点击重连",
     "loadingEditor": "编辑器加载中…",
     "search": {
