@@ -65,7 +65,9 @@ const MIME: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
+  ".png": "image/png",
   ".svg": "image/svg+xml",
+  ".webp": "image/webp",
   ".ttf": "font/ttf",
   ".woff": "font/woff",
   ".woff2": "font/woff2",
@@ -580,7 +582,7 @@ async function dispatch(
   }
 }
 
-function serveStatic(
+export function serveStatic(
   staticDir: string,
   req: IncomingMessage,
   res: ServerResponse,

@@ -1,4 +1,4 @@
-import { startTransition, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { startTransition, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PanelLeftOpen } from 'lucide-react'
 import { getActiveTab, useAppStore } from '@renderer/store/useAppStore'
@@ -51,7 +51,6 @@ export default function App(): React.JSX.Element {
   const connections = useAppStore((s) => s.connections)
   const activeConnectionId = useAppStore((s) => s.activeConnectionId)
   const statuses = useAppStore((s) => s.statuses)
-  const theme = useAppStore((s) => s.settings.theme)
   const language = useAppStore((s) => s.settings.language)
   const sidebarWidth = useAppStore((s) => s.settings.sidebarWidth)
   const dataFontSize = useAppStore((s) => s.settings.dataFontSize)
@@ -195,21 +194,6 @@ export default function App(): React.JSX.Element {
     return () => window.removeEventListener('keydown', onKey, true)
   }, [disabledKeyboardShortcuts, keyboardShortcutsEnabled, openSettings])
 
-  // Reflect the persisted theme onto the document root, which drives the
-  // `[data-theme]` token cascade in styles/tokens.css. 'system' resolves to the OS
-  // appearance and re-resolves live when the OS toggles light/dark.
-  useEffect(() => {
-    const mql = window.matchMedia('(prefers-color-scheme: dark)')
-    const apply = (): void => {
-      const resolved = theme === 'system' ? (mql.matches ? 'dark' : 'light') : theme
-      document.documentElement.setAttribute('data-theme', resolved)
-    }
-    apply()
-    if (theme !== 'system') return
-    mql.addEventListener('change', apply)
-    return () => mql.removeEventListener('change', apply)
-  }, [theme])
-
   useEffect(() => {
     if (typeof BroadcastChannel === 'undefined') return
     const channel = new BroadcastChannel(EDITOR_PALETTE_PREVIEW_CHANNEL)
@@ -224,7 +208,9 @@ export default function App(): React.JSX.Element {
     }
   }, [])
 
-  useEffect(() => {
+  // Apply the surface tokens and the editor palette in the same paint.
+  useLayoutEffect(() => {
+    document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light')
     const saved = resolveEditorColorScheme({ activeEditorColorSchemeId, editorColorSchemes })
     applyEditorColorPalette(document.documentElement, palettePreview ?? saved[isDark ? 'dark' : 'light'])
   }, [activeEditorColorSchemeId, editorColorSchemes, isDark, palettePreview])

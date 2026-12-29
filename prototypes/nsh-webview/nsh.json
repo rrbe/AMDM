@@ -1,0 +1,13 @@
+{
+  "name": "AMDM Desktop Preview",
+  "id": "com.amdm.desktop-preview",
+  "version": "0.1.0",
+  "build": 1,
+  "assets": ["runtime"],
+  "capabilities": {
+    "application": true,
+    "picker": true,
+    "windows": { "kinds": ["normal"], "max": 2 },
+    "webview": { "hosts": [], "runtimeOrigin": true }
+  }
+}

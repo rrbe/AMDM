@@ -92,22 +92,27 @@
   flex: 0 0 auto;
 }
 .explorer-nav-label {
-  /* Keep labels mounted so intrinsic width can animate in either direction. */
-  interpolate-size: allow-keywords;
-  width: 0;
+  /* Fractional tracks interpolate intrinsic label widths in WebKit and Chromium. */
+  display: grid;
+  grid-template-columns: 0fr;
   overflow: hidden;
   white-space: nowrap;
   opacity: 0;
   transition:
-    width var(--motion-base) var(--ease-standard),
+    grid-template-columns var(--motion-base) var(--ease-standard),
     opacity var(--motion-base) var(--ease-standard);
 }
 .explorer-nav-label > span {
-  display: block;
-  padding-left: 7px;
+  min-width: 0;
+  overflow: hidden;
+}
+.explorer-nav-label > span::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
 }
 .explorer-nav-item.is-active .explorer-nav-label {
-  width: auto;
+  grid-template-columns: 1fr;
   opacity: 1;
 }
 .side-search-slot {
