@@ -207,6 +207,24 @@ describe('editable connection members', () => {
 })
 
 describe('editable connection options', () => {
+  it('maps a saved option or pasted URI to a single direct connection setting', () => {
+    const uri = parseMongoUri('mongodb://db:27018/?replicaSet=rs0&DirectConnection=true&retryWrites=false')
+    const { readPreference, directConnection, custom } = splitConnectionOptions(uri.extraOptions)
+    expect(directConnection).toBe(true)
+    expect(custom).toEqual([{ key: 'retryWrites', value: 'false' }])
+
+    const options = buildConnectionOptions(readPreference, directConnection, custom)
+    expect(options).toEqual({ directConnection: 'true', retryWrites: 'false' })
+    expect(splitConnectionOptions(options).directConnection).toBe(true)
+    expect(buildConnectionOptions(readPreference, false, custom)).toEqual({ retryWrites: 'false' })
+  })
+
+  it('defaults to discovery and keeps the checkbox authoritative', () => {
+    expect(splitConnectionOptions().directConnection).toBe(false)
+    expect(splitConnectionOptions({ directConnection: 'false' }).directConnection).toBe(false)
+    expect(buildConnectionOptions('', false, [{ key: ' DIRECTCONNECTION ', value: 'true' }])).toEqual({})
+  })
+
   it('keeps readPreference dedicated and round-trips trimmed custom rows', () => {
     const parsed = splitConnectionOptions({
       ReadPreference: 'secondaryPreferred',
@@ -214,10 +232,11 @@ describe('editable connection options', () => {
     })
     expect(parsed).toEqual({
       readPreference: 'secondaryPreferred',
+      directConnection: false,
       custom: [{ key: 'retryWrites', value: 'true' }]
     })
     expect(
-      buildConnectionOptions(parsed.readPreference, [
+      buildConnectionOptions(parsed.readPreference, parsed.directConnection, [
         ...parsed.custom,
         { key: ' maxPoolSize ', value: ' 20 ' },
         { key: '', value: 'ignored' },

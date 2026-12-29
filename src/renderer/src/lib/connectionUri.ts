@@ -69,26 +69,38 @@ export function connectionMembersAreValid(members: ConnectionMember[]): boolean 
   )
 }
 
-/** Keep readPreference in its dedicated control and everything else in the editable table. */
+function isCustomOption(key: string): boolean {
+  const name = key.toLowerCase()
+  return name !== 'readpreference' && name !== 'directconnection'
+}
+
+/** Split dedicated controls from the editable option table. */
 export function splitConnectionOptions(options: Record<string, string> = {}): {
   readPreference: string
+  directConnection: boolean
   custom: ConnectionOption[]
 } {
   const entries = Object.entries(options)
   return {
     readPreference: entries.find(([key]) => key.toLowerCase() === 'readpreference')?.[1] ?? '',
-    custom: entries.filter(([key]) => key.toLowerCase() !== 'readpreference').map(([key, value]) => ({ key, value }))
+    directConnection: entries.find(([key]) => key.toLowerCase() === 'directconnection')?.[1] === 'true',
+    custom: entries.filter(([key]) => isCustomOption(key)).map(([key, value]) => ({ key, value }))
   }
 }
 
 /** Convert editable option rows back to the persisted MongoClient option map. */
-export function buildConnectionOptions(readPreference: string, custom: ConnectionOption[]): Record<string, string> {
+export function buildConnectionOptions(
+  readPreference: string,
+  directConnection: boolean,
+  custom: ConnectionOption[]
+): Record<string, string> {
   const options = Object.fromEntries(
     custom
       .map(({ key, value }) => [key.trim(), value.trim()])
-      .filter(([key]) => key && key.toLowerCase() !== 'readpreference')
+      .filter(([key]) => key && isCustomOption(key))
   )
   if (readPreference) options.readPreference = readPreference
+  if (directConnection) options.directConnection = 'true'
   return options
 }
 
