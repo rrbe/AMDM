@@ -1,5 +1,16 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Settings, Code2, Table2, HardDrive, FileOutput, Keyboard, Palette, RefreshCw, Search } from 'lucide-react'
+import {
+  ArrowLeft,
+  Settings,
+  Code2,
+  Table2,
+  HardDrive,
+  FileOutput,
+  Keyboard,
+  Palette,
+  RefreshCw,
+  Search
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   DEFAULT_SETTINGS,
@@ -33,14 +44,26 @@ import { cn } from '@renderer/lib/utils'
 import { WebStorageSettings } from '@renderer/components/web/WebStorageSettings'
 import { IS_WEB } from '@renderer/lib/platform'
 
-type SettingsSection = 'general' | 'appearance' | 'updates' | 'dataDisplay' | 'export' | 'query' | 'editor' | 'shortcuts' | 'storage'
+type SettingsSection =
+  | 'general'
+  | 'appearance'
+  | 'updates'
+  | 'dataDisplay'
+  | 'export'
+  | 'query'
+  | 'editor'
+  | 'shortcuts'
+  | 'storage'
 
 interface UpdateAvailableDotProps {
   version: string
   className?: string
 }
 
-export function UpdateAvailableDot({ version, className }: UpdateAvailableDotProps): React.JSX.Element {
+export function UpdateAvailableDot({
+  version,
+  className
+}: UpdateAvailableDotProps): React.JSX.Element {
   const { t } = useTranslation()
   const label = t('updates.newVersion', { version })
 
@@ -73,13 +96,26 @@ export function SettingsWindow({ onClose }: { onClose?: () => void }): React.JSX
   const primaryKey = isMacPlatform() ? '⌘' : 'Ctrl'
 
   const sections = [
-    ...(!IS_WEB ? [{
-      id: 'general' as const,
-      label: t('settings.sectionGeneral'),
-      icon: Settings,
-      keywords: [t('settings.sectionGeneral'), t('settings.confirmBeforeQuit')]
-    }] : []),
-    ...(IS_WEB ? [{ id: 'storage' as const, label: t('webStorage.section'), icon: HardDrive, keywords: [t('webStorage.section'), t('webStorage.server'), t('webStorage.browser')] }] : []),
+    ...(!IS_WEB
+      ? [
+          {
+            id: 'general' as const,
+            label: t('settings.sectionGeneral'),
+            icon: Settings,
+            keywords: [t('settings.sectionGeneral'), t('settings.confirmBeforeQuit')]
+          }
+        ]
+      : []),
+    ...(IS_WEB
+      ? [
+          {
+            id: 'storage' as const,
+            label: t('webStorage.section'),
+            icon: HardDrive,
+            keywords: [t('webStorage.section'), t('webStorage.server'), t('webStorage.browser')]
+          }
+        ]
+      : []),
     {
       id: 'appearance',
       label: t('settings.sectionAppearance'),
@@ -192,9 +228,12 @@ export function SettingsWindow({ onClose }: { onClose?: () => void }): React.JSX
     }
   ] as const
   const visibleSections = sections.filter(
-    (section) => (!IS_WEB || !['updates', 'export'].includes(section.id)) && matchesSettingsSearch(section.keywords, searchQuery)
+    (section) =>
+      (!IS_WEB || !['updates', 'export'].includes(section.id)) &&
+      matchesSettingsSearch(section.keywords, searchQuery)
   )
-  const displayedSection = visibleSections.find((section) => section.id === activeSection) ?? visibleSections[0]
+  const displayedSection =
+    visibleSections.find((section) => section.id === activeSection) ?? visibleSections[0]
   const displayedSectionId = displayedSection?.id
 
   useEffect(() => {
@@ -209,7 +248,8 @@ export function SettingsWindow({ onClose }: { onClose?: () => void }): React.JSX
   useEffect(() => {
     const mql = window.matchMedia('(prefers-color-scheme: dark)')
     const apply = (): void => {
-      const resolved = settings.theme === 'system' ? (mql.matches ? 'dark' : 'light') : settings.theme
+      const resolved =
+        settings.theme === 'system' ? (mql.matches ? 'dark' : 'light') : settings.theme
       document.documentElement.setAttribute('data-theme', resolved)
     }
     apply()
@@ -288,7 +328,13 @@ export function SettingsWindow({ onClose }: { onClose?: () => void }): React.JSX
         aria-label={t('settings.title')}
       >
         {onClose && (
-          <Button type="button" variant="ghost" className="mb-2 justify-start" autoFocus onClick={onClose}>
+          <Button
+            type="button"
+            variant="ghost"
+            className="mb-2 justify-start"
+            autoFocus
+            onClick={onClose}
+          >
             <ArrowLeft aria-hidden /> {t('common.back')}
           </Button>
         )}
@@ -403,7 +449,11 @@ export function SettingsWindow({ onClose }: { onClose?: () => void }): React.JSX
                         : updateActionLabel}
                     </Button>
                     {updateState.phase === 'downloading' ? (
-                      <Button type="button" variant="danger" onClick={() => void cancelUpdateDownload()}>
+                      <Button
+                        type="button"
+                        variant="danger"
+                        onClick={() => void cancelUpdateDownload()}
+                      >
                         {t('updates.cancelDownload')}
                       </Button>
                     ) : null}
@@ -447,7 +497,9 @@ export function SettingsWindow({ onClose }: { onClose?: () => void }): React.JSX
                 />
               </Field>
               <fieldset className="m-0 mb-4 border-0 p-0">
-                <legend className="mb-2 p-0 text-[11px] font-medium text-muted-foreground">{t('settings.enabledResultViews')}</legend>
+                <legend className="mb-2 p-0 text-[11px] font-medium text-muted-foreground">
+                  {t('settings.enabledResultViews')}
+                </legend>
                 <div className="flex flex-wrap gap-x-4 gap-y-2">
                   {RESULT_VIEWS.map((view) => {
                     const checked = settings.enabledResultViews.includes(view)
@@ -457,9 +509,13 @@ export function SettingsWindow({ onClose }: { onClose?: () => void }): React.JSX
                         label={view === 'chart' ? t('chart.title') : RESULT_VIEW_LABELS[view]}
                         checked={checked}
                         disabled={checked && settings.enabledResultViews.length === 1}
-                        onCheckedChange={(enabled) => void updateSettings({
-                          enabledResultViews: RESULT_VIEWS.filter((mode) => mode === view ? enabled : settings.enabledResultViews.includes(mode))
-                        })}
+                        onCheckedChange={(enabled) =>
+                          void updateSettings({
+                            enabledResultViews: RESULT_VIEWS.filter((mode) =>
+                              mode === view ? enabled : settings.enabledResultViews.includes(mode)
+                            )
+                          })
+                        }
                       />
                     )
                   })}
@@ -533,7 +589,8 @@ export function SettingsWindow({ onClose }: { onClose?: () => void }): React.JSX
                   value={settings.queryLimit}
                   onChange={(queryLimit) => void updateSettings({ queryLimit })}
                   options={QUERY_LIMITS.map((value) => ({
-                    label: typeof value === 'number' ? String(value) : t(`result.pageSize_${value}`),
+                    label:
+                      typeof value === 'number' ? String(value) : t(`result.pageSize_${value}`),
                     value
                   }))}
                   aria-label={t('settings.queryLimit')}
@@ -593,7 +650,11 @@ export function SettingsWindow({ onClose }: { onClose?: () => void }): React.JSX
                   <Select<number>
                     value={settings.editorTabSize}
                     className="relative justify-end"
-                    triggerContent={<span className="absolute inset-x-9 text-center">{settings.editorTabSize}</span>}
+                    triggerContent={
+                      <span className="absolute inset-x-9 text-center">
+                        {settings.editorTabSize}
+                      </span>
+                    }
                     onChange={(editorTabSize) => void updateSettings({ editorTabSize })}
                     options={[
                       { label: '2', value: 2 },
@@ -734,7 +795,9 @@ function ShortcutRow({
   const { t } = useTranslation()
   return (
     <div className="flex min-h-12 items-center justify-between gap-6 border-b border-border px-4 py-2.5 last:border-b-0">
-      <span className={enabled ? 'text-[13px] text-foreground/90' : 'text-[13px] text-muted-foreground'}>
+      <span
+        className={enabled ? 'text-[13px] text-foreground/90' : 'text-[13px] text-muted-foreground'}
+      >
         {label}
       </span>
       <div className="flex shrink-0 items-center gap-2">
@@ -743,14 +806,18 @@ function ShortcutRow({
             {keys}
           </kbd>
         ) : (
-          <span className="px-2 py-1 text-[12px] text-muted-foreground">{t('settings.shortcutUnassigned')}</span>
+          <span className="px-2 py-1 text-[12px] text-muted-foreground">
+            {t('settings.shortcutUnassigned')}
+          </span>
         )}
         <button
           type="button"
           className="min-w-14 rounded-md border-0 bg-transparent px-2 py-1 text-[12px] text-muted-foreground outline-none enabled:hover:bg-accent enabled:hover:text-foreground focus-visible:shadow-[0_0_0_3px_var(--focus-soft)] disabled:cursor-default disabled:opacity-40"
           disabled={!onEnabledChange}
           onClick={() => onEnabledChange?.(!enabled)}
-          aria-label={t(enabled ? 'settings.shortcutClearLabel' : 'settings.shortcutRestoreLabel', { label })}
+          aria-label={t(enabled ? 'settings.shortcutClearLabel' : 'settings.shortcutRestoreLabel', {
+            label
+          })}
         >
           {t(enabled ? 'settings.shortcutClear' : 'settings.shortcutRestore')}
         </button>

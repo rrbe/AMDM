@@ -83,7 +83,8 @@ function upstreamDecrypt(encrypted: string): Record<string, string> {
 
 function expectSafeRows(rows: Awaited<ReturnType<typeof decodeConnections>>): void {
   for (const row of rows) {
-    for (const code of row.warnings) expect(CONNECTION_TRANSFER_WARNING_CODES).toContain(code.split(':')[0])
+    for (const code of row.warnings)
+      expect(CONNECTION_TRANSFER_WARNING_CODES).toContain(code.split(':')[0])
     if (row.error) {
       expect(CONNECTION_TRANSFER_ERROR_CODES).toContain(row.error)
       expect(row.input).toEqual({
@@ -102,9 +103,16 @@ function expectSafeRows(rows: Awaited<ReturnType<typeof decodeConnections>>): vo
 
 describe('AMDM connection backup', () => {
   it('round-trips resource preview preferences and the CDN prefix', async () => {
-    const text = await encodeConnections([input({ previewResources: false, cdnPrefix: 'https://cdn.example.com/assets' })], 'amdm', false)
+    const text = await encodeConnections(
+      [input({ previewResources: false, cdnPrefix: 'https://cdn.example.com/assets' })],
+      'amdm',
+      false
+    )
     const [row] = await decodeConnections(text)
-    expect(row.input).toMatchObject({ previewResources: false, cdnPrefix: 'https://cdn.example.com/assets' })
+    expect(row.input).toMatchObject({
+      previewResources: false,
+      cdnPrefix: 'https://cdn.example.com/assets'
+    })
     expect(row.warnings).toEqual([])
   })
 
@@ -831,7 +839,9 @@ describe('bounds, validation, and stable safe diagnostics', () => {
       tls: { enabled: true, caFile: '/ca' }
     })
     expect(connectionTransferWarnings(original, 'amdm')).toEqual(['externalFiles'])
-    expect(connectionTransferWarnings(input({options: { readPreference: 'nearest' }}), 'robo3t')).toContain('roboOptionsUnsupported:readPreference')
+    expect(
+      connectionTransferWarnings(input({ options: { readPreference: 'nearest' } }), 'robo3t')
+    ).toContain('roboOptionsUnsupported:readPreference')
     expect(connectionTransferWarnings(original, 'urls')).toEqual([
       'externalFiles',
       'sshOmitted',

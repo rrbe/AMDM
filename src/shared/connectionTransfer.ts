@@ -1,6 +1,12 @@
 import type { AppSettings, ConnectionConfig } from './types'
 
-export type ConnectionTransferFormat = 'amdm' | 'urls' | 'compass' | 'studio3t' | 'nosqlbooster' | 'robo3t'
+export type ConnectionTransferFormat =
+  | 'amdm'
+  | 'urls'
+  | 'compass'
+  | 'studio3t'
+  | 'nosqlbooster'
+  | 'robo3t'
 
 export interface ConnectionExportRequest {
   ids: string[]

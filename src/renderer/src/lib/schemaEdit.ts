@@ -44,7 +44,9 @@ export function isSchemaObject(value: unknown): value is MongoJsonSchema {
 function propertiesOf(schema: MongoJsonSchema): Record<string, MongoJsonSchema> {
   if (!isSchemaObject(schema.properties)) return {}
   return Object.fromEntries(
-    Object.entries(schema.properties).filter((entry): entry is [string, MongoJsonSchema] => isSchemaObject(entry[1]))
+    Object.entries(schema.properties).filter((entry): entry is [string, MongoJsonSchema] =>
+      isSchemaObject(entry[1])
+    )
   )
 }
 
@@ -94,7 +96,11 @@ function replaceAtPath(
   }
 }
 
-export function setSchemaTypes(root: MongoJsonSchema, path: SchemaPathSegment[], types: string[]): MongoJsonSchema {
+export function setSchemaTypes(
+  root: MongoJsonSchema,
+  path: SchemaPathSegment[],
+  types: string[]
+): MongoJsonSchema {
   const normalized = [...new Set(types.map((type) => type.trim()).filter(Boolean))]
   if (normalized.length === 0) throw new Error('Choose at least one BSON type.')
   const allowed = new Set<string>(BSON_TYPES)
@@ -152,7 +158,8 @@ export function renameProperty(
   if (!name || name === from) return root
   return replaceAtPath(root, parentPath, (parent) => {
     const raw = isSchemaObject(parent.properties) ? parent.properties : {}
-    if (Object.prototype.hasOwnProperty.call(raw, name)) throw new Error(`Field "${name}" already exists.`)
+    if (Object.prototype.hasOwnProperty.call(raw, name))
+      throw new Error(`Field "${name}" already exists.`)
     const renamed: Record<string, JsonValue> = {}
     for (const [key, value] of Object.entries(raw)) renamed[key === from ? name : key] = value
     const required = requiredOf(parent).map((item) => (item === from ? name : item))
@@ -164,7 +171,10 @@ export function renameProperty(
   })
 }
 
-export function addProperty(root: MongoJsonSchema, parentPath: SchemaPathSegment[]): MongoJsonSchema {
+export function addProperty(
+  root: MongoJsonSchema,
+  parentPath: SchemaPathSegment[]
+): MongoJsonSchema {
   return replaceAtPath(root, parentPath, (parent) => {
     const properties = isSchemaObject(parent.properties) ? parent.properties : {}
     let name = 'field'
@@ -182,7 +192,10 @@ export function addProperty(root: MongoJsonSchema, parentPath: SchemaPathSegment
 }
 
 /** Add a nested field to an object, or to an array's object-shaped items. */
-export function addChildProperty(root: MongoJsonSchema, path: SchemaPathSegment[]): MongoJsonSchema {
+export function addChildProperty(
+  root: MongoJsonSchema,
+  path: SchemaPathSegment[]
+): MongoJsonSchema {
   return replaceAtPath(root, path, (node) => {
     const types = bsonTypesOf(node)
     if (types.includes('object')) return addProperty(node, [])
@@ -239,7 +252,11 @@ export function flattenSchema(schema: MongoJsonSchema): FlatSchemaNode[] {
     }
   }
 
-  const walkProperties = (parent: MongoJsonSchema, parentPath: SchemaPathSegment[], depth: number): void => {
+  const walkProperties = (
+    parent: MongoJsonSchema,
+    parentPath: SchemaPathSegment[],
+    depth: number
+  ): void => {
     const required = new Set(requiredOf(parent))
     for (const [name, child] of Object.entries(propertiesOf(parent))) {
       const path = [...parentPath, { kind: 'property', name } as const]

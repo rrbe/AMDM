@@ -57,7 +57,7 @@ describe('JSON import auto-detection', () => {
   it('keeps integer tokens exact in arrays, nested documents and JSONL', async () => {
     const [first, second] = await parse(
       '{"_id":9007199254740993,"a":[9223372036854775807,{"min":-9223372036854775808}]}\n' +
-      '{"_id":9007199254740992,"s":"9007199254740993","raw":{"$numberLong":"9007199254740993"}}'
+        '{"_id":9007199254740992,"s":"9007199254740993","raw":{"$numberLong":"9007199254740993"}}'
     )
     expect(first._id).toBeInstanceOf(Long)
     expect(first._id.toString()).toBe('9007199254740993')
@@ -69,7 +69,8 @@ describe('JSON import auto-detection', () => {
   })
 
   it.each(['9223372036854775808', '-9223372036854775809', '{"$numberLong":"9223372036854775808"}'])(
-    'rejects integers outside signed BSON Long range (%s)', async (value) => {
+    'rejects integers outside signed BSON Long range (%s)',
+    async (value) => {
       await expect(parse('{"n":' + value + '}')).rejects.toThrow(/64-bit/)
     }
   )
@@ -94,7 +95,10 @@ describe('JSON import auto-detection', () => {
     expect(await parse('  ')).toEqual([])
   })
 
-  it.each(['[{},]', '[{}', '{}{}', '{}\n{', '[{}{}]', '{}\n[]', '[{},42]', '{}]'])('rejects malformed input %s', async (text) => {
-    await expect(parse(text)).rejects.toThrow()
-  })
+  it.each(['[{},]', '[{}', '{}{}', '{}\n{', '[{}{}]', '{}\n[]', '[{},42]', '{}]'])(
+    'rejects malformed input %s',
+    async (text) => {
+      await expect(parse(text)).rejects.toThrow()
+    }
+  )
 })

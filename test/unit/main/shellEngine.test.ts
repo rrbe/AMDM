@@ -10,10 +10,19 @@ import { executeShell } from '../../../src/main/mongo/shellEngine'
 const client = {}
 
 describe('query execution', () => {
-  it.each([undefined, 'legacy', 'mongosh'])('always uses Mongosh with stored runtime %s', async (runtime) => {
-    vi.mocked(runMongoshOnClient).mockResolvedValue({ kind: 'value', data: 42 })
-    const request = { connectionId: 'c', database: 'test', code: '42', runtime } as ShellRequest
-    await expect(executeShell(request, 0, { getClient: () => client } as unknown as SessionManager)).resolves.toMatchObject({ kind: 'value', data: 42 })
-    expect(runMongoshOnClient).toHaveBeenLastCalledWith(client, '42', expect.objectContaining({ database: 'test' }))
-  })
+  it.each([undefined, 'legacy', 'mongosh'])(
+    'always uses Mongosh with stored runtime %s',
+    async (runtime) => {
+      vi.mocked(runMongoshOnClient).mockResolvedValue({ kind: 'value', data: 42 })
+      const request = { connectionId: 'c', database: 'test', code: '42', runtime } as ShellRequest
+      await expect(
+        executeShell(request, 0, { getClient: () => client } as unknown as SessionManager)
+      ).resolves.toMatchObject({ kind: 'value', data: 42 })
+      expect(runMongoshOnClient).toHaveBeenLastCalledWith(
+        client,
+        '42',
+        expect.objectContaining({ database: 'test' })
+      )
+    }
+  )
 })

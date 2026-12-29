@@ -21,13 +21,21 @@ export function useResultFieldInfo(docs: ResultRows, enabled: boolean, appendKey
     }
     const controller = new AbortController()
     void prepareResultFieldInfo(docs, controller.signal).then(
-      (info) => { if (!controller.signal.aborted) setPrepared({ docs, appendKey, info }) },
-      (error: Error) => { if (!controller.signal.aborted) setPrepared({ docs, appendKey, error }) }
+      (info) => {
+        if (!controller.signal.aborted) setPrepared({ docs, appendKey, info })
+      },
+      (error: Error) => {
+        if (!controller.signal.aborted) setPrepared({ docs, appendKey, error })
+      }
     )
     return () => controller.abort()
   }, [docs, enabled, appendKey])
   if (!enabled) return undefined
   if (prepared?.docs === docs && prepared.error) throw prepared.error
-  return cachedResultFieldInfo(docs) ??
-    (prepared?.docs === docs || (appendKey && prepared?.appendKey === appendKey) ? prepared?.info : undefined)
+  return (
+    cachedResultFieldInfo(docs) ??
+    (prepared?.docs === docs || (appendKey && prepared?.appendKey === appendKey)
+      ? prepared?.info
+      : undefined)
+  )
 }

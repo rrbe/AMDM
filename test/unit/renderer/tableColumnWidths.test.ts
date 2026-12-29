@@ -7,7 +7,10 @@ afterEach(() => vi.unstubAllGlobals())
 it('reuses table widths only for the same rows, field set, fonts and time zone', () => {
   const measureText = vi.fn((text: string) => ({ width: text.length * 8 }))
   const fonts = { status: 'loading' }
-  vi.stubGlobal('document', { fonts, createElement: () => ({ getContext: () => ({ measureText }) }) })
+  vi.stubGlobal('document', {
+    fonts,
+    createElement: () => ({ getContext: () => ({ measureText }) })
+  })
   vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: (name: string) => name }))
   const docs = [{ a: 'alpha', b: 'bravo' }]
   const columns = deriveTableColumnGroups(docs, 'inline').flatMap((group) => group.columns)

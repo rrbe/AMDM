@@ -62,7 +62,10 @@ function newTaskId(): string {
 function defaultExportFileName(source: ExportModalSource): string {
   const now = new Date()
   const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-  const name = source.kind === 'collection' ? source.collection : (source.suggestedName ?? source.collection ?? 'result')
+  const name =
+    source.kind === 'collection'
+      ? source.collection
+      : (source.suggestedName ?? source.collection ?? 'result')
   return `${sanitizeExportBaseName(name)}-${date}`
 }
 
@@ -72,7 +75,15 @@ function resultRangeLabel(i18nKey: string, count: number, active: boolean): Reac
       i18nKey={i18nKey}
       count={count}
       values={{ value: count.toLocaleString() }}
-      components={{ count: <strong className={active ? 'font-semibold tabular-nums text-foreground' : 'font-normal tabular-nums'} /> }}
+      components={{
+        count: (
+          <strong
+            className={
+              active ? 'font-semibold tabular-nums text-foreground' : 'font-normal tabular-nums'
+            }
+          />
+        )
+      }}
     />
   )
 }
@@ -101,7 +112,9 @@ export function ExportModal({ source, onClose }: ExportModalProps): React.JSX.El
   const [includeHeader, setIncludeHeader] = useState(true)
   const [utf8Bom, setUtf8Bom] = useState(platformDefaults.utf8Bom)
   const [lineEnding, setLineEnding] = useState<'lf' | 'crlf'>(platformDefaults.lineEnding)
-  const [delimiter, setDelimiter] = useState<TabularDelimiter>(initialExportFormat === 'tsv' ? '\t' : ',')
+  const [delimiter, setDelimiter] = useState<TabularDelimiter>(
+    initialExportFormat === 'tsv' ? '\t' : ','
+  )
   const [worksheetName, setWorksheetName] = useState(
     source.kind === 'collection' ? source.collection : (source.collection ?? 'Result')
   )
@@ -121,7 +134,9 @@ export function ExportModal({ source, onClose }: ExportModalProps): React.JSX.El
     void chooseExportDirectory(true).then((selection) => {
       if (!cancelled) setDirectory(selection)
     })
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+    }
   }, [chooseExportDirectory])
 
   useEffect(
@@ -138,13 +153,16 @@ export function ExportModal({ source, onClose }: ExportModalProps): React.JSX.El
     const bytes = serialize(EJSON.deserialize(jsonFormatExamples[0], { relaxed: false }))
     const lines: string[] = []
     for (let offset = 0; offset < bytes.length; offset += 16) {
-      const hex = Array.from(bytes.subarray(offset, offset + 16), (byte) => byte.toString(16).padStart(2, '0')).join(' ')
+      const hex = Array.from(bytes.subarray(offset, offset + 16), (byte) =>
+        byte.toString(16).padStart(2, '0')
+      ).join(' ')
       lines.push(`${offset.toString(16).padStart(4, '0')}  ${hex}`)
     }
     return lines.join('\n')
   }, [format])
   const selectedCount = source.kind === 'result' ? source.selectedIndexes.length : 0
-  const sourceLabel = source.database && source.collection ? `${source.database}.${source.collection}` : ''
+  const sourceLabel =
+    source.database && source.collection ? `${source.database}.${source.collection}` : ''
   const lineEndings = [
     { label: t('io.lineEndingCrlf'), value: 'crlf' },
     { label: t('io.lineEndingLf'), value: 'lf' }
@@ -166,10 +184,17 @@ export function ExportModal({ source, onClose }: ExportModalProps): React.JSX.El
     { value: 'bson', label: 'BSON' }
   ] satisfies Array<{ value: ExportFormat; label: string }>
   const jsonEncodings = ['plain', 'relaxed', 'canonical'] as const
-  const rangeLabels = source.kind === 'result' ? {
-    current: resultRangeLabel(source.paginated ? 'io.pageCount' : 'io.currentCount', source.documents.length, scope === 'current'),
-    selection: resultRangeLabel('io.selectedCount', selectedCount, scope === 'selection')
-  } : null
+  const rangeLabels =
+    source.kind === 'result'
+      ? {
+          current: resultRangeLabel(
+            source.paginated ? 'io.pageCount' : 'io.currentCount',
+            source.documents.length,
+            scope === 'current'
+          ),
+          selection: resultRangeLabel('io.selectedCount', selectedCount, scope === 'selection')
+        }
+      : null
 
   const stop = async (close: boolean): Promise<void> => {
     if (!taskId || stopping) return
@@ -246,11 +271,18 @@ export function ExportModal({ source, onClose }: ExportModalProps): React.JSX.El
         limit: Number.isFinite(parsedLimit) && parsedLimit > 0 ? parsedLimit : undefined,
         gzip: format === 'bson' ? gzip : undefined
       }
-    } else if (source.resultId && source.connectionId && source.sessionOwner &&
-      useAppStore.getState().catalogs[source.connectionId]?.owner === source.sessionOwner) {
+    } else if (
+      source.resultId &&
+      source.connectionId &&
+      source.sessionOwner &&
+      useAppStore.getState().catalogs[source.connectionId]?.owner === source.sessionOwner
+    ) {
       request = {
-        ...common, source: 'cachedResult', resultId: source.resultId,
-        skip: source.skip, count: source.documents.length,
+        ...common,
+        source: 'cachedResult',
+        resultId: source.resultId,
+        skip: source.skip,
+        count: source.documents.length,
         indexes: scope === 'selection' ? source.selectedIndexes : undefined
       }
     } else {
@@ -258,8 +290,10 @@ export function ExportModal({ source, onClose }: ExportModalProps): React.JSX.El
         ...common,
         source: 'result',
         format: format as ResultExportFormat,
-        documents: scope === 'selection'
-          ? source.selectedIndexes.map((index) => source.documents.at(index)) : toDocuments(source.documents)
+        documents:
+          scope === 'selection'
+            ? source.selectedIndexes.map((index) => source.documents.at(index))
+            : toDocuments(source.documents)
       }
     }
 
@@ -299,7 +333,9 @@ export function ExportModal({ source, onClose }: ExportModalProps): React.JSX.El
     ? t('io.revealExportedFileInFinder')
     : t('io.revealExportedFileInFileManager')
   const progressPercent =
-    progress?.total && progress.total > 0 ? Math.min(100, (progress.processed / progress.total) * 100) : null
+    progress?.total && progress.total > 0
+      ? Math.min(100, (progress.processed / progress.total) * 100)
+      : null
 
   return (
     <Modal
@@ -308,30 +344,43 @@ export function ExportModal({ source, onClose }: ExportModalProps): React.JSX.El
       nonModal
       movable
       size="lg"
-      titleMeta={rangeLabels ? (
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-          {sourceLabel && <span className="min-w-0 truncate" title={sourceLabel}>{sourceLabel}</span>}
-          <RadioGroup<ResultExportScope>
-            render={<span />}
-            value={scope}
-            onValueChange={(value) => {
-              setScope(value)
-              setResult(null)
-            }}
-            disabled={running}
-            aria-label={t('io.range')}
-            className="flex flex-wrap gap-2"
-          >
-            {(['current', 'selection'] as const).map((value) => (
-              <Radio key={value} value={value} render={<button type="button" />} nativeButton
-                disabled={value === 'selection' && selectedCount === 0}
-                className="cursor-pointer rounded-md border-0 bg-[var(--surface-control)] px-2.5 py-1.5 text-[12px] text-muted-foreground outline-none hover:bg-[var(--interaction-hover)] focus-visible:shadow-[0_0_0_3px_var(--focus-soft)] data-[checked]:bg-[var(--interaction-pressed)] data-[checked]:text-foreground disabled:cursor-default disabled:opacity-50">
-                {rangeLabels[value]}
-              </Radio>
-            ))}
-          </RadioGroup>
-        </span>
-      ) : `${sourceLabel ? `${sourceLabel} · ` : ''}${t('io.entireCollection')}`}
+      titleMeta={
+        rangeLabels ? (
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            {sourceLabel && (
+              <span className="min-w-0 truncate" title={sourceLabel}>
+                {sourceLabel}
+              </span>
+            )}
+            <RadioGroup<ResultExportScope>
+              render={<span />}
+              value={scope}
+              onValueChange={(value) => {
+                setScope(value)
+                setResult(null)
+              }}
+              disabled={running}
+              aria-label={t('io.range')}
+              className="flex flex-wrap gap-2"
+            >
+              {(['current', 'selection'] as const).map((value) => (
+                <Radio
+                  key={value}
+                  value={value}
+                  render={<button type="button" />}
+                  nativeButton
+                  disabled={value === 'selection' && selectedCount === 0}
+                  className="cursor-pointer rounded-md border-0 bg-[var(--surface-control)] px-2.5 py-1.5 text-[12px] text-muted-foreground outline-none hover:bg-[var(--interaction-hover)] focus-visible:shadow-[0_0_0_3px_var(--focus-soft)] data-[checked]:bg-[var(--interaction-pressed)] data-[checked]:text-foreground disabled:cursor-default disabled:opacity-50"
+                >
+                  {rangeLabels[value]}
+                </Radio>
+              ))}
+            </RadioGroup>
+          </span>
+        ) : (
+          `${sourceLabel ? `${sourceLabel} · ` : ''}${t('io.entireCollection')}`
+        )
+      }
       className="h-[640px]"
       bodyClassName="flex-1"
       footer={
@@ -411,8 +460,13 @@ export function ExportModal({ source, onClose }: ExportModalProps): React.JSX.El
           className="flex gap-2"
         >
           {formats.map((option) => (
-            <Radio key={option.value} value={option.value} render={<button type="button" />} nativeButton
-              className="flex-1 cursor-pointer rounded-md border-0 bg-[var(--surface-control)] px-3 py-2 text-[12px] text-muted-foreground outline-none hover:bg-[var(--interaction-hover)] focus-visible:shadow-[0_0_0_3px_var(--focus-soft)] data-[checked]:bg-[var(--interaction-pressed)] data-[checked]:text-foreground data-[checked]:font-semibold">
+            <Radio
+              key={option.value}
+              value={option.value}
+              render={<button type="button" />}
+              nativeButton
+              className="flex-1 cursor-pointer rounded-md border-0 bg-[var(--surface-control)] px-3 py-2 text-[12px] text-muted-foreground outline-none hover:bg-[var(--interaction-hover)] focus-visible:shadow-[0_0_0_3px_var(--focus-soft)] data-[checked]:bg-[var(--interaction-pressed)] data-[checked]:text-foreground data-[checked]:font-semibold"
+            >
               {option.label}
             </Radio>
           ))}
@@ -422,13 +476,28 @@ export function ExportModal({ source, onClose }: ExportModalProps): React.JSX.El
       {isJson && (
         <section className="flex flex-col gap-3">
           <div className="grid grid-cols-[140px_minmax(0,1fr)] [&>label]:whitespace-nowrap items-center gap-3">
-            <span className="whitespace-nowrap text-xs text-muted-foreground">{t('result.advancedCopy.layout')}</span>
-            <RadioGroup<ExportFormat> value={format} onValueChange={onFormatChange} disabled={running}
-              aria-label={t('result.advancedCopy.layout')} className="flex gap-4">
+            <span className="whitespace-nowrap text-xs text-muted-foreground">
+              {t('result.advancedCopy.layout')}
+            </span>
+            <RadioGroup<ExportFormat>
+              value={format}
+              onValueChange={onFormatChange}
+              disabled={running}
+              aria-label={t('result.advancedCopy.layout')}
+              className="flex gap-4"
+            >
               {(['json', 'jsonl'] as const).map((value) => (
-                <Radio key={value} value={value} render={<button type="button" />} nativeButton
-                  className="flex cursor-pointer items-center gap-2 rounded-md border-0 bg-transparent px-1 py-1 text-xs text-foreground outline-none focus-visible:shadow-[0_0_0_3px_var(--focus-soft)]">
-                  <span aria-hidden className="flex size-3.5 items-center justify-center rounded-full border border-[var(--separator-strong)]">
+                <Radio
+                  key={value}
+                  value={value}
+                  render={<button type="button" />}
+                  nativeButton
+                  className="flex cursor-pointer items-center gap-2 rounded-md border-0 bg-transparent px-1 py-1 text-xs text-foreground outline-none focus-visible:shadow-[0_0_0_3px_var(--focus-soft)]"
+                >
+                  <span
+                    aria-hidden
+                    className="flex size-3.5 items-center justify-center rounded-full border border-[var(--separator-strong)]"
+                  >
                     {format === value && <span className="size-2 rounded-full bg-current" />}
                   </span>
                   {value === 'json' ? 'JSON' : 'JSONL'}
@@ -437,18 +506,37 @@ export function ExportModal({ source, onClose }: ExportModalProps): React.JSX.El
             </RadioGroup>
           </div>
           <div className="grid grid-cols-[140px_minmax(0,1fr)] [&>label]:whitespace-nowrap items-center gap-3">
-            <span className="whitespace-nowrap text-xs text-muted-foreground">{t('io.jsonEncoding')}</span>
-            <RadioGroup<JsonEncoding> value={jsonEncoding} onValueChange={setJsonEncoding} disabled={running}
-              aria-label={t('io.jsonEncoding')} className="flex flex-wrap gap-4">
+            <span className="whitespace-nowrap text-xs text-muted-foreground">
+              {t('io.jsonEncoding')}
+            </span>
+            <RadioGroup<JsonEncoding>
+              value={jsonEncoding}
+              onValueChange={setJsonEncoding}
+              disabled={running}
+              aria-label={t('io.jsonEncoding')}
+              className="flex flex-wrap gap-4"
+            >
               {jsonEncodings.map((value) => (
-                <Tooltip key={value} content={`${t(`result.advancedCopy.${value}.usage`)} ${t(`result.advancedCopy.${value}.types`)}`}>
-                <Radio value={value} render={<button type="button" />} nativeButton
-                  className="flex cursor-pointer items-center gap-2 rounded-md border-0 bg-transparent px-1 py-1 text-xs text-foreground outline-none focus-visible:shadow-[0_0_0_3px_var(--focus-soft)]">
-                  <span aria-hidden className="flex size-3.5 items-center justify-center rounded-full border border-[var(--separator-strong)]">
-                    {jsonEncoding === value && <span className="size-2 rounded-full bg-current" />}
-                  </span>
-                  {t(`result.advancedCopy.${value}.name`)}
-                </Radio>
+                <Tooltip
+                  key={value}
+                  content={`${t(`result.advancedCopy.${value}.usage`)} ${t(`result.advancedCopy.${value}.types`)}`}
+                >
+                  <Radio
+                    value={value}
+                    render={<button type="button" />}
+                    nativeButton
+                    className="flex cursor-pointer items-center gap-2 rounded-md border-0 bg-transparent px-1 py-1 text-xs text-foreground outline-none focus-visible:shadow-[0_0_0_3px_var(--focus-soft)]"
+                  >
+                    <span
+                      aria-hidden
+                      className="flex size-3.5 items-center justify-center rounded-full border border-[var(--separator-strong)]"
+                    >
+                      {jsonEncoding === value && (
+                        <span className="size-2 rounded-full bg-current" />
+                      )}
+                    </span>
+                    {t(`result.advancedCopy.${value}.name`)}
+                  </Radio>
                 </Tooltip>
               ))}
             </RadioGroup>
@@ -465,7 +553,9 @@ export function ExportModal({ source, onClose }: ExportModalProps): React.JSX.El
             </div>
           )}
           <div className="mt-1">
-            <div className="mb-1 text-xs text-muted-foreground">{t('result.advancedCopy.example')}</div>
+            <div className="mb-1 text-xs text-muted-foreground">
+              {t('result.advancedCopy.example')}
+            </div>
             <pre className="m-0 box-border h-[200px] overflow-auto rounded-md bg-[var(--surface-inset)] p-3 font-mono text-[11px] leading-relaxed">
               {format === 'json'
                 ? prettyPrint
@@ -480,7 +570,9 @@ export function ExportModal({ source, onClose }: ExportModalProps): React.JSX.El
       {format === 'bson' && (
         <section>
           <div className="mb-1 text-xs text-muted-foreground">{t('io.bsonExample')}</div>
-          <pre className="m-0 box-border h-[200px] overflow-auto rounded-md bg-[var(--surface-inset)] p-3 font-mono text-[11px] leading-relaxed">{bsonExample}</pre>
+          <pre className="m-0 box-border h-[200px] overflow-auto rounded-md bg-[var(--surface-inset)] p-3 font-mono text-[11px] leading-relaxed">
+            {bsonExample}
+          </pre>
         </section>
       )}
 
@@ -497,7 +589,12 @@ export function ExportModal({ source, onClose }: ExportModalProps): React.JSX.El
           </label>
           {(format === 'csv' || format === 'tsv') && (
             <label className="io-check">
-              <input type="checkbox" disabled={running} checked={utf8Bom} onChange={(event) => setUtf8Bom(event.target.checked)} />
+              <input
+                type="checkbox"
+                disabled={running}
+                checked={utf8Bom}
+                onChange={(event) => setUtf8Bom(event.target.checked)}
+              />
               <span>{t('io.utf8Bom')}</span>
             </label>
           )}
@@ -575,7 +672,12 @@ export function ExportModal({ source, onClose }: ExportModalProps): React.JSX.El
       {source.kind === 'collection' && format === 'bson' && (
         <div className="form-row">
           <label className="io-check">
-            <input type="checkbox" disabled={running} checked={gzip} onChange={(event) => setGzip(event.target.checked)} />
+            <input
+              type="checkbox"
+              disabled={running}
+              checked={gzip}
+              onChange={(event) => setGzip(event.target.checked)}
+            />
             <span>{t('io.gzip')}</span>
           </label>
         </div>

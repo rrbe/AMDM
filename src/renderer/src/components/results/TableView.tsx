@@ -1,9 +1,30 @@
 import { toDocuments, type ResultRows } from '@renderer/lib/resultRows'
 import { IS_WEB } from '@renderer/lib/platform'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { defaultRangeExtractor, useVirtualizer } from '@tanstack/react-virtual'
-import { ArrowDown, ArrowUp, Braces, ChevronsUpDown, Copy, Eye, ListFilter, Pencil, Table2, TextCursorInput, Trash2 } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowUp,
+  Braces,
+  ChevronsUpDown,
+  Copy,
+  Eye,
+  ListFilter,
+  Pencil,
+  Table2,
+  TextCursorInput,
+  Trash2
+} from 'lucide-react'
 import type { CollectionSort } from '@shared/types'
 import { formatScalar, isExtended } from '@renderer/lib/ejson'
 import { toInlineJsonTokens } from '@renderer/lib/format'
@@ -44,7 +65,11 @@ import { Tooltip } from '@renderer/components/ui/Tooltip'
 import { resourcePreview } from '@renderer/lib/resourcePreview'
 import { ResourcePreview, useResourcePreviewSettings } from './ResourcePreview'
 import { AdvancedJsonCopyModal } from './AdvancedJsonCopyModal'
-import { jsonCopyMenuItems, resultExportMenuItem, type ExportDocuments } from './documentFormatMenus'
+import {
+  jsonCopyMenuItems,
+  resultExportMenuItem,
+  type ExportDocuments
+} from './documentFormatMenus'
 import { useResultTimeZone } from './ResultTimeZone'
 
 /**
@@ -135,7 +160,9 @@ export function TableView({
   const [editError, setEditError] = useState<string | null>(null)
   const autoWidth = useAppStore((s) => s.settings.tableAutoWidth)
   const timeZone = useResultTimeZone()
-  const [colWidths, setColWidths] = useState(() => getActiveResult(useAppStore.getState())?.tableColumnWidths ?? {})
+  const [colWidths, setColWidths] = useState(
+    () => getActiveResult(useAppStore.getState())?.tableColumnWidths ?? {}
+  )
   const [tableSort, setTableSort] = useState<TableSortState | null>(null)
   const [draggingGroup, setDraggingGroup] = useState<string | null>(null)
   const endColumnDrag = useCallback(() => setDraggingGroup(null), [])
@@ -160,7 +187,7 @@ export function TableView({
   }, [derivedGroups, columnOrder, idFirst])
   const columns = useMemo(() => groups.flatMap((group) => group.columns), [groups])
   const measuredWidths = useMemo(
-    () => autoWidth ? measureTableColumnWidths(columns, displayDocs, fontSize, timeZone) : null,
+    () => (autoWidth ? measureTableColumnWidths(columns, displayDocs, fontSize, timeZone) : null),
     [autoWidth, columns, displayDocs, fontSize, timeZone]
   )
   const [widthLimit, setWidthLimit] = useState(MAX_AUTO_WIDTH)
@@ -168,17 +195,24 @@ export function TableView({
   useLayoutEffect(() => {
     const element = parentRef.current
     if (!autoWidth || !showTable || !element) return
-    const resize = (): void => setWidthLimit(Math.min(MAX_AUTO_WIDTH, Math.floor(element.clientWidth * 0.3)))
+    const resize = (): void =>
+      setWidthLimit(Math.min(MAX_AUTO_WIDTH, Math.floor(element.clientWidth * 0.3)))
     resize()
     const observer = new ResizeObserver(resize)
     observer.observe(element)
     return () => observer.disconnect()
   }, [autoWidth, showTable])
-  const widthOf = useCallback((column: TableColumn): number => {
-    if (colWidths[column.id] !== undefined) return colWidths[column.id]
-    if (measuredWidths) return Math.max(MIN_COL_WIDTH, Math.min(widthLimit, measuredWidths.get(column.id)!))
-    return column.path[0] === '_id' ? Math.max(COL_WIDTH, Math.ceil(fontSize * 0.61 * 24) + 28) : COL_WIDTH
-  }, [colWidths, measuredWidths, widthLimit, fontSize])
+  const widthOf = useCallback(
+    (column: TableColumn): number => {
+      if (colWidths[column.id] !== undefined) return colWidths[column.id]
+      if (measuredWidths)
+        return Math.max(MIN_COL_WIDTH, Math.min(widthLimit, measuredWidths.get(column.id)!))
+      return column.path[0] === '_id'
+        ? Math.max(COL_WIDTH, Math.ceil(fontSize * 0.61 * 24) + 28)
+        : COL_WIDTH
+    },
+    [colWidths, measuredWidths, widthLimit, fontSize]
+  )
 
   // Drag a header cell's right-edge handle to resize that column.
   const startColResize = (col: TableColumn, e: MouseEvent): void => {
@@ -195,22 +229,28 @@ export function TableView({
     const onUp = (): void => {
       window.removeEventListener('mousemove', onMove)
       window.removeEventListener('mouseup', onUp)
-      if (resultId && widths !== colWidths) useAppStore.getState().setTableColumnWidths(resultId, widths)
+      if (resultId && widths !== colWidths)
+        useAppStore.getState().setTableColumnWidths(resultId, widths)
     }
     window.addEventListener('mousemove', onMove)
     window.addEventListener('mouseup', onUp)
   }
 
   useEffect(() => {
-    setSelectedCell((cell) => cell && columns.some((column) => column.id === cell.col.id) ? cell : null)
-    setEditing((cell) => cell && columns.some((column) => column.id === cell.col.id) ? cell : null)
+    setSelectedCell((cell) =>
+      cell && columns.some((column) => column.id === cell.col.id) ? cell : null
+    )
+    setEditing((cell) =>
+      cell && columns.some((column) => column.id === cell.col.id) ? cell : null
+    )
   }, [columns])
   const hasPinnedId = idFirst && groups[0]?.key === '_id'
   const groupStyle = (width: number, groupIndex: number): CSSProperties =>
     hasPinnedId && groupIndex === 0
       ? { width, left: INDEX_COL_WIDTH }
       : columnStyle(width, groupIndex - Number(hasPinnedId))
-  const headerHeight = (fontSize + 11) * (groups.some((group) => group.columns[0].path.length > 1) ? 2 : 1)
+  const headerHeight =
+    (fontSize + 11) * (groups.some((group) => group.columns[0].path.length > 1) ? 2 : 1)
   const groupLayout = useMemo(() => {
     let left = INDEX_COL_WIDTH
     return groups.map((group) => {
@@ -220,7 +260,10 @@ export function TableView({
       return item
     })
   }, [groups, widthOf])
-  const reorderLayout = useMemo(() => groupLayout.slice(Number(hasPinnedId)), [groupLayout, hasPinnedId])
+  const reorderLayout = useMemo(
+    () => groupLayout.slice(Number(hasPinnedId)),
+    [groupLayout, hasPinnedId]
+  )
   const moveColumn = useCallback(
     (source: string, target: string) => {
       if (source === target) return
@@ -233,11 +276,26 @@ export function TableView({
     },
     [groups, setColumnOrder]
   )
-  useHorizontalReorder(parentRef, JSON.stringify(groups), COLUMN_REORDER, moveColumn, setDraggingGroup, endColumnDrag, reorderLayout)
+  useHorizontalReorder(
+    parentRef,
+    JSON.stringify(groups),
+    COLUMN_REORDER,
+    moveColumn,
+    setDraggingGroup,
+    endColumnDrag,
+    reorderLayout
+  )
   const sortColumnId = columns.find((column) => column.id === tableSort?.column)?.id
   const order = useMemo(() => {
-    const sort = tableSort && sortColumnId ? { ...tableSort, column: JSON.parse(sortColumnId) as string[] } : null
-    return sort ? sortTableRows(docs, sort, tableI18n.resolvedLanguage ?? tableI18n.language).map((row) => row.sourceIndex) : null
+    const sort =
+      tableSort && sortColumnId
+        ? { ...tableSort, column: JSON.parse(sortColumnId) as string[] }
+        : null
+    return sort
+      ? sortTableRows(docs, sort, tableI18n.resolvedLanguage ?? tableI18n.language).map(
+          (row) => row.sourceIndex
+        )
+      : null
   }, [docs, sortColumnId, tableSort, tableI18n.resolvedLanguage, tableI18n.language])
 
   useEffect(() => {
@@ -252,13 +310,18 @@ export function TableView({
   })
 
   const columnLayout = useMemo(
-    () => groups.flatMap((group, groupIndex) =>
-      group.columns.map((column) => ({ column, groupIndex, width: widthOf(column) }))
-    ),
+    () =>
+      groups.flatMap((group, groupIndex) =>
+        group.columns.map((column) => ({ column, groupIndex, width: widthOf(column) }))
+      ),
     [groups, widthOf]
   )
-  const draggingColumnIndex = columnLayout.findIndex((entry) => groups[entry.groupIndex].key === draggingGroup)
-  const focusedColumnIndex = columns.findIndex((column) => column.id === (editing?.col.id ?? selectedCell?.col.id))
+  const draggingColumnIndex = columnLayout.findIndex(
+    (entry) => groups[entry.groupIndex].key === draggingGroup
+  )
+  const focusedColumnIndex = columns.findIndex(
+    (column) => column.id === (editing?.col.id ?? selectedCell?.col.id)
+  )
   const columnVirtualizer = useVirtualizer({
     horizontal: true,
     count: columns.length,
@@ -306,7 +369,10 @@ export function TableView({
       const picked = order ? order.map((index) => docs.at(index)) : toDocuments(docs)
       return toPlainJson(picked.length === 1 ? picked[0] : picked)
     }
-    return tableCellCopyText(docs, selectedCell ? { row: selectedCell.row, col: selectedCell.col.path } : null)
+    return tableCellCopyText(
+      docs,
+      selectedCell ? { row: selectedCell.row, col: selectedCell.col.path } : null
+    )
   })
 
   // Core row-selection logic shared by cell clicks and the # handle: plain = just
@@ -327,7 +393,12 @@ export function TableView({
     setAnchorRow(anchor)
   }
   // Single-click a cell: select its whole row AND focus that cell (cell overlay).
-  const clickCell = (visibleRow: number, sourceRow: number, col: TableColumn, e: MouseEvent): void => {
+  const clickCell = (
+    visibleRow: number,
+    sourceRow: number,
+    col: TableColumn,
+    e: MouseEvent
+  ): void => {
     setSelectedCell({ row: sourceRow, col })
     applyRowSelection(visibleRow, e)
   }
@@ -392,7 +463,8 @@ export function TableView({
       onSelectedDocIndexesChange(new Set([row]))
       setAnchorRow(row)
     }
-    const copyCol = selectedRows.has(row) && (selectedRows.size > 1 || selectedCell === null) ? null : col
+    const copyCol =
+      selectedRows.has(row) && (selectedRows.size > 1 || selectedCell === null) ? null : col
     setSelectedCell(copyCol ? { row, col: copyCol } : null)
     const doc = docs.at(row)
     const source: JsonPreviewSource | undefined = docCtx
@@ -402,16 +474,30 @@ export function TableView({
       {
         label: t('result.dataMenu.view'),
         icon: <Eye size={16} strokeWidth={1.8} aria-hidden="true" />,
-        onClick: () => setPreview({ title: t('result.documentPreviewTitle'), value: doc, documentView: true, source })
+        onClick: () =>
+          setPreview({
+            title: t('result.documentPreviewTitle'),
+            value: doc,
+            documentView: true,
+            source
+          })
       },
-      { label: t('result.selectFields'), icon: <ListFilter size={16} strokeWidth={1.8} aria-hidden="true" />, onClick: onSelectFields }
+      {
+        label: t('result.selectFields'),
+        icon: <ListFilter size={16} strokeWidth={1.8} aria-hidden="true" />,
+        onClick: onSelectFields
+      }
     ]
     if (docCtx && docHasId(doc)) {
       items.push({
         label: t('result.dataMenu.edit'),
         icon: <Pencil size={16} strokeWidth={1.8} aria-hidden="true" />,
         children: [
-          { label: t('table.editDoc'), icon: <Pencil size={16} strokeWidth={1.8} aria-hidden="true" />, onClick: () => setEditIndex(row) },
+          {
+            label: t('table.editDoc'),
+            icon: <Pencil size={16} strokeWidth={1.8} aria-hidden="true" />,
+            onClick: () => setEditIndex(row)
+          },
           {
             label: t('table.editCell'),
             icon: <Pencil size={16} strokeWidth={1.8} aria-hidden="true" />,
@@ -477,7 +563,12 @@ export function TableView({
     />
   )
 
-  if (loading) return <div className="center-msg muted" aria-busy="true">{t('common.loading')}</div>
+  if (loading)
+    return (
+      <div className="center-msg muted" aria-busy="true">
+        {t('common.loading')}
+      </div>
+    )
 
   return (
     <div
@@ -491,7 +582,8 @@ export function TableView({
       tabIndex={-1}
       onMouseDown={(e) => {
         if (!e.currentTarget.contains(e.target as Node)) return
-        if (!(e.target as HTMLElement).closest('input, textarea, .cm-editor')) claimCopyFocus(parentRef.current)
+        if (!(e.target as HTMLElement).closest('input, textarea, .cm-editor'))
+          claimCopyFocus(parentRef.current)
       }}
       onKeyDown={(event) => {
         if (!docs.length || !handleSelectAllShortcut(event)) return
@@ -499,7 +591,10 @@ export function TableView({
         onSelectedDocIndexesChange(allDocumentIndexes(docs.length))
       }}
     >
-      <div className="tbl" style={{ width: totalWidth, height: rowVirtualizer.getTotalSize() + headerHeight }}>
+      <div
+        className="tbl"
+        style={{ width: totalWidth, height: rowVirtualizer.getTotalSize() + headerHeight }}
+      >
         {/* Sticky header */}
         <div className="tbl-head" style={{ width: totalWidth, height: headerHeight }}>
           <div className="tbl-th idx" style={{ width: INDEX_COL_WIDTH }}>
@@ -509,30 +604,43 @@ export function TableView({
             const group = groups[groupIndex]
             const layout = groupLayout[groupIndex]
             return (
-            <div
-              key={group.key}
-              className={`tbl-column-group${idFirst && group.key === '_id' ? ' tbl-pinned-id' : ''}`}
-              data-column={group.key}
-              style={hasPinnedId && groupIndex === 0
-                ? groupStyle(layout.width, groupIndex)
-                : { ...groupStyle(layout.width, groupIndex), position: 'absolute', left: layout.left }}
-            >
-              {group.columns[0].path.length > 1 ? (
-                <>
-                  <div className="tbl-group-title" role="columnheader" aria-colspan={group.columns.length}>
-                    <Tooltip content={group.key}>
-                      <span className="tbl-col-label">{group.key}</span>
-                    </Tooltip>
-                  </div>
-                  <div className="tbl-group-children" style={{ position: 'relative' }}>
-                    {items.map((item) => renderColumnHeader(columns[item.index], item.start - layout.left))}
-                  </div>
-                </>
-              ) : (
-                renderColumnHeader(group.columns[0])
-              )}
-            </div>
-          )})}
+              <div
+                key={group.key}
+                className={`tbl-column-group${idFirst && group.key === '_id' ? ' tbl-pinned-id' : ''}`}
+                data-column={group.key}
+                style={
+                  hasPinnedId && groupIndex === 0
+                    ? groupStyle(layout.width, groupIndex)
+                    : {
+                        ...groupStyle(layout.width, groupIndex),
+                        position: 'absolute',
+                        left: layout.left
+                      }
+                }
+              >
+                {group.columns[0].path.length > 1 ? (
+                  <>
+                    <div
+                      className="tbl-group-title"
+                      role="columnheader"
+                      aria-colspan={group.columns.length}
+                    >
+                      <Tooltip content={group.key}>
+                        <span className="tbl-col-label">{group.key}</span>
+                      </Tooltip>
+                    </div>
+                    <div className="tbl-group-children" style={{ position: 'relative' }}>
+                      {items.map((item) =>
+                        renderColumnHeader(columns[item.index], item.start - layout.left)
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  renderColumnHeader(group.columns[0])
+                )}
+              </div>
+            )
+          })}
         </div>
 
         {/* Virtualized rows */}
@@ -607,7 +715,9 @@ export function TableView({
           documentView={preview.documentView}
           documentId={preview.documentId}
           source={preview.source}
-          onValueChange={(value) => setPreview((current) => (current ? { ...current, value } : current))}
+          onValueChange={(value) =>
+            setPreview((current) => (current ? { ...current, value } : current))
+          }
           onClose={() => setPreview(null)}
         />
       )}
@@ -645,7 +755,11 @@ function TableColumnHeader({
 }): React.JSX.Element {
   const { t } = useTranslation()
   const label = t(
-    direction === undefined ? 'table.sortAscending' : direction === 'asc' ? 'table.sortDescending' : 'table.clearSort',
+    direction === undefined
+      ? 'table.sortAscending'
+      : direction === 'asc'
+        ? 'table.sortDescending'
+        : 'table.clearSort',
     {
       column: column.path.join('.')
     }
@@ -656,7 +770,9 @@ function TableColumnHeader({
       data-column-path={column.id}
       style={{ width, ...(left === undefined ? {} : { position: 'absolute', left }) }}
       role="columnheader"
-      aria-sort={direction === undefined ? 'none' : direction === 'asc' ? 'ascending' : 'descending'}
+      aria-sort={
+        direction === undefined ? 'none' : direction === 'asc' ? 'ascending' : 'descending'
+      }
     >
       <Tooltip content={label}>
         <button
@@ -762,7 +878,12 @@ function Cell({
   if (editing) {
     return (
       <div className={cellCls} style={style}>
-        <CellInput initial={editableText(value) ?? ''} error={editError} onCommit={onCommit} onCancel={onCancel} />
+        <CellInput
+          initial={editableText(value) ?? ''}
+          error={editError}
+          onCommit={onCommit}
+          onCancel={onCancel}
+        />
       </div>
     )
   }
@@ -780,7 +901,13 @@ function Cell({
   const resource = resourcePreview(value, previewSettings)
   return (
     <Tooltip
-      content={resource ? () => <ResourcePreview key={resource.url} resource={resource} /> : expandable ? () => formatJsonPreview(value, { timeZone }).text : scalar!.text}
+      content={
+        resource
+          ? () => <ResourcePreview key={resource.url} resource={resource} />
+          : expandable
+            ? () => formatJsonPreview(value, { timeZone }).text
+            : scalar!.text
+      }
       footer={expandable ? openPreviewHint : undefined}
       variant={resource ? 'image' : expandable ? 'code' : 'compact'}
     >
@@ -801,11 +928,15 @@ function Cell({
       >
         {tokens ? (
           tokens.map((token, index) => (
-            <span key={index} className={token.cls}>{token.text}</span>
+            <span key={index} className={token.cls}>
+              {token.text}
+            </span>
           ))
         ) : (
           <span className={`v-${scalar!.type}`}>
-            {column.path[0] === '_id' && scalar!.type === 'objectId' ? plainScalarText(value) : scalar!.text}
+            {column.path[0] === '_id' && scalar!.type === 'objectId'
+              ? plainScalarText(value)
+              : scalar!.text}
           </span>
         )}
       </div>

@@ -18,11 +18,7 @@ describe('deriveColumns', () => {
     expect(deriveColumns([{ b: 1 }, { a: 2 }, { b: 3, c: 4 }])).toEqual(['a', 'b', 'c'])
   })
   it('keeps the union of top-level fields in first-seen order when requested', () => {
-    expect(deriveColumns([{ b: 1 }, { a: 2 }, { b: 3, c: 4 }], 'natural')).toEqual([
-      'b',
-      'a',
-      'c'
-    ])
+    expect(deriveColumns([{ b: 1 }, { a: 2 }, { b: 3, c: 4 }], 'natural')).toEqual(['b', 'a', 'c'])
   })
   it('keeps nested plain objects as a single column', () => {
     expect(deriveColumns([{ address: { city: 'x', zip: '1' } }])).toEqual(['address'])
@@ -78,8 +74,18 @@ describe('deriveTableColumnGroups', () => {
     }
   })
   const docs = [
-    { orderNo: 1001, notified: { shipped: false, transit: true }, tags: ['new'], id: { $oid: OID } },
-    { orderNo: 1002, notified: { delivered: false, details: { attempts: 2 } }, tags: [], id: { $oid: OID } }
+    {
+      orderNo: 1001,
+      notified: { shipped: false, transit: true },
+      tags: ['new'],
+      id: { $oid: OID }
+    },
+    {
+      orderNo: 1002,
+      notified: { delivered: false, details: { attempts: 2 } },
+      tags: [],
+      id: { $oid: OID }
+    }
   ]
 
   it('keeps one column per top-level field in inline mode', () => {
@@ -109,16 +115,26 @@ describe('deriveTableColumnGroups', () => {
   it('applies alphabetical ordering to both header levels', () => {
     const groups = deriveTableColumnGroups(docs, 'grouped', 'alpha')
     expect(groups.map((group) => group.key)).toEqual(['id', 'notified', 'orderNo', 'tags'])
-    expect(groups[1].columns.map((column) => column.label)).toEqual(['delivered', 'details', 'shipped', 'transit'])
+    expect(groups[1].columns.map((column) => column.label)).toEqual([
+      'delivered',
+      'details',
+      'shipped',
+      'transit'
+    ])
   })
 
   it('retains mixed-type and empty fields without discarding their values', () => {
     for (const mixed of [null, 'pending', false, [], { $numberInt: '2' }]) {
       const group = deriveTableColumnGroups([{ field: { a: 1 } }, { field: mixed }], 'grouped')[0]
       expect(group.columns.map((column) => column.path)).toEqual([['field']])
-      expect(cellValue({ field: mixed }, group.columns[0].path)).toEqual({ present: true, value: mixed })
+      expect(cellValue({ field: mixed }, group.columns[0].path)).toEqual({
+        present: true,
+        value: mixed
+      })
     }
-    expect(deriveTableColumnGroups([{ field: {} }], 'grouped')[0].columns[0].path).toEqual(['field'])
+    expect(deriveTableColumnGroups([{ field: {} }], 'grouped')[0].columns[0].path).toEqual([
+      'field'
+    ])
     const sparse = deriveTableColumnGroups([{ field: { a: 1 } }, {}], 'grouped')[0].columns[0]
     expect(cellValue({}, sparse.path).present).toBe(false)
   })
@@ -153,14 +169,16 @@ describe('deriveTableColumnGroups', () => {
       }
     }
     expect(
-      deriveTableColumnGroups([{ field: { a: 1, b: 2, c: 3, d: 4 } }, later], 'auto')[0].columns[0].path
+      deriveTableColumnGroups([{ field: { a: 1, b: 2, c: 3, d: 4 } }, later], 'auto')[0].columns[0]
+        .path
     ).toEqual(['field'])
   })
 
   it('auto preserves mixed values, empty objects, and sparse fields', () => {
     for (const value of [null, 'pending', [], { $numberInt: '2' }]) {
       expect(
-        deriveTableColumnGroups([{ field: { a: 1 } }, {}, { field: value }], 'auto')[0].columns[0].path
+        deriveTableColumnGroups([{ field: { a: 1 } }, {}, { field: value }], 'auto')[0].columns[0]
+          .path
       ).toEqual(['field'])
     }
     expect(deriveTableColumnGroups([{ field: {} }], 'auto')[0].columns[0].path).toEqual(['field'])
@@ -172,7 +190,9 @@ describe('deriveTableColumnGroups', () => {
 
   it('distinguishes literal dotted keys from nested paths', () => {
     const doc = { 'a.b': 1, a: { b: 2, 'c.d': 3 } }
-    const columns = deriveTableColumnGroups([doc], 'grouped', 'natural').flatMap((group) => group.columns)
+    const columns = deriveTableColumnGroups([doc], 'grouped', 'natural').flatMap(
+      (group) => group.columns
+    )
     expect(new Set(columns.map((column) => column.id)).size).toBe(3)
     expect(columns.map((column) => cellValue(doc, column.path).value)).toEqual([1, 2, 3])
   })
@@ -205,7 +225,10 @@ describe('cellValue', () => {
     })
   })
   it('does not descend into an EJSON wrapper parent', () => {
-    expect(cellValue({ id: { $oid: OID } }, 'id.$oid')).toEqual({ present: false, value: undefined })
+    expect(cellValue({ id: { $oid: OID } }, 'id.$oid')).toEqual({
+      present: false,
+      value: undefined
+    })
   })
   it('returns the scalar itself for the (value) column', () => {
     expect(cellValue(5, '(value)')).toEqual({ present: true, value: 5 })
@@ -269,9 +292,9 @@ describe('sortTableRows', () => {
 
   it('uses natural text ordering and keeps equivalent values stable', () => {
     const docs = [{ name: 'item10' }, { name: 'Item2' }, { name: 'item2' }]
-    expect(sortTableRows(docs, { column: 'name', direction: 'asc' }, 'en').map((row) => row.sourceIndex)).toEqual([
-      1, 2, 0
-    ])
+    expect(
+      sortTableRows(docs, { column: 'name', direction: 'asc' }, 'en').map((row) => row.sourceIndex)
+    ).toEqual([1, 2, 0])
   })
 
   it('orders ObjectIds, booleans, arrays, and objects deterministically', () => {
@@ -284,9 +307,9 @@ describe('sortTableRows', () => {
       { value: { $oid: '000000000000000000000001' } },
       { value: { a: 2, b: 1 } }
     ]
-    expect(sortTableRows(docs, { column: 'value', direction: 'asc' }, 'en').map((row) => row.sourceIndex)).toEqual([
-      5, 4, 3, 2, 1, 0, 6
-    ])
+    expect(
+      sortTableRows(docs, { column: 'value', direction: 'asc' }, 'en').map((row) => row.sourceIndex)
+    ).toEqual([5, 4, 3, 2, 1, 0, 6])
   })
 
   it('orders ObjectIds by hexadecimal value instead of numeric collation segments', () => {
@@ -294,9 +317,9 @@ describe('sortTableRows', () => {
       { id: { $oid: '2fffffffffffffffffffffff' } },
       { id: { $oid: '100000000000000000000000' } }
     ]
-    expect(sortTableRows(docs, { column: 'id', direction: 'asc' }, 'en').map((row) => row.sourceIndex)).toEqual([
-      1, 0
-    ])
+    expect(
+      sortTableRows(docs, { column: 'id', direction: 'asc' }, 'en').map((row) => row.sourceIndex)
+    ).toEqual([1, 0])
   })
 
   it('orders BSON Timestamps by time and then increment', () => {
@@ -305,12 +328,12 @@ describe('sortTableRows', () => {
       { ts: { $timestamp: { t: 9, i: 1 } } },
       { ts: { $timestamp: { t: 10, i: 0 } } }
     ]
-    expect(sortTableRows(docs, { column: 'ts', direction: 'asc' }, 'en').map((row) => row.sourceIndex)).toEqual([
-      1, 2, 0
-    ])
-    expect(sortTableRows(docs, { column: 'ts', direction: 'desc' }, 'en').map((row) => row.sourceIndex)).toEqual([
-      0, 2, 1
-    ])
+    expect(
+      sortTableRows(docs, { column: 'ts', direction: 'asc' }, 'en').map((row) => row.sourceIndex)
+    ).toEqual([1, 2, 0])
+    expect(
+      sortTableRows(docs, { column: 'ts', direction: 'desc' }, 'en').map((row) => row.sourceIndex)
+    ).toEqual([0, 2, 1])
   })
 
   it('uses shallow bounded keys for nested containers', () => {
@@ -328,19 +351,26 @@ describe('sortTableRows', () => {
       { value: { first: deepValue, second: deepValue } },
       { value: { first: deepValue } }
     ]
-    expect(sortTableRows(docs, { column: 'value', direction: 'asc' }, 'en').map((row) => row.sourceIndex)).toEqual([
-      1, 0, 3, 2
-    ])
+    expect(
+      sortTableRows(docs, { column: 'value', direction: 'asc' }, 'en').map((row) => row.sourceIndex)
+    ).toEqual([1, 0, 3, 2])
   })
 
   it('keeps null, undefined, canonical undefined, and missing fields last in both directions', () => {
-    const docs = [{ n: null }, { n: 2 }, {}, { n: { $undefined: true } }, { n: 1 }, { n: undefined }]
-    expect(sortTableRows(docs, { column: 'n', direction: 'asc' }, 'en').map((row) => row.sourceIndex)).toEqual([
-      4, 1, 0, 2, 3, 5
-    ])
-    expect(sortTableRows(docs, { column: 'n', direction: 'desc' }, 'en').map((row) => row.sourceIndex)).toEqual([
-      1, 4, 0, 2, 3, 5
-    ])
+    const docs = [
+      { n: null },
+      { n: 2 },
+      {},
+      { n: { $undefined: true } },
+      { n: 1 },
+      { n: undefined }
+    ]
+    expect(
+      sortTableRows(docs, { column: 'n', direction: 'asc' }, 'en').map((row) => row.sourceIndex)
+    ).toEqual([4, 1, 0, 2, 3, 5])
+    expect(
+      sortTableRows(docs, { column: 'n', direction: 'desc' }, 'en').map((row) => row.sourceIndex)
+    ).toEqual([1, 4, 0, 2, 3, 5])
   })
 
   it('sorts mixed non-empty types by a fixed type order and preserves ties', () => {
@@ -351,9 +381,9 @@ describe('sortTableRows', () => {
       { value: 1 },
       { value: 1 }
     ]
-    expect(sortTableRows(docs, { column: 'value', direction: 'asc' }, 'en').map((row) => row.sourceIndex)).toEqual([
-      3, 4, 2, 1, 0
-    ])
+    expect(
+      sortTableRows(docs, { column: 'value', direction: 'asc' }, 'en').map((row) => row.sourceIndex)
+    ).toEqual([3, 4, 2, 1, 0])
   })
 })
 

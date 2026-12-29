@@ -29,7 +29,11 @@ function formatterFor(timeZone: string): Intl.DateTimeFormat {
 }
 
 function partsFor(date: Date, timeZone: string): Map<string, string> {
-  return new Map(formatterFor(timeZone).formatToParts(date).map((part) => [part.type, part.value]))
+  return new Map(
+    formatterFor(timeZone)
+      .formatToParts(date)
+      .map((part) => [part.type, part.value])
+  )
 }
 
 function offsetFromParts(parts: Map<string, string>): string {
@@ -64,7 +68,11 @@ export function getSystemTimeZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone
 }
 
-export function getTimeZoneDetails(timeZone: string, date: Date, locale = 'en'): {
+export function getTimeZoneDetails(
+  timeZone: string,
+  date: Date,
+  locale = 'en'
+): {
   offset: string
   offsetMinutes: number
   name: string
@@ -72,8 +80,10 @@ export function getTimeZoneDetails(timeZone: string, date: Date, locale = 'en'):
 } {
   const numericOffset = offsetFromParts(partsFor(date, timeZone))
   const [hours, minutes, seconds = 0] = numericOffset.slice(1).split(':').map(Number)
-  const zoneName = (language: string): string => new Intl.DateTimeFormat(language, { timeZone, timeZoneName: 'long' })
-    .formatToParts(date).find((part) => part.type === 'timeZoneName')!.value
+  const zoneName = (language: string): string =>
+    new Intl.DateTimeFormat(language, { timeZone, timeZoneName: 'long' })
+      .formatToParts(date)
+      .find((part) => part.type === 'timeZoneName')!.value
   const name = zoneName(locale)
   const offset = `UTC${numericOffset}`
   // Classify the English ICU name independently of the display language.

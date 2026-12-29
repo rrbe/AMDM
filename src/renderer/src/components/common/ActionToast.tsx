@@ -26,7 +26,12 @@ interface ActionToastProps {
 
 /** The countdown itself dismisses the toast, including after a hover or focus pause. */
 export function ActionToast({
-  message, actionLabel, position = 'bottom-center', durationMs, onAction, onDismiss
+  message,
+  actionLabel,
+  position = 'bottom-center',
+  durationMs,
+  onAction,
+  onDismiss
 }: ActionToastProps): React.JSX.Element {
   const { t } = useTranslation()
   return (

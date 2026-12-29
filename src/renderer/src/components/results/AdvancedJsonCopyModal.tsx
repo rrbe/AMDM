@@ -4,11 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Modal } from '@renderer/components/common/Modal'
 import { Button } from '@renderer/components/common/Button'
 import { Radio, RadioGroup } from '@renderer/components/ui/RadioGroup'
-import {
-  copyText,
-  toEncodedJsonArray,
-  toEncodedJsonLines
-} from '@renderer/lib/resultCopy'
+import { copyText, toEncodedJsonArray, toEncodedJsonLines } from '@renderer/lib/resultCopy'
 
 const formats = ['plain', 'relaxed', 'canonical'] as const
 
@@ -40,9 +36,7 @@ export function AdvancedJsonCopyModal({
   return (
     <Modal title={t('result.advancedCopy.title')} onClose={onClose} size="lg">
       <div className="mb-4 flex items-center justify-between gap-3">
-        <span className="text-[12px] text-muted-foreground">
-          {t('result.advancedCopy.layout')}
-        </span>
+        <span className="text-[12px] text-muted-foreground">{t('result.advancedCopy.layout')}</span>
         <RadioGroup<'json' | 'jsonl'>
           value={layout}
           onValueChange={setLayout}
@@ -62,9 +56,7 @@ export function AdvancedJsonCopyModal({
                 aria-hidden
                 className="flex size-3.5 items-center justify-center rounded-full border border-[var(--separator-strong)]"
               >
-                {layout === value && (
-                  <span className="size-2 rounded-full bg-current" />
-                )}
+                {layout === value && <span className="size-2 rounded-full bg-current" />}
               </span>
               {value === 'json' ? 'JSON' : 'JSONL'}
             </Radio>
@@ -73,10 +65,7 @@ export function AdvancedJsonCopyModal({
       </div>
       <div className="flex flex-col gap-4">
         {formats.map((format) => (
-          <section
-            key={format}
-            className="rounded-lg border border-[var(--separator)] p-4"
-          >
+          <section key={format} className="rounded-lg border border-[var(--separator)] p-4">
             <div className="flex items-center justify-between gap-3">
               <h3 className="m-0 text-[14px] font-semibold">
                 {t(`result.advancedCopy.${format}.name`)}
@@ -90,9 +79,7 @@ export function AdvancedJsonCopyModal({
                 {t('result.dataMenu.copy')}
               </Button>
             </div>
-            <p className="mb-1 mt-2 text-[12px]">
-              {t(`result.advancedCopy.${format}.usage`)}
-            </p>
+            <p className="mb-1 mt-2 text-[12px]">{t(`result.advancedCopy.${format}.usage`)}</p>
             <p className="mb-2 mt-0 text-[12px] text-muted-foreground">
               {t(`result.advancedCopy.${format}.types`)}
             </p>

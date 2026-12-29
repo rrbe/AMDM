@@ -14,29 +14,50 @@ describe('time zone choices', () => {
     expect(choices.slice(1).every((choice) => isValidTimeZone(choice.value))).toBe(true)
   })
 
-  it.each(['Beijing', '北京', 'Guangzhou', '广州', '廣州', 'Shenzhen', '上海', 'China', '中国', 'Asia/Shanghai'])(
-    'finds Shanghai by %s', (query) => {
-      expect(matches(query).map((choice) => choice.value)).toContain('Asia/Shanghai')
-    }
-  )
+  it.each([
+    'Beijing',
+    '北京',
+    'Guangzhou',
+    '广州',
+    '廣州',
+    'Shenzhen',
+    '上海',
+    'China',
+    '中国',
+    'Asia/Shanghai'
+  ])('finds Shanghai by %s', (query) => {
+    expect(matches(query).map((choice) => choice.value)).toContain('Asia/Shanghai')
+  })
 
   it.each([
-    ['San Francisco', 'America/Los_Angeles'], ['旧金山', 'America/Los_Angeles'],
-    ['紐約', 'America/New_York'], ['London', 'Europe/London'], ['东京', 'Asia/Tokyo'],
-    ['sao paulo', 'America/Sao_Paulo'], ['Hanoi', 'Asia/Ho_Chi_Minh']
+    ['San Francisco', 'America/Los_Angeles'],
+    ['旧金山', 'America/Los_Angeles'],
+    ['紐約', 'America/New_York'],
+    ['London', 'Europe/London'],
+    ['东京', 'Asia/Tokyo'],
+    ['sao paulo', 'America/Sao_Paulo'],
+    ['Hanoi', 'Asia/Ho_Chi_Minh']
   ])('finds %s through city metadata', (query, value) => {
-    const runtimeName = new Intl.DateTimeFormat('en', { timeZone: value }).resolvedOptions().timeZone
+    const runtimeName = new Intl.DateTimeFormat('en', { timeZone: value }).resolvedOptions()
+      .timeZone
     expect(matches(query).map((choice) => choice.value)).toContain(runtimeName)
   })
 
-  it.each(['utc+8', 'UTC +08:00', '+8', '+0800', 'gmt+8'])('matches positive offsets for %s', (query) => {
-    const found = matches(query)
-    expect(found.map((choice) => choice.value)).toEqual(expect.arrayContaining(['Asia/Shanghai', 'Asia/Singapore']))
-    expect(found.every((choice) => choice.offsetMinutes === 480)).toBe(true)
-  })
+  it.each(['utc+8', 'UTC +08:00', '+8', '+0800', 'gmt+8'])(
+    'matches positive offsets for %s',
+    (query) => {
+      const found = matches(query)
+      expect(found.map((choice) => choice.value)).toEqual(
+        expect.arrayContaining(['Asia/Shanghai', 'Asia/Singapore'])
+      )
+      expect(found.every((choice) => choice.offsetMinutes === 480)).toBe(true)
+    }
+  )
 
   it('matches either sign for an unsigned hour', () => {
-    expect(matches('8').map((choice) => choice.value)).toEqual(expect.arrayContaining(['Asia/Shanghai', 'America/Los_Angeles']))
+    expect(matches('8').map((choice) => choice.value)).toEqual(
+      expect.arrayContaining(['Asia/Shanghai', 'America/Los_Angeles'])
+    )
     expect(matches('-8').every((choice) => choice.offsetMinutes === -480)).toBe(true)
   })
 
@@ -48,15 +69,19 @@ describe('time zone choices', () => {
   })
 
   it.each(['losangeles', 'los_angeles', 'los angeles', 'Los-Angeles', 'america/losangeles'])(
-    'matches %s independently of separators', (query) => {
+    'matches %s independently of separators',
+    (query) => {
       expect(matches(query).map((choice) => choice.value)).toContain('America/Los_Angeles')
     }
   )
 
   it('supports half-hour and quarter-hour offsets without loose number matching', () => {
-    const kolkata = new Intl.DateTimeFormat('en', { timeZone: 'Asia/Kolkata' }).resolvedOptions().timeZone
+    const kolkata = new Intl.DateTimeFormat('en', { timeZone: 'Asia/Kolkata' }).resolvedOptions()
+      .timeZone
     expect(matches('+5:30').map((choice) => choice.value)).toContain(kolkata)
-    const kathmandu = new Intl.DateTimeFormat('en', { timeZone: 'Asia/Kathmandu' }).resolvedOptions().timeZone
+    const kathmandu = new Intl.DateTimeFormat('en', {
+      timeZone: 'Asia/Kathmandu'
+    }).resolvedOptions().timeZone
     expect(matches('UTC+05:45').map((choice) => choice.value)).toContain(kathmandu)
     expect(matches('+8:80')).toEqual([])
     expect(matches('+24')).toEqual([])
@@ -73,10 +98,22 @@ describe('time zone choices', () => {
   })
 
   it('keeps localized zone labels and city search independent', () => {
-    expect(choices.find((choice) => choice.value === 'Asia/Shanghai')?.label).toBe('Asia/Shanghai (UTC+08:00)')
+    expect(choices.find((choice) => choice.value === 'Asia/Shanghai')?.label).toBe(
+      'Asia/Shanghai (UTC+08:00)'
+    )
     const traditional = createTimeZoneChoices(winter, 'zh-TW', 'Asia/Shanghai')
-    expect(matchesTimeZoneSearch(traditional.find((choice) => choice.value === 'Asia/Shanghai')!, '廣州')).toBe(true)
+    expect(
+      matchesTimeZoneSearch(
+        traditional.find((choice) => choice.value === 'Asia/Shanghai')!,
+        '廣州'
+      )
+    ).toBe(true)
     const english = createTimeZoneChoices(winter, 'en', 'Asia/Shanghai')
-    expect(matchesTimeZoneSearch(english.find((choice) => choice.value === 'Asia/Shanghai')!, 'Beijing')).toBe(true)
+    expect(
+      matchesTimeZoneSearch(
+        english.find((choice) => choice.value === 'Asia/Shanghai')!,
+        'Beijing'
+      )
+    ).toBe(true)
   })
 })

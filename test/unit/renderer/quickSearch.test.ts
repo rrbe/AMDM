@@ -29,7 +29,9 @@ describe('quick search', () => {
     const index = new QuickSearchIndex()
     await index.sync(
       SEARCH_GROUPS.flatMap((group) =>
-        Array.from({ length: 7 }, (_, n) => doc(`${group}:${n}`, { group, code: 'db.orders.find()' }))
+        Array.from({ length: 7 }, (_, n) =>
+          doc(`${group}:${n}`, { group, code: 'db.orders.find()' })
+        )
       ),
       []
     )
@@ -72,7 +74,9 @@ describe('quick search', () => {
     const result = await index.search(request({ query: 'target_field', scope: 'queries' }))
     expect(result?.hits[0].preview).toContain('TARGET_FIELD')
     expect(result?.hits[0].preview.length).toBeLessThan(185)
-    expect((await index.search(request({ query: 'target_filed', scope: 'queries' })))?.hits).toEqual([])
+    expect(
+      (await index.search(request({ query: 'target_filed', scope: 'queries' })))?.hits
+    ).toEqual([])
     expect((await index.search(request({ query: 'ordres', scope: 'history' })))?.hits).toEqual([])
   })
 
@@ -99,27 +103,34 @@ describe('quick search', () => {
   it.each([
     ['é', 'e\u0301'],
     ['e\u0301', 'é']
-  ])('paginates equivalent Unicode collection names in insertion order %s, %s', async (first, second) => {
-    const index = new QuickSearchIndex()
-    const names = [...Array.from({ length: SEARCH_PAGE_SIZE - 1 }, (_, n) => `a${n}`), first, second]
-    const documents = names.map((name) =>
-      doc(`c1:coll:shop/${name}`, { group: 'connections', label: name, connectionId: 'c1' })
-    )
-    await index.sync(documents, [])
+  ])(
+    'paginates equivalent Unicode collection names in insertion order %s, %s',
+    async (first, second) => {
+      const index = new QuickSearchIndex()
+      const names = [
+        ...Array.from({ length: SEARCH_PAGE_SIZE - 1 }, (_, n) => `a${n}`),
+        first,
+        second
+      ]
+      const documents = names.map((name) =>
+        doc(`c1:coll:shop/${name}`, { group: 'connections', label: name, connectionId: 'c1' })
+      )
+      await index.sync(documents, [])
 
-    const page1 = await index.search(request({ scope: 'connections' }))
-    expect(page1?.totals.connections).toBe(SEARCH_PAGE_SIZE + 1)
-    expect(page1?.hits).toHaveLength(SEARCH_PAGE_SIZE)
-    expect(page1?.more).toBe(true)
-    const page2 = await index.search(
-      request({ scope: 'connections', after: page1!.hits.at(-1)!.rank })
-    )
-    expect(page2?.hits).toHaveLength(1)
-    expect(page2?.more).toBe(false)
-    expect(new Set([...page1!.hits, ...page2!.hits].map((hit) => hit.id))).toEqual(
-      new Set(documents.map((document) => document.id))
-    )
-  })
+      const page1 = await index.search(request({ scope: 'connections' }))
+      expect(page1?.totals.connections).toBe(SEARCH_PAGE_SIZE + 1)
+      expect(page1?.hits).toHaveLength(SEARCH_PAGE_SIZE)
+      expect(page1?.more).toBe(true)
+      const page2 = await index.search(
+        request({ scope: 'connections', after: page1!.hits.at(-1)!.rank })
+      )
+      expect(page2?.hits).toHaveLength(1)
+      expect(page2?.more).toBe(false)
+      expect(new Set([...page1!.hits, ...page2!.hits].map((hit) => hit.id))).toEqual(
+        new Set(documents.map((document) => document.id))
+      )
+    }
+  )
 
   it('shows only visited items in the empty overview and resolves merged-history member visits', async () => {
     const index = new QuickSearchIndex()
@@ -152,13 +163,20 @@ describe('quick search', () => {
   it('prioritizes actual visits over an unvisited resource update time', async () => {
     const index = new QuickSearchIndex()
     await index.sync([doc('visited', { updatedAt: 1 }), doc('updated', { updatedAt: 100 })], [])
-    const result = await index.search(request({ scope: 'queries', visits: [{ id: 'visited', at: 5 }] }))
+    const result = await index.search(
+      request({ scope: 'queries', visits: [{ id: 'visited', at: 5 }] })
+    )
     expect(result?.hits.map((hit) => hit.id)).toEqual(['visited', 'updated'])
   })
 
   it('bounds and validates persisted visit metadata', () => {
-    const values = Array.from({ length: 80 }, (_, n) => ({ id: searchId('queries', String(n)), at: n }))
-    const restored = parseSearchVisits(JSON.stringify([...values, values[0], { id: 1, at: 'invalid' }]))
+    const values = Array.from({ length: 80 }, (_, n) => ({
+      id: searchId('queries', String(n)),
+      at: n
+    }))
+    const restored = parseSearchVisits(
+      JSON.stringify([...values, values[0], { id: 1, at: 'invalid' }])
+    )
     expect(restored).toHaveLength(50)
     expect(restored[0]).toEqual(values[79])
     expect(restored.at(-1)).toEqual(values[30])

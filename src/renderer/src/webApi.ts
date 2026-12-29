@@ -1,5 +1,5 @@
-import type { Api } from "@shared/ipc";
-import type { ConnectionStatus } from "@shared/types";
+import type { Api } from '@shared/ipc'
+import type { ConnectionStatus } from '@shared/types'
 
 import {
   webRpc as rpc,
@@ -7,197 +7,183 @@ import {
   storedWebData,
   webStorageContext,
   currentWebStorageMode,
-  webClientId,
-} from "@renderer/lib/web/storageContext";
+  webClientId
+} from '@renderer/lib/web/storageContext'
 import {
   requestConnectionPassword,
-  cancelConnectionPassword,
-} from "@renderer/lib/web/passwordPrompt";
-import { recordShellHistory } from "@shared/shellHistory";
-import { webConnectionUri } from "@shared/webStorage";
-import type { SchemaAnalysis } from "@shared/types";
+  cancelConnectionPassword
+} from '@renderer/lib/web/passwordPrompt'
+import { recordShellHistory } from '@shared/shellHistory'
+import { webConnectionUri } from '@shared/webStorage'
+import type { SchemaAnalysis } from '@shared/types'
 
-const connecting = new Map<string, AbortController>();
+const connecting = new Map<string, AbortController>()
 
 function unavailable(): Promise<never> {
-  return Promise.reject(new Error("This feature is unavailable on AMDM Web."));
+  return Promise.reject(new Error('This feature is unavailable on AMDM Web.'))
 }
 
 export const webApi: Api = {
   app: {
     workspaceChanged: () => {},
     openSettings: async () => {
-      if (window.location.hash === "#settings") return;
+      if (window.location.hash === '#settings') return
       window.history.pushState(
         {
           ...window.history.state,
-          amdmRoute: "settings",
-          webStorageMode: currentWebStorageMode(),
+          amdmRoute: 'settings',
+          webStorageMode: currentWebStorageMode()
         },
-        "",
-        "#settings",
-      );
-      window.dispatchEvent(new Event("popstate"));
-    },
+        '',
+        '#settings'
+      )
+      window.dispatchEvent(new Event('popstate'))
+    }
   },
   connections: {
-    list: () =>
-      storedWebData("connections.list", [], (store) => store.listConnections()),
+    list: () => storedWebData('connections.list', [], (store) => store.listConnections()),
     save: (input) =>
-      storedWebData("connections.save", [input], (store) =>
-        store.saveConnection(input),
-      ),
+      storedWebData('connections.save', [input], (store) => store.saveConnection(input)),
     delete: async (id) => {
-      const context = await webStorageContext();
-      if (context.mode === "server") return rpc("connections.delete", id);
-      connecting.get(id)?.abort();
-      cancelConnectionPassword(id);
-      await rpc("session.disconnect", id);
-      await context.store.deleteConnection(id);
+      const context = await webStorageContext()
+      if (context.mode === 'server') return rpc('connections.delete', id)
+      connecting.get(id)?.abort()
+      cancelConnectionPassword(id)
+      await rpc('session.disconnect', id)
+      await context.store.deleteConnection(id)
     },
-    test: (input) => rpc("connections.test", input),
-    cachedAuthorization: (input) =>
-      rpc("connections.cachedAuthorization", input),
+    test: (input) => rpc('connections.test', input),
+    cachedAuthorization: (input) => rpc('connections.cachedAuthorization', input),
     diagnose: unavailable,
     buildUri: (input, opts) =>
-      storedWebData("connections.buildUri", [input, opts], async () =>
-        webConnectionUri(input, input.password, opts.includePassword),
-      ),
+      storedWebData('connections.buildUri', [input, opts], async () =>
+        webConnectionUri(input, input.password, opts.includePassword)
+      )
   },
   session: {
     connect: async (id) => {
-      const context = await webStorageContext();
-      if (context.mode === "server") return rpc("session.connect", id);
-      const controller = new AbortController();
-      connecting.set(id, controller);
+      const context = await webStorageContext()
+      if (context.mode === 'server') return rpc('session.connect', id)
+      const controller = new AbortController()
+      connecting.set(id, controller)
       try {
-        const connection = await context.store.getConnection(id);
-        if (!connection) throw new Error("Connection not found.");
-        if (controller.signal.aborted) return { id, state: "disconnected" };
+        const connection = await context.store.getConnection(id)
+        if (!connection) throw new Error('Connection not found.')
+        if (controller.signal.aborted) return { id, state: 'disconnected' }
         const password =
-          connection.auth.type === "scram"
-            ? await requestConnectionPassword(connection)
-            : undefined;
-        if (password === null || controller.signal.aborted)
-          return { id, state: "disconnected" };
+          connection.auth.type === 'scram' ? await requestConnectionPassword(connection) : undefined
+        if (password === null || controller.signal.aborted) return { id, state: 'disconnected' }
         return await webRpcWithSignal(
-          "session.connect",
+          'session.connect',
           [{ ...connection, password }],
-          controller.signal,
-        );
+          controller.signal
+        )
       } catch (error) {
-        if (controller.signal.aborted) return { id, state: "disconnected" };
-        throw error;
+        if (controller.signal.aborted) return { id, state: 'disconnected' }
+        throw error
       } finally {
-        if (connecting.get(id) === controller) connecting.delete(id);
+        if (connecting.get(id) === controller) connecting.delete(id)
       }
     },
     disconnect: (id) => {
-      connecting.get(id)?.abort();
-      cancelConnectionPassword(id);
-      return rpc("session.disconnect", id);
+      connecting.get(id)?.abort()
+      cancelConnectionPassword(id)
+      return rpc('session.disconnect', id)
     },
-    status: (id) => rpc("session.status", id),
-    authorization: (id, input) => rpc("session.authorization", id, input),
+    status: (id) => rpc('session.status', id),
+    authorization: (id, input) => rpc('session.authorization', id, input),
     onStatusChanged: (listener) => {
-      let events: EventSource | undefined;
-      let closed = false;
+      let events: EventSource | undefined
+      let closed = false
       void webStorageContext()
         .then((context) => {
-          if (closed) return;
+          if (closed) return
           const params = new URLSearchParams({
             clientId: webClientId(),
             storageMode: context.mode,
-            storageOwner: context.userId,
-          });
-          events = new EventSource(`/api/events?${params}`);
-          events.onmessage = (event) =>
-            listener(JSON.parse(event.data) as ConnectionStatus);
+            storageOwner: context.userId
+          })
+          events = new EventSource(`/api/events?${params}`)
+          events.onmessage = (event) => listener(JSON.parse(event.data) as ConnectionStatus)
         })
-        .catch((error: unknown) => console.error("[Web status stream]", error));
+        .catch((error: unknown) => console.error('[Web status stream]', error))
       const close = (): void => {
-        closed = true;
-        events?.close();
-      };
-      window.addEventListener("pagehide", close);
+        closed = true
+        events?.close()
+      }
+      window.addEventListener('pagehide', close)
       return () => {
-        window.removeEventListener("pagehide", close);
-        close();
-      };
-    },
+        window.removeEventListener('pagehide', close)
+        close()
+      }
+    }
   },
   catalog: {
-    databases: (id) => rpc("catalog.databases", id),
-    collections: (id, database) => rpc("catalog.collections", id, database),
+    databases: (id) => rpc('catalog.databases', id),
+    collections: (id, database) => rpc('catalog.collections', id, database),
     collectionCount: (id, database, collection) =>
-      rpc("catalog.collectionCount", id, database, collection),
+      rpc('catalog.collectionCount', id, database, collection),
     dropCollection: (id, database, collection) =>
-      rpc("catalog.dropCollection", id, database, collection),
-    indexes: (id, database, collection) =>
-      rpc("catalog.indexes", id, database, collection),
-    users: (id, database) => rpc("catalog.users", id, database),
+      rpc('catalog.dropCollection', id, database, collection),
+    indexes: (id, database, collection) => rpc('catalog.indexes', id, database, collection),
+    users: (id, database) => rpc('catalog.users', id, database),
     sampleFields: (id, database, collection) =>
-      rpc("catalog.sampleFields", id, database, collection),
+      rpc('catalog.sampleFields', id, database, collection)
   },
   schemas: {
     get: (target) =>
       storedWebData(
-        "schemas.get",
+        'schemas.get',
         [target],
-        async (store) => (await store.getSchema(target)) ?? null,
+        async (store) => (await store.getSchema(target)) ?? null
       ),
     analyze: async (target, sampleSize) => {
-      const args = sampleSize === undefined ? [target] : [target, sampleSize];
-      const context = await webStorageContext();
-      if (context.mode === "server") return rpc("schemas.analyze", ...args);
-      const analysis = await rpc<SchemaAnalysis>("schemas.analyze", ...args);
-      return context.store.saveAnalysis(target, analysis, sampleSize);
+      const args = sampleSize === undefined ? [target] : [target, sampleSize]
+      const context = await webStorageContext()
+      if (context.mode === 'server') return rpc('schemas.analyze', ...args)
+      const analysis = await rpc<SchemaAnalysis>('schemas.analyze', ...args)
+      return context.store.saveAnalysis(target, analysis, sampleSize)
     },
     saveDraft: (target, draft) =>
-      storedWebData("schemas.saveDraft", [target, draft], (store) =>
-        store.saveDraft(target, draft),
+      storedWebData('schemas.saveDraft', [target, draft], (store) =>
+        store.saveDraft(target, draft)
       ),
     overwriteDraft: (target) =>
-      storedWebData("schemas.overwriteDraft", [target], (store) =>
-        store.saveDraft(target),
-      ),
+      storedWebData('schemas.overwriteDraft', [target], (store) => store.saveDraft(target))
   },
   shell: {
     execute: async (request) => {
-      const context = await webStorageContext();
-      const result = await rpc<Awaited<ReturnType<Api["shell"]["execute"]>>>(
-        "shell.execute",
-        request,
-      );
-      return context.mode === "browser"
+      const context = await webStorageContext()
+      const result = await rpc<Awaited<ReturnType<Api['shell']['execute']>>>(
+        'shell.execute',
+        request
+      )
+      return context.mode === 'browser'
         ? recordShellHistory(request, result, (entry) => context.store.addHistory(entry))
-        : result;
+        : result
     },
-    page: (request) => rpc("shell.page", request),
-    total: (id) => rpc("shell.total", id),
-    release: (id) => rpc("shell.release", id),
-    abort: (execId) => rpc("shell.abort", execId),
+    page: (request) => rpc('shell.page', request),
+    total: (id) => rpc('shell.total', id),
+    release: (id) => rpc('shell.release', id),
+    abort: (execId) => rpc('shell.abort', execId)
   },
   queries: {
-    list: () =>
-      storedWebData("queries.list", [], (store) => store.listQueries()),
-    save: (input) =>
-      storedWebData("queries.save", [input], (store) => store.saveQuery(input)),
+    list: () => storedWebData('queries.list', [], (store) => store.listQueries()),
+    save: (input) => storedWebData('queries.save', [input], (store) => store.saveQuery(input)),
     delete: (source, ids) =>
-      storedWebData("queries.delete", [source, ids], (store) => store.deleteQueries(source, ids)),
+      storedWebData('queries.delete', [source, ids], (store) => store.deleteQueries(source, ids)),
     undoDelete: (token) =>
-      storedWebData("queries.undoDelete", [token], (store) => store.undoDelete(token)),
+      storedWebData('queries.undoDelete', [token], (store) => store.undoDelete(token))
   },
   history: {
-    list: () =>
-      storedWebData("history.list", [], (store) => store.listHistory()),
+    list: () => storedWebData('history.list', [], (store) => store.listHistory())
   },
   docs: {
-    read: (request) => rpc("docs.read", request),
-    cancelRead: (taskId) => rpc("docs.cancelRead", taskId),
-    update: (request) => rpc("docs.update", request),
-    setField: (request) => rpc("docs.setField", request),
-    delete: (request) => rpc("docs.delete", request),
+    read: (request) => rpc('docs.read', request),
+    cancelRead: (taskId) => rpc('docs.cancelRead', taskId),
+    update: (request) => rpc('docs.update', request),
+    setField: (request) => rpc('docs.setField', request),
+    delete: (request) => rpc('docs.delete', request)
   },
   io: {
     chooseExportDirectory: unavailable,
@@ -207,37 +193,34 @@ export const webApi: Api = {
     revealExportedFile: unavailable,
     export: unavailable,
     import: unavailable,
-    cancelImport: unavailable,
+    cancelImport: unavailable
   },
   settings: {
-    get: () =>
-      storedWebData("settings.get", [], (store) => store.getSettings()),
+    get: () => storedWebData('settings.get', [], (store) => store.getSettings()),
     update: (patch) =>
-      storedWebData("settings.update", [patch], (store) =>
-        store.updateSettings(patch),
-      ),
+      storedWebData('settings.update', [patch], (store) => store.updateSettings(patch))
   },
   updates: {
     checkForUpdates: async () => false,
     getState: async () => ({
       available: false,
-      phase: "idle",
+      phase: 'idle',
       automaticallyChecksForUpdates: false,
       availableVersion: null,
-      downloadProgress: null,
+      downloadProgress: null
     }),
     setAutomaticChecks: async () => ({
       available: false,
-      phase: "idle",
+      phase: 'idle',
       automaticallyChecksForUpdates: false,
       availableVersion: null,
-      downloadProgress: null,
+      downloadProgress: null
     }),
     showAvailableUpdate: async () => false,
     cancelDownload: async () => false,
-    onStateChanged: () => () => {},
+    onStateChanged: () => () => {}
   },
   dialog: {
-    openFile: unavailable,
-  },
-};
+    openFile: unavailable
+  }
+}

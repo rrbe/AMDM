@@ -66,7 +66,10 @@ export function JsonPreviewModal({
 
   const openNested = (nested: unknown, label: string, trigger: HTMLElement): void => {
     focusAfterNavigation.current = backRef.current
-    setLevels((previous) => [...previous, { value: nested, label, view: Array.isArray(nested) ? 'table' : 'json', trigger }])
+    setLevels((previous) => [
+      ...previous,
+      { value: nested, label, view: Array.isArray(nested) ? 'table' : 'json', trigger }
+    ])
   }
 
   const goToLevel = (index: number): void => {
@@ -206,14 +209,24 @@ export function JsonPreviewModal({
       headerActions={
         <>
           {Array.isArray(current.value) && (
-            <div className="view-switch sliding-selection" role="group" aria-label={t('result.dataMenu.view')}>
+            <div
+              className="view-switch sliding-selection"
+              role="group"
+              aria-label={t('result.dataMenu.view')}
+            >
               {(['json', 'table'] as const).map((mode) => (
                 <button
                   key={mode}
                   type="button"
                   className={view === mode ? 'active is-selected' : ''}
                   aria-pressed={view === mode}
-                  onClick={() => setLevels((previous) => previous.map((level, index) => index === previous.length - 1 ? { ...level, view: mode } : level))}
+                  onClick={() =>
+                    setLevels((previous) =>
+                      previous.map((level, index) =>
+                        index === previous.length - 1 ? { ...level, view: mode } : level
+                      )
+                    )
+                  }
                 >
                   {mode === 'json' ? 'JSON' : t('result.view.table')}
                 </button>
@@ -242,14 +255,33 @@ export function JsonPreviewModal({
     >
       <div className="flex h-full min-h-0 flex-col overflow-hidden">
         {(Array.isArray(value) || levels.length > 1) && (
-          <nav className="mb-2 flex h-8 shrink-0 items-center gap-1" aria-label={t('result.previewPath')}>
-            <button type="button" ref={backRef} className="inline-flex size-7 shrink-0 items-center justify-center rounded-sm border-0 bg-transparent text-foreground hover:bg-[var(--interaction-hover)] focus-visible:shadow-[0_0_0_3px_var(--focus-soft)] disabled:opacity-40 disabled:hover:bg-transparent" disabled={levels.length === 1} aria-label={t('result.previewBack')} onClick={() => goToLevel(levels.length - 2)}>
+          <nav
+            className="mb-2 flex h-8 shrink-0 items-center gap-1"
+            aria-label={t('result.previewPath')}
+          >
+            <button
+              type="button"
+              ref={backRef}
+              className="inline-flex size-7 shrink-0 items-center justify-center rounded-sm border-0 bg-transparent text-foreground hover:bg-[var(--interaction-hover)] focus-visible:shadow-[0_0_0_3px_var(--focus-soft)] disabled:opacity-40 disabled:hover:bg-transparent"
+              disabled={levels.length === 1}
+              aria-label={t('result.previewBack')}
+              onClick={() => goToLevel(levels.length - 2)}
+            >
               <ArrowLeft size={16} className="size-4 shrink-0" />
             </button>
-            <div ref={breadcrumbRef} className="flex min-w-0 items-center gap-1 overflow-x-auto text-xs">
+            <div
+              ref={breadcrumbRef}
+              className="flex min-w-0 items-center gap-1 overflow-x-auto text-xs"
+            >
               {levels.map((level, index) => (
                 <span key={index} className="flex shrink-0 items-center gap-1">
-                  {index > 0 && <ChevronRight size={14} className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />}
+                  {index > 0 && (
+                    <ChevronRight
+                      size={14}
+                      className="size-3.5 shrink-0 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                  )}
                   <button
                     type="button"
                     className="max-w-48 truncate rounded-sm border-0 bg-transparent px-1 py-1 text-foreground hover:bg-[var(--interaction-hover)] disabled:cursor-default disabled:hover:bg-transparent"
@@ -257,7 +289,9 @@ export function JsonPreviewModal({
                     aria-current={index === levels.length - 1 ? 'location' : undefined}
                     disabled={index === levels.length - 1}
                     onClick={() => goToLevel(index)}
-                  >{index === 0 ? title : level.label}</button>
+                  >
+                    {index === 0 ? title : level.label}
+                  </button>
                 </span>
               ))}
             </div>
@@ -266,11 +300,22 @@ export function JsonPreviewModal({
         <div className="min-h-0 flex-1 overflow-hidden">
           {levels.map((level, index) => (
             <Fragment key={index}>
-              <Activity mode={index === levels.length - 1 && !(level.view === 'table' && Array.isArray(level.value)) ? 'visible' : 'hidden'}>
+              <Activity
+                mode={
+                  index === levels.length - 1 &&
+                  !(level.view === 'table' && Array.isArray(level.value))
+                    ? 'visible'
+                    : 'hidden'
+                }
+              >
                 <JsonView value={level.value} fontSize={fontSize} controlsContainer={null} />
               </Activity>
               {Array.isArray(level.value) && (
-                <Activity mode={index === levels.length - 1 && level.view === 'table' ? 'visible' : 'hidden'}>
+                <Activity
+                  mode={
+                    index === levels.length - 1 && level.view === 'table' ? 'visible' : 'hidden'
+                  }
+                >
                   <PreviewArrayTable value={level.value} fontSize={fontSize} onOpen={openNested} />
                 </Activity>
               )}

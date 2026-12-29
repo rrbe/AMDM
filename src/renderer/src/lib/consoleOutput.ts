@@ -22,7 +22,12 @@ export interface ConsoleLine {
 }
 
 /** Flatten output entries into individual display lines, in call order. */
-export function toConsoleLines(output: ShellOutputLine[], timeZone?: string, sort: CollectionSort = 'natural', idFirst = false): ConsoleLine[] {
+export function toConsoleLines(
+  output: ShellOutputLine[],
+  timeZone?: string,
+  sort: CollectionSort = 'natural',
+  idFirst = false
+): ConsoleLine[] {
   const lines: ConsoleLine[] = []
   for (const [index, entry] of output.entries()) {
     const label = entry.source ? `#${index + 1}  ${entry.source}` : `#${index + 1}`

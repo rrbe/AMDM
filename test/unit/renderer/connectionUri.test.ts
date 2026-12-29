@@ -26,7 +26,9 @@ describe('parseMongoUri', () => {
     })
   })
   it('parses auth + mapped query options', () => {
-    const p = parseMongoUri('mongodb://user:pass@host:27017/db?replicaSet=rs0&authSource=admin&tls=true')
+    const p = parseMongoUri(
+      'mongodb://user:pass@host:27017/db?replicaSet=rs0&authSource=admin&tls=true'
+    )
     expect(p).toMatchObject({
       hasAuth: true,
       username: 'user',
@@ -82,7 +84,9 @@ describe('parseMongoUri', () => {
     })
   })
   it('reads tlsAllowInvalidCertificates / tlsInsecure', () => {
-    expect(parseMongoUri('mongodb://host/?tlsAllowInvalidCertificates=true').tlsAllowInvalid).toBe(true)
+    expect(parseMongoUri('mongodb://host/?tlsAllowInvalidCertificates=true').tlsAllowInvalid).toBe(
+      true
+    )
     expect(parseMongoUri('mongodb://host/?tlsInsecure=true').tlsAllowInvalid).toBe(true)
   })
   it('throws on a non-mongodb scheme and on a missing host', () => {
@@ -102,9 +106,9 @@ describe('parseMongoUri', () => {
 describe('buildMongoUri', () => {
   const base = { tlsEnabled: false, tlsAllowInvalid: false } as const
   it('builds a minimal URI', () => {
-    expect(buildMongoUri({ ...base, useSrv: false, host: 'h', port: 27017, authType: 'none' })).toBe(
-      'mongodb://h:27017'
-    )
+    expect(
+      buildMongoUri({ ...base, useSrv: false, host: 'h', port: 27017, authType: 'none' })
+    ).toBe('mongodb://h:27017')
   })
   it('builds auth + db + options', () => {
     expect(
@@ -143,7 +147,14 @@ describe('buildMongoUri', () => {
   })
   it('percent-encodes userinfo', () => {
     expect(
-      buildMongoUri({ ...base, useSrv: false, host: 'h', authType: 'scram', username: 'us@er', password: 'p:ss' })
+      buildMongoUri({
+        ...base,
+        useSrv: false,
+        host: 'h',
+        authType: 'scram',
+        username: 'us@er',
+        password: 'p:ss'
+      })
     ).toBe('mongodb://us%40er:p%3Ass@h')
   })
 })
@@ -208,7 +219,9 @@ describe('editable connection members', () => {
 
 describe('editable connection options', () => {
   it('maps a saved option or pasted URI to a single direct connection setting', () => {
-    const uri = parseMongoUri('mongodb://db:27018/?replicaSet=rs0&DirectConnection=true&retryWrites=false')
+    const uri = parseMongoUri(
+      'mongodb://db:27018/?replicaSet=rs0&DirectConnection=true&retryWrites=false'
+    )
     const { readPreference, directConnection, custom } = splitConnectionOptions(uri.extraOptions)
     expect(directConnection).toBe(true)
     expect(custom).toEqual([{ key: 'retryWrites', value: 'false' }])
@@ -222,7 +235,9 @@ describe('editable connection options', () => {
   it('defaults to discovery and keeps the checkbox authoritative', () => {
     expect(splitConnectionOptions().directConnection).toBe(false)
     expect(splitConnectionOptions({ directConnection: 'false' }).directConnection).toBe(false)
-    expect(buildConnectionOptions('', false, [{ key: ' DIRECTCONNECTION ', value: 'true' }])).toEqual({})
+    expect(
+      buildConnectionOptions('', false, [{ key: ' DIRECTCONNECTION ', value: 'true' }])
+    ).toEqual({})
   })
 
   it('keeps readPreference dedicated and round-trips trimmed custom rows', () => {

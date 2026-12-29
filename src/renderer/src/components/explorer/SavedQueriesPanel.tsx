@@ -10,7 +10,12 @@ import { Modal } from '@renderer/components/common/Modal'
 import { ContextMenu, type ContextMenuEntry } from '@renderer/components/ContextMenu'
 import { Tooltip } from '@renderer/components/ui/Tooltip'
 import { searchId } from '@renderer/lib/quickSearch/types'
-import { groupStoredQueries, storedQueryRows, type QueryGrouping, type StoredQuery } from '@renderer/lib/storedQueryRows'
+import {
+  groupStoredQueries,
+  storedQueryRows,
+  type QueryGrouping,
+  type StoredQuery
+} from '@renderer/lib/storedQueryRows'
 import { ExplorerSearchHeader } from './ExplorerSearchHeader'
 import { QueryCheckbox, StoredQueryList } from './StoredQueryList'
 
@@ -36,7 +41,12 @@ export function HistoryView(props: ViewProps): React.JSX.Element {
   return <QueryLibrary {...props} view="history" />
 }
 
-function QueryLibrary({ view, onLoad, grouping, onGroupChange }: ViewProps & { view: QuerySource }): React.JSX.Element {
+function QueryLibrary({
+  view,
+  onLoad,
+  grouping,
+  onGroupChange
+}: ViewProps & { view: QuerySource }): React.JSX.Element {
   const { t, i18n } = useTranslation()
   const queries = useAppStore((s) => (view === 'saved' ? s.savedQueries : s.history))
   const connections = useAppStore((s) => s.connections)
@@ -119,7 +129,8 @@ function QueryLibrary({ view, onLoad, grouping, onGroupChange }: ViewProps & { v
       visitId: searchId(view, query.id),
       code: query.code,
       connectionId: query.connectionId,
-      connectionName: connections.find((item) => item.id === query.connectionId)?.name ?? query.connectionId,
+      connectionName:
+        connections.find((item) => item.id === query.connectionId)?.name ?? query.connectionId,
       database: query.database
     })
   }
@@ -130,7 +141,9 @@ function QueryLibrary({ view, onLoad, grouping, onGroupChange }: ViewProps & { v
       void saveQuery({ id, name, code, connectionId, database, folder })
     }
     const targets = library.folderNames.filter((f) => f !== q.folder)
-    const items: ContextMenuEntry[] = [{ label: t('savedQueries.menuLoad'), onClick: () => load(q) }]
+    const items: ContextMenuEntry[] = [
+      { label: t('savedQueries.menuLoad'), onClick: () => load(q) }
+    ]
     if (targets.length || q.folder) items.push('separator')
     for (const folder of targets) {
       items.push({ label: t('savedQueries.menuMoveTo', { folder }), onClick: () => move(folder) })
@@ -144,21 +157,23 @@ function QueryLibrary({ view, onLoad, grouping, onGroupChange }: ViewProps & { v
     return items
   }
 
-  const groupOptions: QueryGrouping[] = view === 'saved' ? ['folder', 'date', 'connection'] : ['date', 'connection']
-  const groupMenu = (): ContextMenuEntry[] => groupOptions.map((option) => {
-    const Icon = { folder: Folder, date: CalendarDays, connection: Server }[option]
-    return {
-      label: t(`savedQueries.${option}`),
-      icon: <Icon size={15} />,
-      shortcut: grouping === option ? '✓' : undefined,
-      onClick: () => {
-        if (grouping === option) return
-        originalScroll.current = 0
-        setToggled(new Set())
-        onGroupChange(option)
+  const groupOptions: QueryGrouping[] =
+    view === 'saved' ? ['folder', 'date', 'connection'] : ['date', 'connection']
+  const groupMenu = (): ContextMenuEntry[] =>
+    groupOptions.map((option) => {
+      const Icon = { folder: Folder, date: CalendarDays, connection: Server }[option]
+      return {
+        label: t(`savedQueries.${option}`),
+        icon: <Icon size={15} />,
+        shortcut: grouping === option ? '✓' : undefined,
+        onClick: () => {
+          if (grouping === option) return
+          originalScroll.current = 0
+          setToggled(new Set())
+          onGroupChange(option)
+        }
       }
-    }
-  })
+    })
 
   const groupingLabel = t('savedQueries.groupBy', { name: t(`savedQueries.${grouping}`) })
   const manage = (
@@ -178,7 +193,13 @@ function QueryLibrary({ view, onLoad, grouping, onGroupChange }: ViewProps & { v
     <section
       className="library-view"
       onKeyDown={(event) => {
-        if ((managing || searchOpen) && !pending && !menu && event.key === 'Escape' && !event.nativeEvent.isComposing) {
+        if (
+          (managing || searchOpen) &&
+          !pending &&
+          !menu &&
+          event.key === 'Escape' &&
+          !event.nativeEvent.isComposing
+        ) {
           event.preventDefault()
           event.stopPropagation()
           if (managing) setSelected(null)
@@ -195,7 +216,11 @@ function QueryLibrary({ view, onLoad, grouping, onGroupChange }: ViewProps & { v
             ids={ids}
             selected={selected}
             onSelect={onSelect}
-            label={checked.length ? t('savedQueries.selected', { count: checked.length }) : t('savedQueries.selectAll', { count: ids.length })}
+            label={
+              checked.length
+                ? t('savedQueries.selected', { count: checked.length })
+                : t('savedQueries.selectAll', { count: ids.length })
+            }
           />
           <div className="sq-actions">
             <Tooltip content={t('savedQueries.deleteSelected')}>
@@ -209,7 +234,11 @@ function QueryLibrary({ view, onLoad, grouping, onGroupChange }: ViewProps & { v
               </button>
             </Tooltip>
             <Tooltip content={t('savedQueries.exit')}>
-              <button className="side-head-action" aria-label={t('savedQueries.exit')} onClick={() => setSelected(null)}>
+              <button
+                className="side-head-action"
+                aria-label={t('savedQueries.exit')}
+                onClick={() => setSelected(null)}
+              >
                 <X size={16} />
               </button>
             </Tooltip>
@@ -219,8 +248,12 @@ function QueryLibrary({ view, onLoad, grouping, onGroupChange }: ViewProps & { v
         <ExplorerSearchHeader
           title={
             <>
-              <span className="sq-long">{t(view === 'saved' ? 'savedQueries.title' : 'savedQueries.tabHistory')}</span>
-              <span className="sq-short">{t(view === 'saved' ? 'navigation.saved' : 'navigation.history')}</span>
+              <span className="sq-long">
+                {t(view === 'saved' ? 'savedQueries.title' : 'savedQueries.tabHistory')}
+              </span>
+              <span className="sq-short">
+                {t(view === 'saved' ? 'navigation.saved' : 'navigation.history')}
+              </span>
             </>
           }
           count={queries.length}
@@ -235,7 +268,9 @@ function QueryLibrary({ view, onLoad, grouping, onGroupChange }: ViewProps & { v
             <Tooltip content={groupingLabel}>
               <button
                 ref={groupRef}
-                className={grouping === 'connection' ? 'side-head-action is-active' : 'side-head-action'}
+                className={
+                  grouping === 'connection' ? 'side-head-action is-active' : 'side-head-action'
+                }
                 aria-label={groupingLabel}
                 aria-haspopup="menu"
                 aria-expanded={!!menu && !menu.q}
@@ -253,7 +288,11 @@ function QueryLibrary({ view, onLoad, grouping, onGroupChange }: ViewProps & { v
       )}
       {searching && (
         <div className="sq-filter">
-          <span>{managing ? t('savedQueries.filter', { search, count: ids.length }) : t('savedQueries.matches', { count: ids.length })}</span>
+          <span>
+            {managing
+              ? t('savedQueries.filter', { search, count: ids.length })
+              : t('savedQueries.matches', { count: ids.length })}
+          </span>
           {!managing && manage}
         </div>
       )}
@@ -279,12 +318,20 @@ function QueryLibrary({ view, onLoad, grouping, onGroupChange }: ViewProps & { v
       {pending && (
         <Modal
           small
-          title={t(view === 'saved' ? 'savedQueries.confirmSaved' : 'savedQueries.confirmHistory', { count: pending.length })}
-          onClose={() => { if (!deleting) setPending(null) }}
+          title={t(view === 'saved' ? 'savedQueries.confirmSaved' : 'savedQueries.confirmHistory', {
+            count: pending.length
+          })}
+          onClose={() => {
+            if (!deleting) setPending(null)
+          }}
           footer={
             <>
-              <Button disabled={deleting} onClick={() => setPending(null)}>{t('common.cancel')}</Button>
-              <Button variant="danger" busy={deleting} onClick={() => void remove(pending)}>{t('savedQueries.delete')}</Button>
+              <Button disabled={deleting} onClick={() => setPending(null)}>
+                {t('common.cancel')}
+              </Button>
+              <Button variant="danger" busy={deleting} onClick={() => void remove(pending)}>
+                {t('savedQueries.delete')}
+              </Button>
             </>
           }
         >

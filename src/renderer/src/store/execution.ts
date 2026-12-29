@@ -1,8 +1,21 @@
 import { pagesOf, ResultPages, resultRows } from '@renderer/lib/resultRows'
-import { DEFAULT_SETTINGS, type DocMutateRequest, type ResultPageMode, type ResultPageSize, type ShellResult } from '@shared/types'
 import {
-  activeResult, appendResult, isRunFailure, MAX_RESULT_TABS, patchResult, patchTab,
-  type QueryTab, type ResultQuery, type ResultTab
+  DEFAULT_SETTINGS,
+  type DocMutateRequest,
+  type ResultPageMode,
+  type ResultPageSize,
+  type ShellResult
+} from '@shared/types'
+import {
+  activeResult,
+  appendResult,
+  isRunFailure,
+  MAX_RESULT_TABS,
+  patchResult,
+  patchTab,
+  type QueryTab,
+  type ResultQuery,
+  type ResultTab
 } from '@renderer/lib/tabs'
 import { enqueueNotification, type NotificationInput } from '@renderer/lib/notifications'
 import { randomUuid } from '@renderer/lib/randomUuid'
@@ -19,15 +32,26 @@ interface ResultTarget {
 }
 
 /** Capture before an asynchronous write. Focus can move to an unrelated script. */
-export function captureResultTarget(state: AppState, mutation?: DocMutateRequest): ResultTarget | undefined {
+export function captureResultTarget(
+  state: AppState,
+  mutation?: DocMutateRequest
+): ResultTarget | undefined {
   const tab = getActiveTab(state)
   const entry = activeResult(tab)
   if (!entry?.query) return
   const source = entry.result.documentSource
-  if (mutation && (entry.query.connectionId !== mutation.connectionId ||
-    source?.database !== mutation.database || source.collection !== mutation.collection)) return
+  if (
+    mutation &&
+    (entry.query.connectionId !== mutation.connectionId ||
+      source?.database !== mutation.database ||
+      source.collection !== mutation.collection)
+  )
+    return
   return {
-    tabId: tab.id, id: entry.id, executedAt: entry.executedAt, resultId: entry.result.resultId,
+    tabId: tab.id,
+    id: entry.id,
+    executedAt: entry.executedAt,
+    resultId: entry.result.resultId,
     owner: state.catalogs[entry.query.connectionId]?.owner
   }
 }
@@ -49,7 +73,11 @@ export interface ExecutionSlice {
 }
 
 function shellFailureNotice(result: ShellResult, tabId: string): NotificationInput | null {
-  if (result.kind !== 'error' || result.errorName === 'Aborted' || result.failureKind === 'cancelled') {
+  if (
+    result.kind !== 'error' ||
+    result.errorName === 'Aborted' ||
+    result.failureKind === 'cancelled'
+  ) {
     return null
   }
   return appNotice(
@@ -85,10 +113,20 @@ function appendExecutionResult(
 ): Partial<AppState> {
   const tab = s.tabs.find((item) => item.id === tabId)
   if (!tab || tab.runningExecId !== execId) return {}
-  const patch = appendResult(tab, randomUuid(), result, query, MAX_RESULT_TABS, pageMode, sessionOwner)
+  const patch = appendResult(
+    tab,
+    randomUuid(),
+    result,
+    query,
+    MAX_RESULT_TABS,
+    pageMode,
+    sessionOwner
+  )
   if (query && result.errorName !== 'Aborted' && result.failureKind !== 'cancelled') {
     const previous = tab.executedQueries
-    patch.executedQueries = (previous[0] === query.code ? previous : [query.code, ...previous]).slice(0, s.settings.historyLimit)
+    patch.executedQueries = (
+      previous[0] === query.code ? previous : [query.code, ...previous]
+    ).slice(0, s.settings.historyLimit)
   }
   const evicted = patch.results!.length < tab.results.length + 1
   return {
@@ -129,10 +167,13 @@ export const createExecutionSlice: StoreSlice<ExecutionSlice> = (set, get) => {
     const pageSize = typeof size === 'number' ? size : RESULT_BATCH_SIZE
     const append = pageMode !== undefined && skip > 0
     const pages = append ? [...pagesOf(resultRows(entry.result.data))] : []
-    const owningTab = (): QueryTab | undefined => get().tabs.find((tab) =>
-      tab.id === tabId && tab.runningExecId === execId &&
-      tab.results.some((item) => item.id === entry.id && item.result.resultId === resultId)
-    )
+    const owningTab = (): QueryTab | undefined =>
+      get().tabs.find(
+        (tab) =>
+          tab.id === tabId &&
+          tab.runningExecId === execId &&
+          tab.results.some((item) => item.id === entry.id && item.result.resultId === resultId)
+      )
     let page: ShellResult | undefined
     let failure: ShellResult | undefined
     let offset = skip
@@ -157,28 +198,39 @@ export const createExecutionSlice: StoreSlice<ExecutionSlice> = (set, get) => {
     }
     const tab = owningTab()
     if (!tab) return false
-    const pageReadIssue = failure || (tab.stopping && (!page || page.truncated))
-      ? { error: failure && isRunFailure(failure) ? failure.error : undefined }
-      : undefined
-    const documents = pages.length > 1 ? new ResultPages(pages) : pages[0] ?? []
+    const pageReadIssue =
+      failure || (tab.stopping && (!page || page.truncated))
+        ? { error: failure && isRunFailure(failure) ? failure.error : undefined }
+        : undefined
+    const documents = pages.length > 1 ? new ResultPages(pages) : (pages[0] ?? [])
     const lastPage = page
-    set((state) => patchCurrentExecution(state, tabId, execId, (currentTab) => {
-      const current = currentTab.results.find((item) => item.id === entry.id)!
-      if (!lastPage) return patchResult(currentTab, entry.id, { pageReadIssue })
-      const result = {
-        ...current.result, ...lastPage,
-        ...(lastPage.totalStatus === 'counting' && current.result.totalStatus !== 'counting'
-          ? { totalStatus: current.result.totalStatus, totalCount: current.result.totalCount }
-          : {}),
-        ...(pageMode && { data: documents, count: documents.length, skip: 0 })
-      }
-      return patchResult(currentTab, entry.id, {
-        result, pageMode, pageReadIssue, skip: pageMode ? 0 : (lastPage.skip ?? skip),
-        ...(append
-          ? { grid: current.grid, treeExpandedPaths: current.treeExpandedPaths, foldedLines: current.foldedLines }
-          : { foldedLines: {} })
+    set((state) =>
+      patchCurrentExecution(state, tabId, execId, (currentTab) => {
+        const current = currentTab.results.find((item) => item.id === entry.id)!
+        if (!lastPage) return patchResult(currentTab, entry.id, { pageReadIssue })
+        const result = {
+          ...current.result,
+          ...lastPage,
+          ...(lastPage.totalStatus === 'counting' && current.result.totalStatus !== 'counting'
+            ? { totalStatus: current.result.totalStatus, totalCount: current.result.totalCount }
+            : {}),
+          ...(pageMode && { data: documents, count: documents.length, skip: 0 })
+        }
+        return patchResult(currentTab, entry.id, {
+          result,
+          pageMode,
+          pageReadIssue,
+          skip: pageMode ? 0 : (lastPage.skip ?? skip),
+          ...(append
+            ? {
+                grid: current.grid,
+                treeExpandedPaths: current.treeExpandedPaths,
+                foldedLines: current.foldedLines
+              }
+            : { foldedLines: {} })
+        })
       })
-    }))
+    )
     const notification = failure && shellFailureNotice(failure, tabId)
     if (notification) get().notify(notification)
     return !!failure && isRunFailure(failure)
@@ -188,21 +240,34 @@ export const createExecutionSlice: StoreSlice<ExecutionSlice> = (set, get) => {
     const id = result.resultId
     if (!id || result.totalStatus !== 'counting') return
     void window.api.shell.total(id).then(
-      (total) => set((state) => patchTabResults(state, tabId, (tab) => ({
-        results: tab.results.map((item) => item.result.resultId === id && item.result.totalStatus === 'counting'
-          ? { ...item, result: { ...item.result, ...total } }
-          : item)
-      }))),
-      () => set((state) => patchTabResults(state, tabId, (tab) => ({
-        results: tab.results.map((item) => item.result.resultId === id && item.result.totalStatus === 'counting'
-          ? { ...item, result: { ...item.result, totalStatus: 'unavailable' } }
-          : item)
-      })))
+      (total) =>
+        set((state) =>
+          patchTabResults(state, tabId, (tab) => ({
+            results: tab.results.map((item) =>
+              item.result.resultId === id && item.result.totalStatus === 'counting'
+                ? { ...item, result: { ...item.result, ...total } }
+                : item
+            )
+          }))
+        ),
+      () =>
+        set((state) =>
+          patchTabResults(state, tabId, (tab) => ({
+            results: tab.results.map((item) =>
+              item.result.resultId === id && item.result.totalStatus === 'counting'
+                ? { ...item, result: { ...item.result, totalStatus: 'unavailable' } }
+                : item
+            )
+          }))
+        )
     )
   }
 
   async function execute(
-    tabId: string, query: ResultQuery, explain: boolean, refresh?: ResultTab
+    tabId: string,
+    query: ResultQuery,
+    explain: boolean,
+    refresh?: ResultTab
   ): Promise<void> {
     const { queryLimit, queryTimeoutMS: timeoutMS } = get().settings
     const sessionOwner = get().catalogs[query.connectionId]?.owner
@@ -211,7 +276,12 @@ export const createExecutionSlice: StoreSlice<ExecutionSlice> = (set, get) => {
     const pageSize = typeof size === 'number' ? size : RESULT_BATCH_SIZE
     const execId = randomUuid()
     set((s) => ({
-      tabs: patchTab(s.tabs, tabId, { running: true, stopping: false, runFailed: false, runningExecId: execId })
+      tabs: patchTab(s.tabs, tabId, {
+        running: true,
+        stopping: false,
+        runFailed: false,
+        runningExecId: execId
+      })
     }))
 
     let runFailed = false
@@ -219,7 +289,10 @@ export const createExecutionSlice: StoreSlice<ExecutionSlice> = (set, get) => {
       let result: ShellResult
       try {
         result = await window.api.shell.execute({
-          ...query, timeoutMS, execId, ...(explain ? { explain: true } : { pageSize })
+          ...query,
+          timeoutMS,
+          execId,
+          ...(explain ? { explain: true } : { pageSize })
         })
       } catch (e) {
         result = { kind: 'error', error: errMessage(e), errorName: 'IPCError', failureKind: 'ipc' }
@@ -231,9 +304,18 @@ export const createExecutionSlice: StoreSlice<ExecutionSlice> = (set, get) => {
       }
       runFailed = isRunFailure(result)
       if (refresh) {
-        set((s) => patchCurrentExecution(s, tabId, execId, (t) =>
-          patchResult(t, refresh.id, { result, sessionOwner, pageMode, pageReadIssue: undefined, executedAt: Date.now(), skip: 0 })
-        ))
+        set((s) =>
+          patchCurrentExecution(s, tabId, execId, (t) =>
+            patchResult(t, refresh.id, {
+              result,
+              sessionOwner,
+              pageMode,
+              pageReadIssue: undefined,
+              executedAt: Date.now(),
+              skip: 0
+            })
+          )
+        )
       } else {
         set((s) => appendExecutionResult(s, tabId, execId, result, query, pageMode, sessionOwner))
       }
@@ -245,21 +327,36 @@ export const createExecutionSlice: StoreSlice<ExecutionSlice> = (set, get) => {
         get().notify(appNotice('warn', tr('notify.saveHistoryFailed'), 'query', 'history:save'))
       }
       const nextDatabase = result.useDatabase
-      if (nextDatabase && !refresh && !explain && sessionOwner === get().catalogs[query.connectionId]?.owner) {
-        set((s) => patchCurrentExecution(s, tabId, execId, () => ({ activeDatabase: nextDatabase })))
+      if (
+        nextDatabase &&
+        !refresh &&
+        !explain &&
+        sessionOwner === get().catalogs[query.connectionId]?.owner
+      ) {
+        set((s) =>
+          patchCurrentExecution(s, tabId, execId, () => ({ activeDatabase: nextDatabase }))
+        )
         if (get().catalogs[query.connectionId]?.collections[nextDatabase] === undefined) {
           void get().loadCollections(query.connectionId, nextDatabase)
         }
       }
       if (pageMode === 'all' && result.resultId && result.truncated) {
-        const entry = get().tabs.find((item) => item.id === tabId)?.results.find((item) => item.result === result)
-        if (entry) runFailed = await readResultPages(tabId, entry, execId, result.count ?? 0, pageMode)
+        const entry = get()
+          .tabs.find((item) => item.id === tabId)
+          ?.results.find((item) => item.result === result)
+        if (entry)
+          runFailed = await readResultPages(tabId, entry, execId, result.count ?? 0, pageMode)
       }
       if (!refresh && !result.historySaveFailed) void get().loadHistory()
     } finally {
-      set((s) => patchCurrentExecution(s, tabId, execId, () => ({
-        running: false, stopping: false, runFailed, runningExecId: null
-      })))
+      set((s) =>
+        patchCurrentExecution(s, tabId, execId, () => ({
+          running: false,
+          stopping: false,
+          runFailed,
+          runningExecId: null
+        }))
+      )
     }
   }
 
@@ -268,7 +365,9 @@ export const createExecutionSlice: StoreSlice<ExecutionSlice> = (set, get) => {
     const { connectionId } = tab
     const code = codeOverride ?? tab.code
     if (!connectionId) {
-      get().notify(appNotice('warn', tr('notify.noActiveConnection'), 'query', 'query:noConnection'))
+      get().notify(
+        appNotice('warn', tr('notify.noActiveConnection'), 'query', 'query:noConnection')
+      )
       return
     }
     if (!code.trim()) return
@@ -283,9 +382,16 @@ export const createExecutionSlice: StoreSlice<ExecutionSlice> = (set, get) => {
       if (!target) return
       const tab = get().tabs.find((t) => t.id === target.tabId)
       const entry = tab?.results.find((r) => r.id === target.id)
-      if (!tab || tab.running || !entry?.query || entry.executedAt !== target.executedAt ||
-        entry.result.resultId !== target.resultId || tab.connectionId !== entry.query.connectionId ||
-        get().catalogs[entry.query.connectionId]?.owner !== target.owner) return
+      if (
+        !tab ||
+        tab.running ||
+        !entry?.query ||
+        entry.executedAt !== target.executedAt ||
+        entry.result.resultId !== target.resultId ||
+        tab.connectionId !== entry.query.connectionId ||
+        get().catalogs[entry.query.connectionId]?.owner !== target.owner
+      )
+        return
       await execute(tab.id, entry.query, false, entry)
     },
 
@@ -301,9 +407,19 @@ export const createExecutionSlice: StoreSlice<ExecutionSlice> = (set, get) => {
       } catch (e) {
         set((s) => {
           const current = s.tabs.find((t) => t.id === tab.id)
-          return current?.runningExecId === execId ? { tabs: patchTab(s.tabs, tab.id, { stopping: false }) } : {}
+          return current?.runningExecId === execId
+            ? { tabs: patchTab(s.tabs, tab.id, { stopping: false }) }
+            : {}
         })
-        get().notify(appNotice('error', tr('notify.stopQueryFailed'), 'query', `query:${tab.id}:stop`, errMessage(e)))
+        get().notify(
+          appNotice(
+            'error',
+            tr('notify.stopQueryFailed'),
+            'query',
+            `query:${tab.id}:stop`,
+            errMessage(e)
+          )
+        )
       }
     },
 
@@ -312,12 +428,16 @@ export const createExecutionSlice: StoreSlice<ExecutionSlice> = (set, get) => {
       const tabId = tab.id
       const rt = activeResult(tab)
       if (!rt?.result.resultId || tab.running || skip < 0) return
-      const pageSize = requestedPageSize ?? rt.pageMode ?? rt.result.pageSize ?? DEFAULT_SETTINGS.queryLimit
+      const pageSize =
+        requestedPageSize ?? rt.pageMode ?? rt.result.pageSize ?? DEFAULT_SETTINGS.queryLimit
       const execId = randomUuid()
       const pendingPageMode = typeof requestedPageSize === 'string' ? requestedPageSize : undefined
       set((s) => ({
         tabs: patchTab(s.tabs, tabId, {
-          running: true, stopping: false, runFailed: false, runningExecId: execId,
+          running: true,
+          stopping: false,
+          runFailed: false,
+          runningExecId: execId,
           ...(pendingPageMode && patchResult(tab, rt.id, { pendingPageMode }))
         })
       }))
@@ -325,24 +445,33 @@ export const createExecutionSlice: StoreSlice<ExecutionSlice> = (set, get) => {
       try {
         runFailed = await readResultPages(tabId, rt, execId, skip, pageSize)
       } finally {
-        set((s) => patchCurrentExecution(s, tabId, execId, (current) => ({
-          running: false, stopping: false, runFailed, runningExecId: null,
-          ...(pendingPageMode && patchResult(current, rt.id, { pendingPageMode: undefined }))
-        })))
+        set((s) =>
+          patchCurrentExecution(s, tabId, execId, (current) => ({
+            running: false,
+            stopping: false,
+            runFailed,
+            runningExecId: null,
+            ...(pendingPageMode && patchResult(current, rt.id, { pendingPageMode: undefined }))
+          }))
+        )
       }
     },
 
     async loadMoreResult(resultTabId) {
       const entry = getActiveResult(get())
-      if (entry?.id !== resultTabId || entry.pageMode !== 'scroll' || !entry.result.truncated) return
+      if (entry?.id !== resultTabId || entry.pageMode !== 'scroll' || !entry.result.truncated)
+        return
       await get().loadPage(entry.result.count ?? 0)
     },
 
     async setResultPageSize(size) {
-      const pageSize = typeof size === 'number' ? Math.min(2000, Math.max(1, Math.floor(size) || 1)) : size
+      const pageSize =
+        typeof size === 'number' ? Math.min(2000, Math.max(1, Math.floor(size) || 1)) : size
       await Promise.all([
         get().loadPage(0, pageSize),
-        pageSize !== get().settings.queryLimit ? get().updateSettings({ queryLimit: pageSize }) : undefined
+        pageSize !== get().settings.queryLimit
+          ? get().updateSettings({ queryLimit: pageSize })
+          : undefined
       ])
     }
   }

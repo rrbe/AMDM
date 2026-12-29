@@ -8,7 +8,7 @@ export class ResultPages {
 
   constructor(readonly pages: readonly unknown[][]) {
     let count = 0
-    for (const page of pages) this.ends.push(count += page.length)
+    for (const page of pages) this.ends.push((count += page.length))
     this.length = count
   }
 

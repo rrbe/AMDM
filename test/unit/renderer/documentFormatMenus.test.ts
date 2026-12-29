@@ -4,7 +4,10 @@ vi.mock('@renderer/i18n', () => ({
   default: { t: (key: string) => key }
 }))
 
-import { jsonCopyMenuItems, resultExportMenuItem } from '@renderer/components/results/documentFormatMenus'
+import {
+  jsonCopyMenuItems,
+  resultExportMenuItem
+} from '@renderer/components/results/documentFormatMenus'
 
 describe('document format menus', () => {
   it('copies JSON directly and opens advanced formats without copying', () => {

@@ -1,5 +1,9 @@
 import type {
-  DataOpResult, ExportDirectorySelection, ExportFileRequest, ExportProgress, ImportRequest
+  DataOpResult,
+  ExportDirectorySelection,
+  ExportFileRequest,
+  ExportProgress,
+  ImportRequest
 } from '@shared/types'
 import { appNotice, errMessage, tr } from './notices'
 import type { SetAppState, StoreSlice } from './useAppStore'
@@ -63,12 +67,22 @@ export const createIoSlice: StoreSlice<IoSlice> = (set, get) => ({
           )
         )
       } else if (res.warning) {
-        get().notify(appNotice('warn', tr('notify.exportWarning'), 'io', `export:${req.taskId}:warning`, res.warning))
+        get().notify(
+          appNotice(
+            'warn',
+            tr('notify.exportWarning'),
+            'io',
+            `export:${req.taskId}:warning`,
+            res.warning
+          )
+        )
       }
       return res
     } catch (e) {
       const error = errMessage(e)
-      get().notify(appNotice('error', tr('notify.exportFailed', { error }), 'io', `export:${req.taskId}`))
+      get().notify(
+        appNotice('error', tr('notify.exportFailed', { error }), 'io', `export:${req.taskId}`)
+      )
       return { ok: false, error }
     }
   },
@@ -77,7 +91,15 @@ export const createIoSlice: StoreSlice<IoSlice> = (set, get) => ({
     try {
       return await window.api.io.cancelExport(taskId)
     } catch (e) {
-      get().notify(appNotice('error', tr('notify.cancelExportFailed'), 'io', `export:${taskId}:cancel`, errMessage(e)))
+      get().notify(
+        appNotice(
+          'error',
+          tr('notify.cancelExportFailed'),
+          'io',
+          `export:${taskId}:cancel`,
+          errMessage(e)
+        )
+      )
       return false
     }
   },
@@ -86,12 +108,26 @@ export const createIoSlice: StoreSlice<IoSlice> = (set, get) => ({
     try {
       const error = await window.api.io.openExportedFile(taskId)
       if (error) {
-        get().notify(appNotice('error', tr('io.openExportedFileFailed', { error }), 'io', `export:${taskId}:open`))
+        get().notify(
+          appNotice(
+            'error',
+            tr('io.openExportedFileFailed', { error }),
+            'io',
+            `export:${taskId}:open`
+          )
+        )
       }
       return error
     } catch (e) {
       const error = errMessage(e)
-      get().notify(appNotice('error', tr('io.openExportedFileFailed', { error }), 'io', `export:${taskId}:open`))
+      get().notify(
+        appNotice(
+          'error',
+          tr('io.openExportedFileFailed', { error }),
+          'io',
+          `export:${taskId}:open`
+        )
+      )
       return error
     }
   },
@@ -100,12 +136,26 @@ export const createIoSlice: StoreSlice<IoSlice> = (set, get) => ({
     try {
       const error = await window.api.io.revealExportedFile(taskId)
       if (error) {
-        get().notify(appNotice('error', tr('io.revealExportedFileFailed', { error }), 'io', `export:${taskId}:reveal`))
+        get().notify(
+          appNotice(
+            'error',
+            tr('io.revealExportedFileFailed', { error }),
+            'io',
+            `export:${taskId}:reveal`
+          )
+        )
       }
       return error
     } catch (e) {
       const error = errMessage(e)
-      get().notify(appNotice('error', tr('io.revealExportedFileFailed', { error }), 'io', `export:${taskId}:reveal`))
+      get().notify(
+        appNotice(
+          'error',
+          tr('io.revealExportedFileFailed', { error }),
+          'io',
+          `export:${taskId}:reveal`
+        )
+      )
       return error
     }
   },
@@ -121,7 +171,15 @@ export const createIoSlice: StoreSlice<IoSlice> = (set, get) => ({
     try {
       return await window.api.io.cancelImport(taskId)
     } catch (error) {
-      get().notify(appNotice('error', tr('notify.cancelImportFailed'), 'io', `import:${taskId}:cancel`, errMessage(error)))
+      get().notify(
+        appNotice(
+          'error',
+          tr('notify.cancelImportFailed'),
+          'io',
+          `import:${taskId}:cancel`,
+          errMessage(error)
+        )
+      )
       return false
     }
   },
@@ -132,10 +190,17 @@ export const createIoSlice: StoreSlice<IoSlice> = (set, get) => ({
       const key = `import:${req.connectionId}:${req.database}:${req.collection}`
       if (!res.ok && !res.cancelled) {
         get().notify(
-          appNotice('error', tr('notify.importFailed', { error: res.error ?? tr('notify.unknown') }), 'io', key)
+          appNotice(
+            'error',
+            tr('notify.importFailed', { error: res.error ?? tr('notify.unknown') }),
+            'io',
+            key
+          )
         )
       } else if (res.warning) {
-        get().notify(appNotice('warn', tr('notify.importWarning'), 'io', `${key}:warning`, res.warning))
+        get().notify(
+          appNotice('warn', tr('notify.importWarning'), 'io', `${key}:warning`, res.warning)
+        )
       }
       return res
     } catch (e) {

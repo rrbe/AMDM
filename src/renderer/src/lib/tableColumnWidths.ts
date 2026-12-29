@@ -10,12 +10,15 @@ export const MAX_AUTO_WIDTH = 360
 
 // Result snapshots are immutable. Retain only the latest measurement per live
 // snapshot so switching views doesn't reformat and measure the same cells.
-const measurements = new WeakMap<ResultRows, {
-  headerFont: string
-  bodyFont: string
-  timeZone?: string
-  widths: ReadonlyMap<string, number>
-}>()
+const measurements = new WeakMap<
+  ResultRows,
+  {
+    headerFont: string
+    bodyFont: string
+    timeZone?: string
+    widths: ReadonlyMap<string, number>
+  }
+>()
 
 export function measureTableColumnWidths(
   columns: TableColumn[],
@@ -32,10 +35,14 @@ export function measureTableColumnWidths(
   const cached = measurements.get(docs)
   // Column IDs encode the full path, including the label. Order doesn't affect sampling.
   if (
-    cached && cached.headerFont === headerFont && cached.bodyFont === bodyFont &&
-    cached.timeZone === timeZone && cached.widths.size === columns.length &&
+    cached &&
+    cached.headerFont === headerFont &&
+    cached.bodyFont === bodyFont &&
+    cached.timeZone === timeZone &&
+    cached.widths.size === columns.length &&
     columns.every((column) => cached.widths.has(column.id))
-  ) return cached.widths
+  )
+    return cached.widths
 
   const context = document.createElement('canvas').getContext('2d')!
   context.font = headerFont
@@ -45,7 +52,11 @@ export function measureTableColumnWidths(
   }
 
   context.font = bodyFont
-  const sampleSize = Math.min(docs.length, SAMPLE_ROWS, Math.max(1, Math.floor(SAMPLE_CELLS / columns.length)))
+  const sampleSize = Math.min(
+    docs.length,
+    SAMPLE_ROWS,
+    Math.max(1, Math.floor(SAMPLE_CELLS / columns.length))
+  )
   const textWidths = new Map<string, number>()
   for (const column of columns) {
     const samples: number[] = []
@@ -54,10 +65,15 @@ export function measureTableColumnWidths(
       if (!present) continue
       let text: string
       if (Array.isArray(value) || (isPlainObject(value) && !isExtended(value))) {
-        text = toInlineJsonTokens(value, timeZone).map((token) => token.text).join('')
+        text = toInlineJsonTokens(value, timeZone)
+          .map((token) => token.text)
+          .join('')
       } else {
         const scalar = formatScalar(value, timeZone)
-        text = column.path[0] === '_id' && scalar.type === 'objectId' ? plainScalarText(value) : scalar.text
+        text =
+          column.path[0] === '_id' && scalar.type === 'objectId'
+            ? plainScalarText(value)
+            : scalar.text
       }
       text = inlineText(text)
       let width = textWidths.get(text)
@@ -71,6 +87,7 @@ export function measureTableColumnWidths(
     const typicalWidth = samples[Math.ceil(samples.length * 0.9) - 1] ?? 0
     widths.set(column.id, Math.max(widths.get(column.id)!, typicalWidth))
   }
-  if (document.fonts.status === 'loaded') measurements.set(docs, { headerFont, bodyFont, timeZone, widths })
+  if (document.fonts.status === 'loaded')
+    measurements.set(docs, { headerFont, bodyFont, timeZone, widths })
   return widths
 }

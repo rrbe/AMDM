@@ -18,7 +18,11 @@ import { formatEjsonDate, isExtended } from './ejson'
 import { toJsonLines, indentFor } from './format'
 import { cellValue, deriveColumns, type TableColumnPath } from './tableShape'
 import type { CollectionSort, JsonEncoding } from '@shared/types'
-import { encodeCanonicalJson, toPlainJsonValue, unwrapEjsonWrapper } from '@shared/jsonSerialization'
+import {
+  encodeCanonicalJson,
+  toPlainJsonValue,
+  unwrapEjsonWrapper
+} from '@shared/jsonSerialization'
 import { useAppStore } from '@renderer/store/useAppStore'
 import i18n from '@renderer/i18n'
 
@@ -61,7 +65,9 @@ export function toEncodedJsonArray(documents: unknown[], encoding: JsonEncoding)
 
 /** JSON Lines / NDJSON using the selected representation, one compact document per line. */
 export function toEncodedJsonLines(documents: unknown[], encoding: JsonEncoding): string {
-  return documents.map((document) => JSON.stringify(encodeCanonicalJson(document, encoding))).join('\n')
+  return documents
+    .map((document) => JSON.stringify(encodeCanonicalJson(document, encoding)))
+    .join('\n')
 }
 
 /**
@@ -167,7 +173,13 @@ function buildPreviewValue(
   if (isObject(value)) {
     if (isExtended(value)) {
       if (timeZone && Object.prototype.hasOwnProperty.call(value, '$date')) {
-        return buildPreviewValue(formatEjsonDate(value['$date'], timeZone), depth, budget, maxDepth, maxStringChars)
+        return buildPreviewValue(
+          formatEjsonDate(value['$date'], timeZone),
+          depth,
+          budget,
+          maxDepth,
+          maxStringChars
+        )
       }
       const unwrapped = unwrapEjsonWrapper(value, (nested) =>
         buildPreviewValue(nested, depth + 1, budget, maxDepth, maxStringChars, timeZone)
@@ -186,7 +198,14 @@ function buildPreviewValue(
       if (key.truncated) budget.truncated = true
       let displayKey = key.text
       while (Object.prototype.hasOwnProperty.call(out, displayKey)) displayKey += '…'
-      out[displayKey] = buildPreviewValue(item, depth + 1, budget, maxDepth, maxStringChars, timeZone)
+      out[displayKey] = buildPreviewValue(
+        item,
+        depth + 1,
+        budget,
+        maxDepth,
+        maxStringChars,
+        timeZone
+      )
     }
     if (Object.keys(out).length < entries.length) {
       budget.truncated = true
@@ -202,7 +221,10 @@ function buildPreviewValue(
 
 /** Pretty JSON preview that never traverses or renders an unbounded value. */
 export function formatJsonPreview(value: unknown, limits: PreviewLimits = {}): BoundedPreview {
-  const { maxChars, maxDepth, maxLines, maxStringChars, timeZone } = { ...DEFAULT_PREVIEW_LIMITS, ...limits }
+  const { maxChars, maxDepth, maxLines, maxStringChars, timeZone } = {
+    ...DEFAULT_PREVIEW_LIMITS,
+    ...limits
+  }
 
   for (let nodeLimit = 48; nodeLimit >= 1; nodeLimit -= 1) {
     const budget = { nodes: nodeLimit, truncated: false }
@@ -220,10 +242,14 @@ export function formatJsonPreview(value: unknown, limits: PreviewLimits = {}): B
 /** Preserve code/text layout while bounding tooltip work and viewport usage. */
 export function formatTextPreview(
   value: string,
-  { maxChars = DEFAULT_PREVIEW_LIMITS.maxChars, maxLines = DEFAULT_PREVIEW_LIMITS.maxLines }: PreviewLimits = {}
+  {
+    maxChars = DEFAULT_PREVIEW_LIMITS.maxChars,
+    maxLines = DEFAULT_PREVIEW_LIMITS.maxLines
+  }: PreviewLimits = {}
 ): BoundedPreview {
   const normalized = value.replace(/\r\n?/g, '\n')
-  const truncated = normalized.split('\n').length > maxLines || Array.from(normalized).length > maxChars
+  const truncated =
+    normalized.split('\n').length > maxLines || Array.from(normalized).length > maxChars
   if (!truncated) return { text: normalized, truncated: false }
 
   const contentLineLimit = Math.max(0, maxLines - 1)
@@ -247,7 +273,12 @@ export function formatTextPreview(
 /** Quote a field (doubling internal quotes) only when it contains the delimiter,
     a quote, or a line break — standard RFC-4180-style escaping. */
 function escapeField(text: string, delimiter: string): string {
-  if (text.includes(delimiter) || text.includes('"') || text.includes('\n') || text.includes('\r')) {
+  if (
+    text.includes(delimiter) ||
+    text.includes('"') ||
+    text.includes('\n') ||
+    text.includes('\r')
+  ) {
     return `"${text.replace(/"/g, '""')}"`
   }
   return text
@@ -267,7 +298,9 @@ function cellText(doc: unknown, column: string): string {
 function toDelimited(docs: ResultRows, delimiter: string, sort: CollectionSort): string {
   const cols = deriveColumns(docs, sort)
   const header = cols.map((c) => escapeField(c, delimiter)).join(delimiter)
-  const rows = Array.from(docs, (doc) => cols.map((c) => escapeField(cellText(doc, c), delimiter)).join(delimiter))
+  const rows = Array.from(docs, (doc) =>
+    cols.map((c) => escapeField(cellText(doc, c), delimiter)).join(delimiter)
+  )
   return [header, ...rows].join('\n')
 }
 

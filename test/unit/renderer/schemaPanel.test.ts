@@ -16,7 +16,9 @@ import {
 
 describe('Schema sidebar fields', () => {
   it('labels nested object and array branches without changing real field names', async () => {
-    const analysis = await analyzeSchemaDocuments([{ Document: 'actual field', Array: 1, items: [[{ value: 1 }]] }])
+    const analysis = await analyzeSchemaDocuments([
+      { Document: 'actual field', Array: 1, items: [[{ value: 1 }]] }
+    ])
     const tree = buildSchemaTree(analysis.fields)
     expect(schemaNodeLabel(tree.find((row) => row.name === 'Document')!)).toBe('Document')
     expect(schemaNodeLabel(tree.find((row) => row.name === 'Array')!)).toBe('Array')
@@ -43,7 +45,9 @@ describe('Schema sidebar fields', () => {
       count: 1,
       probability: 0.5
     })
-    const item = tree.find((row) => row.name === 'items')!.children.find((row) => row.types[0].bsonType === 'Document')!
+    const item = tree
+      .find((row) => row.name === 'items')!
+      .children.find((row) => row.types[0].bsonType === 'Document')!
     expect(item.scope).toBe('elements')
     expect(item.probability).toBeCloseTo(2 / 3)
     expect(item.children[0]).toMatchObject({
@@ -57,16 +61,30 @@ describe('Schema sidebar fields', () => {
     const analysis = await analyzeSchemaDocuments([{ profile: { name: 'a', age: 1 }, other: true }])
     const tree = buildSchemaTree(analysis.fields)
     const expanded = new Set<string>()
-    expect(visibleSchemaRows(tree, expanded, '').map((row) => row.name)).toEqual(['other', 'profile'])
-    expect(visibleSchemaRows(tree, expanded, 'name').map((row) => row.name)).toEqual(['profile', 'name'])
+    expect(visibleSchemaRows(tree, expanded, '').map((row) => row.name)).toEqual([
+      'other',
+      'profile'
+    ])
+    expect(visibleSchemaRows(tree, expanded, 'name').map((row) => row.name)).toEqual([
+      'profile',
+      'name'
+    ])
     expect(expanded.size).toBe(0)
     expect(visibleSchemaRows(tree, expanded, 'not found')).toEqual([])
     expanded.add(tree.find((row) => row.name === 'profile')!.id)
-    expect(visibleSchemaRows(tree, expanded, '').map((row) => row.name)).toEqual(['other', 'profile', 'age', 'name'])
+    expect(visibleSchemaRows(tree, expanded, '').map((row) => row.name)).toEqual([
+      'other',
+      'profile',
+      'age',
+      'name'
+    ])
   })
 
   it('keeps mixed objects and arrays in separate branches', async () => {
-    const analysis = await analyzeSchemaDocuments([{ mixed: { value: 1 } }, { mixed: [{ value: 'two' }] }])
+    const analysis = await analyzeSchemaDocuments([
+      { mixed: { value: 1 } },
+      { mixed: [{ value: 'two' }] }
+    ])
     const mixed = buildSchemaTree(analysis.fields)[0]
     expect(mixed.children.map((row) => row.id)).toHaveLength(2)
     expect(new Set(mixed.children.map((row) => row.id)).size).toBe(2)
@@ -82,7 +100,11 @@ describe('Schema sidebar namespace and lifecycle', () => {
 
   it('follows one editor namespace and ignores comments, quoted text and DB methods', () => {
     const tab = createTab('t1', { connectionId: 'c1', activeDatabase: 'shop' })
-    for (const code of ['db.orders.find({})', 'db.getCollection("orders").find({})', 'db["orders"].find({})']) {
+    for (const code of [
+      'db.orders.find({})',
+      'db.getCollection("orders").find({})',
+      'db["orders"].find({})'
+    ]) {
       expect(schemaPanelTarget({ ...tab, code })).toEqual(target)
     }
     expect(
@@ -121,25 +143,34 @@ describe('Schema sidebar namespace and lifecycle', () => {
       scrollTop: 500,
       owner
     })
-    expect(Object.keys(releaseSchemaPanels(panels, 'c1'))).toEqual([schemaPanelKey({ ...target, connectionId: 'c2' })])
+    expect(Object.keys(releaseSchemaPanels(panels, 'c1'))).toEqual([
+      schemaPanelKey({ ...target, connectionId: 'c2' })
+    ])
   })
 })
 
 describe('schema display field selection target', () => {
   const target = { connectionId: 'c1', database: 'db1', collection: 'users' }
   const result = {
-    id: 'r1', seq: 1, executedAt: 0, skip: 0,
+    id: 'r1',
+    seq: 1,
+    executedAt: 0,
+    skip: 0,
     query: { connectionId: 'c1', database: 'db1', code: 'db.users.find()' },
     result: { kind: 'documents' as const, collection: 'users', data: [] }
   }
 
   it('allows only document results from the same namespace', () => {
     expect(schemaResultMatchesTarget(result, target)).toBe(true)
-    for (const changed of [
-      { connectionId: 'c2' }, { database: 'db2' }, { collection: 'orders' }
-    ]) expect(schemaResultMatchesTarget(result, { ...target, ...changed })).toBe(false)
+    for (const changed of [{ connectionId: 'c2' }, { database: 'db2' }, { collection: 'orders' }])
+      expect(schemaResultMatchesTarget(result, { ...target, ...changed })).toBe(false)
     expect(schemaResultMatchesTarget(null, target)).toBe(false)
     expect(schemaResultMatchesTarget({ ...result, query: null }, target)).toBe(false)
-    expect(schemaResultMatchesTarget({ ...result, result: { kind: 'value', collection: 'users', data: 1 } }, target)).toBe(false)
+    expect(
+      schemaResultMatchesTarget(
+        { ...result, result: { kind: 'value', collection: 'users', data: 1 } },
+        target
+      )
+    ).toBe(false)
   })
 })

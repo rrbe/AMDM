@@ -15,7 +15,11 @@ function dayjsLocale(language?: string): string {
 }
 
 /** Resolve at hover time so closed tooltips need no background timer. */
-export function formatRelativeQueryTime(executedAt: number, language?: string, now = Date.now()): string {
+export function formatRelativeQueryTime(
+  executedAt: number,
+  language?: string,
+  now = Date.now()
+): string {
   return dayjs(executedAt).locale(dayjsLocale(language)).from(dayjs(now))
 }
 
@@ -45,7 +49,9 @@ export function queryDayLabel(timestamp: number, language?: string, now = Date.n
   }
   return {
     relative,
-    date: date.format(chinese ? (thisYear ? 'M 月 D 日' : 'YYYY 年 M 月 D 日') : (thisYear ? 'MMM D' : 'MMM D, YYYY')),
+    date: date.format(
+      chinese ? (thisYear ? 'M 月 D 日' : 'YYYY 年 M 月 D 日') : thisYear ? 'MMM D' : 'MMM D, YYYY'
+    ),
     weekday: date.format('ddd'),
     short: date.format(thisYear ? 'MM-DD' : 'YYYY-MM-DD')
   }

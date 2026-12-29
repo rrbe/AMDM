@@ -7,6 +7,17 @@
 - pnpm v12 blocks dependency build scripts by default. When adding a package that compiles native code or downloads a binary, review and update `allowBuilds`.
 - Documentation must reference scripts that exist in the current `package.json#scripts`. Check Markdown and workflows whenever a script is added, renamed, or removed.
 
+## Linting and formatting
+
+Run `pnpm hooks:install` once after installing dependencies to set the repository's
+Git hooks path to `.githooks`. The pre-commit hook runs `pnpm check:staged` on staged
+JavaScript and TypeScript files. CI runs `pnpm lint` and `pnpm format:check` across
+the project. Both checks block on Oxlint warnings or Oxfmt differences.
+
+Use `pnpm exec oxfmt --write <path>` to format a file or directory before staging.
+Run `pnpm format` to format all JavaScript and TypeScript files. The Shell editor
+uses Prettier standalone in the Renderer.
+
 ## NSH desktop preview
 
 Run `pnpm install --frozen-lockfile` to install the desktop and Web dependencies. The default `pnpm dev` and `pnpm build` scripts use NSH on macOS, Linux and Windows. See the [NSH guide](../prototypes/nsh-webview/README.md) for prerequisites, `pnpm build:nsh` and `pnpm test:nsh`. Use the [desktop benchmark](../benchmarks/README.md#desktop-comparison) to compare interaction timings with packaged Electron.

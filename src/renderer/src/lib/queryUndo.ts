@@ -1,5 +1,19 @@
-import { historyField, isolateHistory, redo, redoDepth, undo, undoDepth } from '@codemirror/commands'
-import { Annotation, Compartment, EditorSelection, EditorState, Transaction, type Text } from '@codemirror/state'
+import {
+  historyField,
+  isolateHistory,
+  redo,
+  redoDepth,
+  undo,
+  undoDepth
+} from '@codemirror/commands'
+import {
+  Annotation,
+  Compartment,
+  EditorSelection,
+  EditorState,
+  Transaction,
+  type Text
+} from '@codemirror/state'
 import type { EditorView } from '@codemirror/view'
 import { ExternalChange } from '@uiw/react-codemirror'
 
@@ -26,7 +40,13 @@ const emptyHistory = EditorState.create({ extensions: historyField }).field(hist
 export const queryReplaced = Annotation.define<boolean>()
 
 function replacesQuery(tr: Transaction): boolean {
-  if (!tr.docChanged || !tr.startState.doc.length || tr.isUserEvent('undo') || tr.isUserEvent('redo')) return false
+  if (
+    !tr.docChanged ||
+    !tr.startState.doc.length ||
+    tr.isUserEvent('undo') ||
+    tr.isUserEvent('redo')
+  )
+    return false
   let whole = false
   tr.changes.iterChangedRanges((from, to) => {
     whole = from === 0 && to === tr.startState.doc.length

@@ -143,7 +143,12 @@ describe('SessionManager', () => {
       fake.finishConnect()
       await connecting
       let finish!: () => void
-      fake.clients[0].close.mockImplementation(() => new Promise<void>((resolve) => { finish = resolve }))
+      fake.clients[0].close.mockImplementation(
+        () =>
+          new Promise<void>((resolve) => {
+            finish = resolve
+          })
+      )
       const disconnecting = manager.disconnect('c1')
       expect(manager.disconnect('c1')).toBe(disconnecting)
       await vi.waitFor(() => expect(fake.clients[0].close).toHaveBeenCalledOnce())
@@ -151,7 +156,9 @@ describe('SessionManager', () => {
       expect(manager.hasActiveSessions()).toBe(true)
 
       let closed = false
-      const closing = manager[method]().then(() => { closed = true })
+      const closing = manager[method]().then(() => {
+        closed = true
+      })
       await new Promise<void>((resolve) => setImmediate(resolve))
       expect(closed).toBe(false)
       finish()
@@ -170,11 +177,21 @@ describe('SessionManager', () => {
       await connecting
     }
     let finish!: () => void
-    fake.clients[1].close.mockImplementation(() => new Promise<void>((resolve) => { finish = resolve }))
-    const release = vi.spyOn(shellResults, 'closeConnection').mockRejectedValueOnce(new Error('cache cleanup failed'))
+    fake.clients[1].close.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve
+        })
+    )
+    const release = vi
+      .spyOn(shellResults, 'closeConnection')
+      .mockRejectedValueOnce(new Error('cache cleanup failed'))
     try {
       let failed = false
-      const closing = manager.shutdown().catch((error: unknown) => { failed = true; return error })
+      const closing = manager.shutdown().catch((error: unknown) => {
+        failed = true
+        return error
+      })
       await vi.waitFor(() => expect(fake.clients[1].close).toHaveBeenCalledOnce())
       expect(failed).toBe(false)
       finish()
@@ -191,7 +208,9 @@ describe('SessionManager', () => {
     await vi.waitFor(() => expect(fake.clients).toHaveLength(1))
     fake.finishConnect()
     await connecting
-    const release = vi.spyOn(shellResults, 'closeConnection').mockRejectedValueOnce(new Error('cache cleanup failed'))
+    const release = vi
+      .spyOn(shellResults, 'closeConnection')
+      .mockRejectedValueOnce(new Error('cache cleanup failed'))
     try {
       await expect(manager.shutdown()).rejects.toThrow('cache cleanup failed')
       expect(fake.clients[0].close).toHaveBeenCalledOnce()
@@ -222,9 +241,13 @@ describe('SessionManager', () => {
     const testing = new SessionManager(connectionStore).test({ config })
     await vi.waitFor(() => expect(fake.clients).toHaveLength(1))
     fake.finishConnect()
-    await expect(testing).resolves.toMatchObject({ ok: true, authorizationError: 'command not supported' })
+    await expect(testing).resolves.toMatchObject({
+      ok: true,
+      authorizationError: 'command not supported'
+    })
     expect(fake.command).toHaveBeenCalledWith(
-      { connectionStatus: 1, showPrivileges: true }, { signal: expect.any(AbortSignal) }
+      { connectionStatus: 1, showPrivileges: true },
+      { signal: expect.any(AbortSignal) }
     )
     expect(fake.clients[0].close).toHaveBeenCalledOnce()
   })

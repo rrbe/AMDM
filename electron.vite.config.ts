@@ -6,7 +6,9 @@ import renderer from './vite.desktop.config'
 const mongoshRuntimePlugin = {
   name: 'build-mongosh-runtime',
   closeBundle(): void {
-    execFileSync(process.execPath, [resolve('scripts/build-mongosh-runtime.mjs')], { stdio: 'inherit' })
+    execFileSync(process.execPath, [resolve('scripts/build-mongosh-runtime.mjs')], {
+      stdio: 'inherit'
+    })
   }
 }
 

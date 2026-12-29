@@ -34,8 +34,12 @@ function parseEjson(text: string): unknown {
 
 function parseDocument(text: string): Document {
   const value = parseEjson(text)
-  if (typeof value !== 'object' || value === null || Array.isArray(value) ||
-    (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null)) {
+  if (
+    typeof value !== 'object' ||
+    value === null ||
+    Array.isArray(value) ||
+    (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null)
+  ) {
     throw new Error('JSON import requires document objects.')
   }
   return value as Document

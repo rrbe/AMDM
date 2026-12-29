@@ -37,7 +37,9 @@ export function DocumentTabStrip({
         right: strip.scrollWidth - strip.clientWidth - strip.scrollLeft > 1
       }
       setEdges((previous) =>
-        previous.overflow === next.overflow && previous.left === next.left && previous.right === next.right
+        previous.overflow === next.overflow &&
+        previous.left === next.left &&
+        previous.right === next.right
           ? previous
           : next
       )

@@ -4,9 +4,21 @@ import type { JsonEncoding } from './types'
 type Dict = Record<string, unknown>
 
 const EJSON_MARKERS = [
-  '$oid', '$date', '$numberLong', '$numberInt', '$numberDouble', '$numberDecimal',
-  '$binary', '$regularExpression', '$timestamp', '$minKey', '$maxKey', '$undefined',
-  '$symbol', '$code', '$ref'
+  '$oid',
+  '$date',
+  '$numberLong',
+  '$numberInt',
+  '$numberDouble',
+  '$numberDecimal',
+  '$binary',
+  '$regularExpression',
+  '$timestamp',
+  '$minKey',
+  '$maxKey',
+  '$undefined',
+  '$symbol',
+  '$code',
+  '$ref'
 ]
 
 function isObject(value: unknown): value is Dict {
@@ -44,7 +56,11 @@ export function isEjsonWrapper(value: unknown): value is Dict {
         return false
     }
   }
-  return hasKey(value, '$code') || (hasKey(value, '$ref') && hasKey(value, '$id')) || hasKey(value, '$binary')
+  return (
+    hasKey(value, '$code') ||
+    (hasKey(value, '$ref') && hasKey(value, '$id')) ||
+    hasKey(value, '$binary')
+  )
 }
 
 function dateToIso(payload: unknown): string {
@@ -58,7 +74,10 @@ function dateToIso(payload: unknown): string {
 }
 
 /** Collapse one canonical EJSON wrapper to its closest ordinary JSON value. */
-export function unwrapEjsonWrapper(value: Dict, recurse: (nested: unknown) => unknown = toPlainJsonValue): unknown {
+export function unwrapEjsonWrapper(
+  value: Dict,
+  recurse: (nested: unknown) => unknown = toPlainJsonValue
+): unknown {
   if ('$oid' in value) return String(value['$oid'])
   if ('$date' in value) return dateToIso(value['$date'])
   if ('$numberInt' in value) return Number(value['$numberInt'])
@@ -84,7 +103,9 @@ export function unwrapEjsonWrapper(value: Dict, recurse: (nested: unknown) => un
   }
   if ('$timestamp' in value) {
     const timestamp = value['$timestamp']
-    return isObject(timestamp) ? { t: Number(timestamp['t'] ?? 0), i: Number(timestamp['i'] ?? 0) } : String(timestamp)
+    return isObject(timestamp)
+      ? { t: Number(timestamp['t'] ?? 0), i: Number(timestamp['i'] ?? 0) }
+      : String(timestamp)
   }
   if ('$minKey' in value) return 'MinKey'
   if ('$maxKey' in value) return 'MaxKey'

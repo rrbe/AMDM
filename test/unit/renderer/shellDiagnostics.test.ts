@@ -29,19 +29,22 @@ describe('Query syntax and method diagnostics', () => {
   })
 
   it.each([
-    'db.users.find({', 'db.users.find({ name: })', 'const = 1', 'const missing;',
-    'const value = 1; const value = 2', 'const value = 1; value = 2', 'break;', 'return 1;'
-  ])(
-    'reports syntax errors in %s',
-    (code) => {
-      expect(errors(code).length).toBeGreaterThan(0)
-      for (const item of errors(code)) {
-        expect(item.from).toBeGreaterThanOrEqual(0)
-        expect(item.to).toBeLessThanOrEqual(code.length)
-        expect(item.to).toBeGreaterThan(item.from)
-      }
+    'db.users.find({',
+    'db.users.find({ name: })',
+    'const = 1',
+    'const missing;',
+    'const value = 1; const value = 2',
+    'const value = 1; value = 2',
+    'break;',
+    'return 1;'
+  ])('reports syntax errors in %s', (code) => {
+    expect(errors(code).length).toBeGreaterThan(0)
+    for (const item of errors(code)) {
+      expect(item.from).toBeGreaterThanOrEqual(0)
+      expect(item.to).toBeLessThanOrEqual(code.length)
+      expect(item.to).toBeGreaterThan(item.from)
     }
-  )
+  })
 
   it.each([
     'await db.users.find({ name: "Ada", $expr: { $gte: ["$age", 18] } }).sort({ name: 1 }).limit(10).toArray()',
@@ -58,7 +61,7 @@ describe('Query syntax and method diagnostics', () => {
     'db.users.insertOne({ name: "Ada" })',
     'const value = { n: 1, n: 2 }; db.users.find({ n: 1, n: 2 })',
     'const source = "db.users.fidn()"; // db.users.fidn()\n/* db.users.fidn() */',
-    'const pattern = /db\.users\.fidn/; const text = `db.users.fidn()`'
+    'const pattern = /db\\.users\\.fidn/; const text = `db.users.fidn()`'
   ])('accepts valid JavaScript and Mongosh: %s', (code) => {
     expect(errors(code)).toEqual([])
   })

@@ -1,7 +1,14 @@
 import { javascriptLanguage } from '@codemirror/lang-javascript'
 import { highlightCode, tagHighlighter, tags as syntaxTags } from '@lezer/highlight'
 import { defaultRangeExtractor, useVirtualizer } from '@tanstack/react-virtual'
-import { memo, useCallback, useMemo, type CSSProperties, type ReactNode, type RefObject } from 'react'
+import {
+  memo,
+  useCallback,
+  useMemo,
+  type CSSProperties,
+  type ReactNode,
+  type RefObject
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChevronRight, CircleAlert, Folder } from 'lucide-react'
 import type { QuerySource, SavedQuery } from '@shared/types'
@@ -12,14 +19,23 @@ import type { QueryItem, StoredQueryRow } from '@renderer/lib/storedQueryRows'
 
 function codePreview(code: string, matchAt: number): string {
   const start = matchAt > 22 ? matchAt - 9 : 0
-  const text = code.slice(start, start + 160).replace(/\s+/g, ' ').trim()
+  const text = code
+    .slice(start, start + 160)
+    .replace(/\s+/g, ' ')
+    .trim()
   return `${start ? '…' : ''}${text.slice(0, 80)}${text.length > 80 ? '…' : ''}`
 }
 
 function mark(value: string, pattern?: RegExp): ReactNode {
   if (!pattern) return value
   return value.split(pattern).map((part, index) =>
-    index % 2 ? <mark key={index} className="search-match">{part}</mark> : part
+    index % 2 ? (
+      <mark key={index} className="search-match">
+        {part}
+      </mark>
+    ) : (
+      part
+    )
   )
 }
 
@@ -36,7 +52,10 @@ const codePreviewHighlighter = tagHighlighter([
     class: 'syntax-property'
   },
   {
-    tag: [syntaxTags.function(syntaxTags.propertyName), syntaxTags.function(syntaxTags.variableName)],
+    tag: [
+      syntaxTags.function(syntaxTags.propertyName),
+      syntaxTags.function(syntaxTags.variableName)
+    ],
     class: 'syntax-function'
   },
   {
@@ -86,7 +105,13 @@ function highlightCodePreview(preview: string): HighlightedCodeSegment[] {
   return segments
 }
 
-const SyntaxCodePreview = memo(function SyntaxCodePreview({ code, pattern }: { code: string; pattern?: RegExp }): React.JSX.Element {
+const SyntaxCodePreview = memo(function SyntaxCodePreview({
+  code,
+  pattern
+}: {
+  code: string
+  pattern?: RegExp
+}): React.JSX.Element {
   const segments = useMemo(() => highlightCodePreview(code), [code])
   // An expression like "db.orders" spans several syntax tokens.
   if (pattern && pattern.test(code) && !segments.some(({ text }) => pattern.test(text))) {
@@ -109,7 +134,13 @@ interface SelectionProps {
   onSelect: (ids: string[], checked: boolean) => void
 }
 
-export function QueryCheckbox({ selected, onSelect, ids, label, className }: SelectionProps & {
+export function QueryCheckbox({
+  selected,
+  onSelect,
+  ids,
+  label,
+  className
+}: SelectionProps & {
   ids: string[]
   label: ReactNode
   className?: string
@@ -143,15 +174,26 @@ const GROUP_GAP = 9
 
 function rowHeight(row: StoredQueryRow): number {
   switch (row.kind) {
-    case 'group': return GROUP_HEIGHT
-    case 'day': return 30
-    case 'run': return 36
-    case 'query': return 'name' in row.item.query ? 60 : 32
+    case 'group':
+      return GROUP_HEIGHT
+    case 'day':
+      return 30
+    case 'run':
+      return 36
+    case 'query':
+      return 'name' in row.item.query ? 60 : 32
   }
 }
 
 export function StoredQueryList({
-  view, rows, terms, bodyRef, selection, onToggle, onLoad, onMenu
+  view,
+  rows,
+  terms,
+  bodyRef,
+  selection,
+  onToggle,
+  onLoad,
+  onMenu
 }: ListProps): React.JSX.Element {
   const { t } = useTranslation()
   const pattern = useMemo(() => {
@@ -183,7 +225,8 @@ export function StoredQueryList({
   const starts = new Map(virtualItems.map((item) => [item.index, item.start]))
 
   const connectionName = ({ connection, query }: QueryItem): string =>
-    connection?.name ?? t(query.connectionId ? 'savedQueries.missingConnection' : 'savedQueries.unbound')
+    connection?.name ??
+    t(query.connectionId ? 'savedQueries.missingConnection' : 'savedQueries.unbound')
 
   const source = (item: QueryItem, byConnection: boolean): React.JSX.Element => (
     <span className="sq-source">
@@ -194,7 +237,9 @@ export function StoredQueryList({
           <span className="sq-slash">/</span>
         </>
       )}
-      <span className="sq-database">{mark(item.query.database || t('savedQueries.noDb'), pattern)}</span>
+      <span className="sq-database">
+        {mark(item.query.database || t('savedQueries.noDb'), pattern)}
+      </span>
     </span>
   )
 
@@ -246,11 +291,15 @@ export function StoredQueryList({
         >
           <ChevronRight size={13} className={row.collapsed ? 'twisty-icon' : 'twisty-icon open'} />
           {icon}
-          <span className={row.grouping === 'date' && relative ? 'sq-title sq-relative' : 'sq-title'}>
+          <span
+            className={row.grouping === 'date' && relative ? 'sq-title sq-relative' : 'sq-title'}
+          >
             {mark(name, pattern)}
           </span>
           {detail && (
-            <span className={row.grouping === 'connection' ? 'sq-time' : 'sq-date'}>{mark(detail, pattern)}</span>
+            <span className={row.grouping === 'connection' ? 'sq-time' : 'sq-date'}>
+              {mark(detail, pattern)}
+            </span>
           )}
           <span className="sq-count">{row.ids.length}</span>
         </button>
@@ -273,7 +322,7 @@ export function StoredQueryList({
       )
     }
     const saved = 'name' in query
-    const summary = saved ? undefined : query.summary ?? (query.ok ? 'ok' : 'error')
+    const summary = saved ? undefined : (query.summary ?? (query.ok ? 'ok' : 'error'))
     const content = saved ? (
       <span className="sq-saved">
         <span className="sq-name">{mark(query.name, pattern)}</span>
@@ -298,8 +347,15 @@ export function StoredQueryList({
         content={() => (
           <>
             <div className="mb-2 font-sans text-xs opacity-75">
-              {[connection?.name ?? query.connectionId ?? connectionName(item), query.database, item.day, time, summary]
-                .filter(Boolean).join(' · ')}
+              {[
+                connection?.name ?? query.connectionId ?? connectionName(item),
+                query.database,
+                item.day,
+                time,
+                summary
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             </div>
             {formatTextPreview(query.code).text}
           </>
@@ -326,7 +382,13 @@ export function StoredQueryList({
     <div className="library-body" ref={bodyRef}>
       {!rows.length ? (
         <div className="sq-empty muted">
-          {t(terms.length ? 'quickSearch.noResults' : view === 'saved' ? 'savedQueries.emptySaved' : 'savedQueries.emptyHistory')}
+          {t(
+            terms.length
+              ? 'quickSearch.noResults'
+              : view === 'saved'
+                ? 'savedQueries.emptySaved'
+                : 'savedQueries.emptyHistory'
+          )}
         </div>
       ) : (
         <div className="sq-list" style={{ height: total }}>
@@ -334,17 +396,27 @@ export function StoredQueryList({
             const row = rows[index]
             // Give each sticky header its group's full height so the next one pushes it out.
             const sticky = row.kind === 'group' || row.kind === 'run'
-            const end = sticky ? starts.get(row.endIndex) ?? total : start + rowHeight(row)
+            const end = sticky ? (starts.get(row.endIndex) ?? total) : start + rowHeight(row)
             const style = {
-              top: start, height: end - start, '--sq-color': row.item.connection?.color
+              top: start,
+              height: end - start,
+              '--sq-color': row.item.connection?.color
             } as CSSProperties
             return (
               <div key={key} className={sticky ? 'sq-span' : 'sq-item'} style={style}>
                 {sticky ? (
-                  <div style={{ position: 'sticky', top: row.kind === 'group' ? 0 : GROUP_HEIGHT, height: size }}>
+                  <div
+                    style={{
+                      position: 'sticky',
+                      top: row.kind === 'group' ? 0 : GROUP_HEIGHT,
+                      height: size
+                    }}
+                  >
                     {renderRow(row)}
                   </div>
-                ) : renderRow(row)}
+                ) : (
+                  renderRow(row)
+                )}
               </div>
             )
           })}

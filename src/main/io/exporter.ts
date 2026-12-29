@@ -5,7 +5,15 @@ import { copyFile, link, lstat, mkdtemp, rename, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { createInterface } from 'node:readline'
-import { app, dialog, shell, type BrowserWindow, type MessageBoxOptions, type OpenDialogOptions, type WebContents } from '#desktop'
+import {
+  app,
+  dialog,
+  shell,
+  type BrowserWindow,
+  type MessageBoxOptions,
+  type OpenDialogOptions,
+  type WebContents
+} from '#desktop'
 import { EJSON } from 'bson'
 import ExcelJS from 'exceljs'
 import type { Document } from 'mongodb'
@@ -152,7 +160,9 @@ function overwritePrompt(filePath: string): MessageBoxOptions {
 
 async function confirmOverwrite(filePath: string, win: BrowserWindow | null): Promise<boolean> {
   const options = overwritePrompt(filePath)
-  const result = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options)
+  const result = win
+    ? await dialog.showMessageBox(win, options)
+    : await dialog.showMessageBox(options)
   return result.response === 0
 }
 
@@ -173,14 +183,21 @@ export async function chooseExportDirectory(
     defaultPath,
     properties: ['openDirectory', 'createDirectory']
   }
-  const picked = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
+  const picked = win
+    ? await dialog.showOpenDialog(win, options)
+    : await dialog.showOpenDialog(options)
   if (picked.canceled || !picked.filePaths[0]) return null
   const selection = { selectionId: randomUUID(), path: picked.filePaths[0] }
   exportDirectories.set(owner, selection)
   return selection
 }
 
-type ProgressReport = (phase: ExportProgressPhase, processed: number, total?: number, force?: boolean) => void
+type ProgressReport = (
+  phase: ExportProgressPhase,
+  processed: number,
+  total?: number,
+  force?: boolean
+) => void
 
 function sendProgress(owner: WebContents, progress: ExportProgress): void {
   if (!owner.isDestroyed()) owner.send(IPC.ioExportProgress, progress)
@@ -191,7 +208,14 @@ function progressReporter(owner: WebContents, taskId: string): ProgressReport {
   let lastPhase: ExportProgressPhase | null = null
   return (phase, processed, total, force = false): void => {
     const now = Date.now()
-    if (!force && phase === lastPhase && processed > 0 && processed % 100 !== 0 && now - lastAt < 120) return
+    if (
+      !force &&
+      phase === lastPhase &&
+      processed > 0 &&
+      processed % 100 !== 0 &&
+      now - lastAt < 120
+    )
+      return
     lastAt = now
     lastPhase = phase
     sendProgress(owner, { taskId, phase, processed, total })
@@ -206,7 +230,10 @@ export function cancelExport(taskId: string, ownerId: number): boolean {
   return true
 }
 
-async function* collectionDocuments(req: CollectionExportRequest, signal: AbortSignal): AsyncGenerator<Document> {
+async function* collectionDocuments(
+  req: CollectionExportRequest,
+  signal: AbortSignal
+): AsyncGenerator<Document> {
   const client = sessionManager.getClient(req.connectionId)
   const filter = req.query?.trim() ? (EJSON.parse(req.query) as Document) : {}
   let cursor = client.db(req.database).collection(req.collection).find(filter)
@@ -458,9 +485,16 @@ async function exportJson(
   try {
     if (asArray) await writeChunk(stream, '[\n')
     for await (const document of canonicalDocuments(req, signal)) {
-      const serialized = JSON.stringify(encodeCanonicalJson(document, encoding), null, prettyPrint ? 2 : undefined)
+      const serialized = JSON.stringify(
+        encodeCanonicalJson(document, encoding),
+        null,
+        prettyPrint ? 2 : undefined
+      )
       const arrayDocument = prettyPrint ? `  ${serialized.replace(/\n/g, '\n  ')}` : serialized
-      await writeChunk(stream, asArray ? `${count ? ',\n' : ''}${arrayDocument}` : `${serialized}\n`)
+      await writeChunk(
+        stream,
+        asArray ? `${count ? ',\n' : ''}${arrayDocument}` : `${serialized}\n`
+      )
       streamErrors.check()
       count += 1
       report('writing', count, total)
@@ -492,11 +526,20 @@ async function exportBson(
   let count = 0
   report('writing', 0, total, true)
   async function* source(): AsyncGenerator<Document> {
-    const documents = req.source === 'collection' ? collectionDocuments(req, signal) : canonicalDocuments(req, signal)
+    const documents =
+      req.source === 'collection'
+        ? collectionDocuments(req, signal)
+        : canonicalDocuments(req, signal)
     for await (const document of documents) {
       const bsonDocument =
-        req.source === 'collection' ? document : EJSON.parse(JSON.stringify(document), { relaxed: false })
-      if (typeof bsonDocument !== 'object' || bsonDocument === null || Array.isArray(bsonDocument)) {
+        req.source === 'collection'
+          ? document
+          : EJSON.parse(JSON.stringify(document), { relaxed: false })
+      if (
+        typeof bsonDocument !== 'object' ||
+        bsonDocument === null ||
+        Array.isArray(bsonDocument)
+      ) {
         throw new Error('BSON export requires top-level document values.')
       }
       const prototype = Object.getPrototypeOf(bsonDocument)
@@ -508,7 +551,11 @@ async function exportBson(
       yield bsonDocument as Document
     }
   }
-  const written = await streamBsonToFile(source(), outputPath, req.source === 'collection' && Boolean(req.gzip))
+  const written = await streamBsonToFile(
+    source(),
+    outputPath,
+    req.source === 'collection' && Boolean(req.gzip)
+  )
   report('writing', written, total, true)
   return written
 }
@@ -566,17 +613,28 @@ export async function exportData(
   win: BrowserWindow | null,
   owner: WebContents
 ): Promise<DataOpResult> {
-  if (!req.taskId || exportTasks.has(req.taskId)) return { ok: false, error: 'Invalid or duplicate export task id.' }
+  if (!req.taskId || exportTasks.has(req.taskId))
+    return { ok: false, error: 'Invalid or duplicate export task id.' }
   const directory = exportDirectories.get(owner)
-  if (!directory || !req.destination || directory.selectionId !== req.destination.directorySelectionId) {
-    return { ok: false, error: 'Export directory selection is no longer available. Choose it again.' }
+  if (
+    !directory ||
+    !req.destination ||
+    directory.selectionId !== req.destination.directorySelectionId
+  ) {
+    return {
+      ok: false,
+      error: 'Export directory selection is no longer available. Choose it again.'
+    }
   }
   if (typeof req.destination.fileName !== 'string' || !req.destination.fileName.trim()) {
     return { ok: false, error: 'Export file name is required.' }
   }
   const gzip = req.source === 'collection' && req.format === 'bson' && Boolean(req.gzip)
   const extension = exportFileExtension(req.format, gzip)
-  const filePath = join(directory.path, `${sanitizeExportBaseName(req.destination.fileName)}.${extension}`)
+  const filePath = join(
+    directory.path,
+    `${sanitizeExportBaseName(req.destination.fileName)}.${extension}`
+  )
   const exists = await pathExists(filePath)
   if (exists && !(await confirmOverwrite(filePath, win))) {
     return { ok: false, cancelled: true, filePath }
@@ -587,9 +645,10 @@ export async function exportData(
   const close = (): void => controller.abort(abortError())
   owner.once('destroyed', close)
   try {
-    const input = req.source === 'cachedResult'
-      ? { ...req, session: shellResults.get(req.resultId, owner.id) }
-      : req
+    const input =
+      req.source === 'cachedResult'
+        ? { ...req, session: shellResults.get(req.resultId, owner.id) }
+        : req
     const result = await runExport(input, filePath, exists, owner, controller.signal)
     if (result.ok && result.filePath) {
       completedExports.set(owner, { taskId: req.taskId, filePath: result.filePath })

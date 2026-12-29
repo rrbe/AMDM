@@ -83,7 +83,8 @@ export function splitConnectionOptions(options: Record<string, string> = {}): {
   const entries = Object.entries(options)
   return {
     readPreference: entries.find(([key]) => key.toLowerCase() === 'readpreference')?.[1] ?? '',
-    directConnection: entries.find(([key]) => key.toLowerCase() === 'directconnection')?.[1] === 'true',
+    directConnection:
+      entries.find(([key]) => key.toLowerCase() === 'directconnection')?.[1] === 'true',
     custom: entries.filter(([key]) => isCustomOption(key)).map(([key, value]) => ({ key, value }))
   }
 }

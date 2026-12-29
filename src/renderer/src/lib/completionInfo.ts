@@ -74,7 +74,8 @@ const METHOD_DOCS: Record<string, CompletionDoc> = {
   aggregate: {
     signature: 'aggregate(pipeline, options?)',
     summary: 'Processes documents through an aggregation pipeline.',
-    example: 'db.orders.aggregate([{ $match: { status: "open" } }, { $group: { _id: "$customerId" } }])'
+    example:
+      'db.orders.aggregate([{ $match: { status: "open" } }, { $group: { _id: "$customerId" } }])'
   },
   sort: {
     signature: 'sort(specification)',
@@ -257,7 +258,9 @@ function operatorDoc(label: string, detail: string | undefined): CompletionDoc {
   }
 }
 
-export function completionDoc(completion: Pick<Completion, 'label' | 'type' | 'detail'>): CompletionDoc | null {
+export function completionDoc(
+  completion: Pick<Completion, 'label' | 'type' | 'detail'>
+): CompletionDoc | null {
   if (completion.type === 'method') {
     return (
       METHOD_DOCS[completion.label] ?? {

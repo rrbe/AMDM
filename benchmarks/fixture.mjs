@@ -9,7 +9,7 @@ export function benchmarkConnection(uri) {
     defaultDatabase: 'amdm_benchmark',
     auth: { type: 'none' },
     ssh: { enabled: false },
-    tls: { enabled: false },
+    tls: { enabled: false }
   }
 }
 
@@ -21,8 +21,10 @@ export async function seedBenchmark(mongo) {
       Array.from({ length: 200 }, (_, n) => ({
         n,
         nested: { tags: ['one', 'two'], value: n },
-        ...Object.fromEntries(Array.from({ length: 40 }, (_, k) => [`field${k}`, `value-${n}-${k}`])),
-      })),
+        ...Object.fromEntries(
+          Array.from({ length: 40 }, (_, k) => [`field${k}`, `value-${n}-${k}`])
+        )
+      }))
     )
   await mongo.db('amdm_benchmark').collection('items').createIndex({ n: 1 })
 }

@@ -1,4 +1,12 @@
-import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react'
 import CodeMirror from '@uiw/react-codemirror'
 import { useTranslation } from 'react-i18next'
 import { javascript } from '@codemirror/lang-javascript'
@@ -11,7 +19,14 @@ import {
 } from '@codemirror/autocomplete'
 import { EditorView, keymap } from '@codemirror/view'
 import { Prec, EditorState, EditorSelection } from '@codemirror/state'
-import { indentLess, insertTab, isolateHistory, selectAll, toggleComment, undoDepth } from '@codemirror/commands'
+import {
+  indentLess,
+  insertTab,
+  isolateHistory,
+  selectAll,
+  toggleComment,
+  undoDepth
+} from '@codemirror/commands'
 import { openSearchPanel, search } from '@codemirror/search'
 import { openLintPanel } from '@codemirror/lint'
 import { indentUnit, getIndentUnit } from '@codemirror/language'
@@ -21,7 +36,12 @@ import { ghostText, acceptGhost } from '@renderer/lib/ghostText'
 import { shellSemanticHighlight } from '@renderer/lib/shellSemanticHighlight'
 import { shellDiagnostics } from '@renderer/lib/shellDiagnostics'
 import { getActiveTab, useAppStore } from '@renderer/store/useAppStore'
-import { editorSnapshot, queryHistoryExtension, queryReplaced, queryUndo } from '@renderer/lib/queryUndo'
+import {
+  editorSnapshot,
+  queryHistoryExtension,
+  queryReplaced,
+  queryUndo
+} from '@renderer/lib/queryUndo'
 import { ActionToast } from '@renderer/components/common/ActionToast'
 import { pineLight, pineDark } from '@renderer/lib/pineEditorTheme'
 import { useIsDark } from '@renderer/lib/useIsDark'
@@ -91,7 +111,10 @@ function enterKeepIndent(view: EditorView): boolean {
     let insert = state.lineBreak + curIndent + (opens ? indentStr : '')
     const anchor = range.from + insert.length
     if (opens && /[}\])]/.test(after)) insert += state.lineBreak + curIndent
-    return { changes: { from: range.from, to: range.to, insert }, range: EditorSelection.cursor(anchor) }
+    return {
+      changes: { from: range.from, to: range.to, insert },
+      range: EditorSelection.cursor(anchor)
+    }
   })
   view.dispatch({ ...spec, scrollIntoView: true, userEvent: 'input' })
   return true
@@ -123,7 +146,19 @@ export interface ShellEditorHandle {
 }
 
 export const ShellEditor = forwardRef<ShellEditorHandle, ShellEditorProps>(function ShellEditor(
-  { value, onChange, onRun, onRunStatement, onSave, onExplain, onFormat, onStop, running, busy, saveBusy },
+  {
+    value,
+    onChange,
+    onRun,
+    onRunStatement,
+    onSave,
+    onExplain,
+    onFormat,
+    onStop,
+    running,
+    busy,
+    saveBusy
+  },
   ref
 ): React.JSX.Element {
   const { t, i18n } = useTranslation()
@@ -145,12 +180,15 @@ export const ShellEditor = forwardRef<ShellEditorHandle, ShellEditorProps>(funct
     const saved = memory.saved?.doc.toString() === value ? memory.saved : undefined
     return { selection: saved?.selection, history: queryHistoryExtension(saved) }
   })
-  const [prompt, setPrompt] = useState<{ id: number; kind: 'queryCleared' | 'queryReplaced' | 'queryRestored' } | null>(null)
+  const [prompt, setPrompt] = useState<{
+    id: number
+    kind: 'queryCleared' | 'queryReplaced' | 'queryRestored'
+  } | null>(null)
   const promptId = useRef(0)
 
   useLayoutEffect(() => {
     history.setRuns(runs)
-    setPrompt((current) => current?.kind === 'queryRestored' ? null : current)
+    setPrompt((current) => (current?.kind === 'queryRestored' ? null : current))
   }, [history, runs])
 
   // The live EditorView, captured on mount. The right-click menu needs it to
@@ -159,11 +197,18 @@ export const ShellEditor = forwardRef<ShellEditorHandle, ShellEditorProps>(funct
   const viewRef = useRef<EditorView | null>(null)
   const [menu, setMenu] = useState<{ x: number; y: number; editorState: EditorState } | null>(null)
 
-  useLayoutEffect(() => () => {
-    if (viewRef.current) memory.saved = editorSnapshot(viewRef.current.state)
-  }, [memory])
+  useLayoutEffect(
+    () => () => {
+      if (viewRef.current) memory.saved = editorSnapshot(viewRef.current.state)
+    },
+    [memory]
+  )
 
-  useImperativeHandle(ref, () => ({ getSelectedCode: () => selectionCode(viewRef.current?.state) }), [])
+  useImperativeHandle(
+    ref,
+    () => ({ getSelectedCode: () => selectionCode(viewRef.current?.state) }),
+    []
+  )
 
   // Hold the latest callbacks in a ref so the keymap extension can stay a stable
   // reference — recreating `extensions` would reconfigure CodeMirror on every
@@ -199,26 +244,37 @@ export const ShellEditor = forwardRef<ShellEditorHandle, ShellEditorProps>(funct
       EditorView.updateListener.of((update) => {
         const tr = update.transactions.find((tr) => tr.docChanged)
         if (!tr) return
-        if (memory.forward.length && !tr.isUserEvent('undo') && !tr.isUserEvent('redo')) memory.forward = []
+        if (memory.forward.length && !tr.isUserEvent('undo') && !tr.isUserEvent('redo'))
+          memory.forward = []
         if (tr.isUserEvent('undo.query')) {
           setPrompt({ id: ++promptId.current, kind: 'queryRestored' })
         } else if (tr.annotation(queryReplaced)) {
-          setPrompt({ id: ++promptId.current, kind: tr.newDoc.length ? 'queryReplaced' : 'queryCleared' })
-        } else if (!tr.isUserEvent('input.type') || undoDepth(tr.startState) !== undoDepth(tr.state)) {
+          setPrompt({
+            id: ++promptId.current,
+            kind: tr.newDoc.length ? 'queryReplaced' : 'queryCleared'
+          })
+        } else if (
+          !tr.isUserEvent('input.type') ||
+          undoDepth(tr.startState) !== undoDepth(tr.state)
+        ) {
           // Keep the prompt while typing continues the same replacement.
           setPrompt(null)
         }
       }),
-      Prec.highest(EditorView.domEventHandlers({
-        beforeinput(event, view) {
-          if (event.inputType === 'historyUndo') return history.undo(view)
-          if (event.inputType === 'historyRedo') return history.redo(view)
-          return false
-        }
-      })),
+      Prec.highest(
+        EditorView.domEventHandlers({
+          beforeinput(event, view) {
+            if (event.inputType === 'historyUndo') return history.undo(view)
+            if (event.inputType === 'historyRedo') return history.redo(view)
+            return false
+          }
+        })
+      ),
       javascript({ typescript: false }),
       shellSemanticHighlight,
-      shellDiagnostics((name, database) => t('shell.diagnostics.unknownCollection', { name, database })),
+      shellDiagnostics((name, database) =>
+        t('shell.diagnostics.unknownCollection', { name, database })
+      ),
       queryRunGutter({
         label: runStatementLabel,
         onRun: (code) => {
@@ -298,7 +354,10 @@ export const ShellEditor = forwardRef<ShellEditorHandle, ShellEditorProps>(funct
           {
             key: 'Tab',
             run: (view) =>
-              acceptCompletion(view) || acceptGhost(view) || nextSnippetField(view) || insertTab(view),
+              acceptCompletion(view) ||
+              acceptGhost(view) ||
+              nextSnippetField(view) ||
+              insertTab(view),
             shift: (view) => prevSnippetField(view) || indentLess(view)
           }
         ])
@@ -306,7 +365,17 @@ export const ShellEditor = forwardRef<ShellEditorHandle, ShellEditorProps>(funct
     ],
     // Rebuild only when an editor preference changes (not per keystroke — the
     // run/save/explain callbacks are read through `handlers` ref).
-    [initial, memory, history, fontSize, wordWrap, tabSize, runStatementLabel, i18n.resolvedLanguage, t]
+    [
+      initial,
+      memory,
+      history,
+      fontSize,
+      wordWrap,
+      tabSize,
+      runStatementLabel,
+      i18n.resolvedLanguage,
+      t
+    ]
   )
 
   useEffect(() => {
@@ -461,17 +530,60 @@ export const ShellEditor = forwardRef<ShellEditorHandle, ShellEditorProps>(funct
     const primary = isMac ? '⌘' : 'Ctrl+'
     const primaryShift = isMac ? '⌘⇧' : 'Ctrl+Shift+'
     return [
-      { label: t('shell.menu.cut'), shortcut: `${primary}X`, disabled: !hasText, onClick: () => withView(() => document.execCommand('cut')) },
-      { label: t('shell.menu.copy'), shortcut: `${primary}C`, disabled: !hasText, onClick: () => withView(() => document.execCommand('copy')) },
-      { label: t('shell.menu.paste'), shortcut: `${primary}V`, onClick: () => void paste(editorState) },
-      { label: t('shell.menu.selectAll'), shortcut: `${primary}A`, disabled: !hasText, onClick: () => withView((v) => selectAll(v)) },
+      {
+        label: t('shell.menu.cut'),
+        shortcut: `${primary}X`,
+        disabled: !hasText,
+        onClick: () => withView(() => document.execCommand('cut'))
+      },
+      {
+        label: t('shell.menu.copy'),
+        shortcut: `${primary}C`,
+        disabled: !hasText,
+        onClick: () => withView(() => document.execCommand('copy'))
+      },
+      {
+        label: t('shell.menu.paste'),
+        shortcut: `${primary}V`,
+        onClick: () => void paste(editorState)
+      },
+      {
+        label: t('shell.menu.selectAll'),
+        shortcut: `${primary}A`,
+        disabled: !hasText,
+        onClick: () => withView((v) => selectAll(v))
+      },
       'separator',
-      { label: t('shell.menu.undo'), shortcut: `${primary}Z`, disabled: !view || !history.canUndo(view.state), onClick: () => withView(history.undo) },
-      { label: t('shell.menu.redo'), shortcut: isMac ? '⌘⇧Z' : 'Ctrl+Y', disabled: !view || !history.canRedo(view.state), onClick: () => withView(history.redo) },
+      {
+        label: t('shell.menu.undo'),
+        shortcut: `${primary}Z`,
+        disabled: !view || !history.canUndo(view.state),
+        onClick: () => withView(history.undo)
+      },
+      {
+        label: t('shell.menu.redo'),
+        shortcut: isMac ? '⌘⇧Z' : 'Ctrl+Y',
+        disabled: !view || !history.canRedo(view.state),
+        onClick: () => withView(history.redo)
+      },
       'separator',
-      { label: t('shell.menu.findReplace'), shortcut: `${primary}F`, onClick: () => withView((v) => openSearchPanel(v)) },
-      { label: t('shell.menu.format'), shortcut: `${primaryShift}F`, disabled: !value.trim(), onClick: () => formatNow() },
-      { label: t('shell.menu.saveAs'), shortcut: `${primary}S`, disabled: isSaveBusy, onClick: () => saveIfReady() },
+      {
+        label: t('shell.menu.findReplace'),
+        shortcut: `${primary}F`,
+        onClick: () => withView((v) => openSearchPanel(v))
+      },
+      {
+        label: t('shell.menu.format'),
+        shortcut: `${primaryShift}F`,
+        disabled: !value.trim(),
+        onClick: () => formatNow()
+      },
+      {
+        label: t('shell.menu.saveAs'),
+        shortcut: `${primary}S`,
+        disabled: isSaveBusy,
+        onClick: () => saveIfReady()
+      },
       'separator',
       {
         label: t('shell.menu.runScript'),
@@ -492,7 +604,11 @@ export const ShellEditor = forwardRef<ShellEditorHandle, ShellEditorProps>(funct
         onClick: () => explainIfReady()
       },
       // Enabled only mid-run; cancels the in-flight find/aggregate server-side.
-      { label: t('shell.menu.stop'), disabled: !isRunning, onClick: () => handlers.current.onStop() },
+      {
+        label: t('shell.menu.stop'),
+        disabled: !isRunning,
+        onClick: () => handlers.current.onStop()
+      },
       'separator',
       {
         label: t('shell.diagnostics.title'),

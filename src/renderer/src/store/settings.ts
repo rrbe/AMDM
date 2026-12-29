@@ -11,7 +11,8 @@ let updatesSubscribed = false
 
 function getSettingsChannel(): BroadcastChannel | null {
   if (settingsChannel !== undefined) return settingsChannel
-  settingsChannel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('amdm-settings')
+  settingsChannel =
+    typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('amdm-settings')
   return settingsChannel
 }
 
@@ -65,12 +66,19 @@ export const createSettingsSlice: StoreSlice<SettingsSlice> = (set, get) => ({
     try {
       const started = await window.api.updates.checkForUpdates()
       if (!started) {
-        get().notify(appNotice('warn', tr('notify.updateCheckUnavailable'), 'settings', 'updates:unavailable'))
+        get().notify(
+          appNotice('warn', tr('notify.updateCheckUnavailable'), 'settings', 'updates:unavailable')
+        )
       }
       return started
     } catch (e) {
       get().notify(
-        appNotice('error', tr('notify.updateCheckFailed', { error: errMessage(e) }), 'settings', 'updates:check')
+        appNotice(
+          'error',
+          tr('notify.updateCheckFailed', { error: errMessage(e) }),
+          'settings',
+          'updates:check'
+        )
       )
       return false
     }
@@ -90,7 +98,12 @@ export const createSettingsSlice: StoreSlice<SettingsSlice> = (set, get) => ({
       set({ updateState: await window.api.updates.setAutomaticChecks(enabled) })
     } catch (e) {
       get().notify(
-        appNotice('error', tr('notify.updateCheckFailed', { error: errMessage(e) }), 'settings', 'updates:automatic')
+        appNotice(
+          'error',
+          tr('notify.updateCheckFailed', { error: errMessage(e) }),
+          'settings',
+          'updates:automatic'
+        )
       )
     }
   },
@@ -99,12 +112,19 @@ export const createSettingsSlice: StoreSlice<SettingsSlice> = (set, get) => ({
     try {
       const started = await window.api.updates.showAvailableUpdate()
       if (!started) {
-        get().notify(appNotice('warn', tr('notify.updateCheckUnavailable'), 'settings', 'updates:unavailable'))
+        get().notify(
+          appNotice('warn', tr('notify.updateCheckUnavailable'), 'settings', 'updates:unavailable')
+        )
       }
       return started
     } catch (e) {
       get().notify(
-        appNotice('error', tr('notify.updateDownloadFailed', { error: errMessage(e) }), 'settings', 'updates:show')
+        appNotice(
+          'error',
+          tr('notify.updateDownloadFailed', { error: errMessage(e) }),
+          'settings',
+          'updates:show'
+        )
       )
       return false
     }
@@ -130,7 +150,15 @@ export const createSettingsSlice: StoreSlice<SettingsSlice> = (set, get) => ({
     try {
       await window.api.app.openSettings()
     } catch (e) {
-      get().notify(appNotice('error', tr('notify.openSettingsFailed'), 'system', 'settings:open', errMessage(e)))
+      get().notify(
+        appNotice(
+          'error',
+          tr('notify.openSettingsFailed'),
+          'system',
+          'settings:open',
+          errMessage(e)
+        )
+      )
     }
   },
 
@@ -140,7 +168,15 @@ export const createSettingsSlice: StoreSlice<SettingsSlice> = (set, get) => ({
       const settings = await window.api.settings.get()
       set({ settings })
     } catch (e) {
-      get().notify(appNotice('warn', tr('notify.loadSettingsFailed'), 'settings', 'settings:load', errMessage(e)))
+      get().notify(
+        appNotice(
+          'warn',
+          tr('notify.loadSettingsFailed'),
+          'settings',
+          'settings:load',
+          errMessage(e)
+        )
+      )
     }
   },
 
@@ -153,7 +189,12 @@ export const createSettingsSlice: StoreSlice<SettingsSlice> = (set, get) => ({
       getSettingsChannel()?.postMessage(saved)
     } catch (e) {
       get().notify(
-        appNotice('error', tr('notify.saveSettingsFailed', { error: errMessage(e) }), 'settings', 'settings:save')
+        appNotice(
+          'error',
+          tr('notify.saveSettingsFailed', { error: errMessage(e) }),
+          'settings',
+          'settings:save'
+        )
       )
     }
   }

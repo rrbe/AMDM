@@ -38,12 +38,20 @@ function remove<T extends { id: string }>(rows: T[], ids: Set<string>) {
 }
 
 export function deleteQueries<T extends Library>(
-  state: T, source: QuerySource, ids: string[], persist: (next: T) => void
+  state: T,
+  source: QuerySource,
+  ids: string[],
+  persist: (next: T) => void
 ): QueryDeletion {
-  if (!Array.isArray(ids) || !ids.every((id) => typeof id === 'string')) throw new Error('Invalid query IDs')
+  if (!Array.isArray(ids) || !ids.every((id) => typeof id === 'string'))
+    throw new Error('Invalid query IDs')
   const selected = new Set(ids)
   const token = randomUUID()
-  function commit(update: Update, count: number, restore: (limit: number) => Update): QueryDeletion {
+  function commit(
+    update: Update,
+    count: number,
+    restore: (limit: number) => Update
+  ): QueryDeletion {
     if (count) {
       persist({ ...state, ...update })
       Object.assign(state, update)
@@ -53,7 +61,9 @@ export function deleteQueries<T extends Library>(
   }
   if (source === 'saved') {
     const batch = remove(state.queries, selected)
-    return commit({ queries: batch.remaining }, batch.count, () => ({ queries: batch.restore(state.queries, false) }))
+    return commit({ queries: batch.remaining }, batch.count, () => ({
+      queries: batch.restore(state.queries, false)
+    }))
   }
   if (source !== 'history') throw new Error('Invalid query source')
   const batch = remove(state.history, selected)
@@ -63,7 +73,10 @@ export function deleteQueries<T extends Library>(
 }
 
 export function undoQueryDeletion<T extends Library>(
-  state: T, token: string, limit: number, persist: (next: T) => void
+  state: T,
+  token: string,
+  limit: number,
+  persist: (next: T) => void
 ): void {
   const batch = pending.get(state)
   if (!batch || batch.token !== token) throw new Error('Query deletion is no longer available')

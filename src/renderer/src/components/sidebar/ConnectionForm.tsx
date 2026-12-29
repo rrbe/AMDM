@@ -67,7 +67,8 @@ function DiagnoseResult({ stages }: { stages: DiagnoseStage[] }): React.JSX.Elem
   return (
     <div className="mt-1 flex flex-col gap-1">
       {stages.map((s) => {
-        const color = s.status === 'ok' ? 'var(--ok)' : s.status === 'fail' ? 'var(--err)' : 'var(--fg-3)'
+        const color =
+          s.status === 'ok' ? 'var(--ok)' : s.status === 'fail' ? 'var(--err)' : 'var(--fg-3)'
         const icon = s.status === 'ok' ? '✓' : s.status === 'fail' ? '✗' : '○'
         return (
           <div key={s.key} className="text-[12px]">
@@ -148,7 +149,11 @@ function DiagnoseControl({
  * exports the current fields OUT as a connection string. They never share a
  * live field, so neither drives the other.
  */
-export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormProps): React.JSX.Element {
+export function ConnectionForm({
+  editing,
+  copyFromId,
+  onClose
+}: ConnectionFormProps): React.JSX.Element {
   const { t: tFn } = useTranslation()
   const passwordStoragePlatform = isMacPlatform()
     ? 'mac'
@@ -211,7 +216,9 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
   const [initialOptions] = useState(() => splitConnectionOptions(editing?.options))
   const [readPreference, setReadPreference] = useState(initialOptions.readPreference)
   const [directConnection, setDirectConnection] = useState(initialOptions.directConnection)
-  const [customOptions, setCustomOptions] = useState<OptionRow[]>(() => optionRows(initialOptions.custom))
+  const [customOptions, setCustomOptions] = useState<OptionRow[]>(() =>
+    optionRows(initialOptions.custom)
+  )
 
   // ---- Auth ----
   const [username, setUsername] = useState(editing?.auth.username ?? '')
@@ -225,7 +232,9 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
   const [sshHost, setSshHost] = useState(editing?.ssh.host ?? '')
   const [sshPort, setSshPort] = useState(String(editing?.ssh.port ?? 22))
   const [sshUser, setSshUser] = useState(editing?.ssh.username ?? '')
-  const [sshAuthMethod, setSshAuthMethod] = useState<SshAuthMethod>(editing?.ssh.authMethod ?? 'password')
+  const [sshAuthMethod, setSshAuthMethod] = useState<SshAuthMethod>(
+    editing?.ssh.authMethod ?? 'password'
+  )
   const [privateKeyPath, setPrivateKeyPath] = useState(editing?.ssh.privateKeyPath ?? '')
   const [sshPassword, setSshPassword] = useState('')
   const [sshPasswordTouched, setSshPasswordTouched] = useState(false)
@@ -265,7 +274,8 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
     if (!sshHost.trim()) return tFn('connection.ssh.errHost')
     if (!sshUser.trim()) return tFn('connection.ssh.errUser')
     if (!portOk(sshPort)) return tFn('connection.ssh.errPort')
-    if (sshAuthMethod === 'privateKey' && !privateKeyPath.trim()) return tFn('connection.ssh.errKey')
+    if (sshAuthMethod === 'privateKey' && !privateKeyPath.trim())
+      return tFn('connection.ssh.errKey')
     if (jumpEnabled) {
       if (!jumpHost.trim()) return tFn('connection.ssh.errJumpHost')
       if (!jumpUser.trim()) return tFn('connection.ssh.errJumpUser')
@@ -290,7 +300,9 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
 
   // ---- TLS ----
   const [tlsEnabled, setTlsEnabled] = useState(editing?.tls.enabled ?? false)
-  const [allowInvalidCertificates, setAllowInvalid] = useState(editing?.tls.allowInvalidCertificates ?? false)
+  const [allowInvalidCertificates, setAllowInvalid] = useState(
+    editing?.tls.allowInvalidCertificates ?? false
+  )
   const [caFile, setCaFile] = useState(editing?.tls.caFile ?? '')
   const [certificateKeyFile, setCertKeyFile] = useState(editing?.tls.certificateKeyFile ?? '')
 
@@ -337,21 +349,28 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
   // Works while creating or editing. The "include real password" choice only
   // matters when the connection uses username/password auth.
   const authType = inferAuthType({ username, password, authSource })
-  const authError = authType === 'scram' && !username.trim() ? tFn('connection.auth.usernameRequired') : undefined
+  const authError =
+    authType === 'scram' && !username.trim() ? tFn('connection.auth.usernameRequired') : undefined
   const hasPasswordAuth = authType === 'scram' && !!username.trim()
-  const host = useMemo(() => (useSrv ? srvHost.trim() : formatConnectionMembers(members)), [useSrv, srvHost, members])
+  const host = useMemo(
+    () => (useSrv ? srvHost.trim() : formatConnectionMembers(members)),
+    [useSrv, srvHost, members]
+  )
   const membersValid = useMemo(() => connectionMembersAreValid(members), [members])
-  const loadBalanced = customOptions.some(({ key, value }) =>
-    key.trim().toLowerCase() === 'loadbalanced' && value.trim() === 'true'
+  const loadBalanced = customOptions.some(
+    ({ key, value }) => key.trim().toLowerCase() === 'loadbalanced' && value.trim() === 'true'
   )
   const canConnectDirectly = !useSrv && members.length === 1 && !loadBalanced
   const direct = canConnectDirectly && directConnection
-  const duplicateDirect = customOptions.some(({ key }) => key.trim().toLowerCase() === 'directconnection')
+  const duplicateDirect = customOptions.some(
+    ({ key }) => key.trim().toLowerCase() === 'directconnection'
+  )
   const options = useMemo(
     () => buildConnectionOptions(readPreference, direct, customOptions),
     [readPreference, direct, customOptions]
   )
-  const submitDisabled = !host || (!useSrv && !membersValid) || !!sshError || !!authError || duplicateDirect
+  const submitDisabled =
+    !host || (!useSrv && !membersValid) || !!sshError || !!authError || duplicateDirect
 
   const refreshToUri = async (includePassword: boolean): Promise<void> => {
     setToBuilding(true)
@@ -413,7 +432,8 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
           port: Number(sshPort) || 22,
           username: sshUser.trim() || undefined,
           authMethod: sshAuthMethod,
-          privateKeyPath: sshAuthMethod === 'privateKey' ? privateKeyPath.trim() || undefined : undefined,
+          privateKeyPath:
+            sshAuthMethod === 'privateKey' ? privateKeyPath.trim() || undefined : undefined,
           // Preserve the TOFU-pinned host key across edits (verified silently at connect).
           pinnedHostKey: editing?.ssh.pinnedHostKey,
           jump: jumpEnabled
@@ -510,7 +530,8 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
     setReadingAuthorization(true)
     void (async () => {
       let result = await cachedConnectionAuthorization(buildInput())
-      if (!active || version !== requestVersion.current || inputKey !== currentInputKey.current) return
+      if (!active || version !== requestVersion.current || inputKey !== currentInputKey.current)
+        return
       if (!result && editing && connected && inputKey === initialInputKey.current) {
         result = await readConnectionAuthorization(editing.id, buildInput())
       }
@@ -523,7 +544,16 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
       active = false
       setReadingAuthorization(false)
     }
-  }, [tab, editing, connected, inputKey, authorization, testing, readConnectionAuthorization, cachedConnectionAuthorization])
+  }, [
+    tab,
+    editing,
+    connected,
+    inputKey,
+    authorization,
+    testing,
+    readConnectionAuthorization,
+    cachedConnectionAuthorization
+  ])
 
   const submit = async (): Promise<void> => {
     setSaving(true)
@@ -560,11 +590,18 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
     setJumpDiagBusy(false)
   }
 
-  const secretPlaceholder = (has?: boolean): string => (has ? tFn('connection.secret.placeholder') : '')
+  const secretPlaceholder = (has?: boolean): string =>
+    has ? tFn('connection.secret.placeholder') : ''
 
   return (
     <Modal
-      title={tFn(copyFromId ? 'connection.menu.duplicate' : editing ? 'connection.title.edit' : 'connection.title.new')}
+      title={tFn(
+        copyFromId
+          ? 'connection.menu.duplicate'
+          : editing
+            ? 'connection.title.edit'
+            : 'connection.title.new'
+      )}
       onClose={handleModalClose}
       size="lg"
       className="h-[840px] max-h-[calc(100vh-48px)]"
@@ -614,11 +651,7 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
       }
       footer={
         <>
-          <Button
-            busy={testing}
-            disabled={submitDisabled}
-            onClick={() => void runTest()}
-          >
+          <Button busy={testing} disabled={submitDisabled} onClick={() => void runTest()}>
             {tFn('connection.action.test')}
           </Button>
           {test && (
@@ -672,7 +705,11 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
             <h2>{tFn('connection.section.identity')}</h2>
             <div className="form-grid mb-0">
               <Field label={tFn('connection.general.name')}>
-                <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="My MongoDB" />
+                <Input
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="My MongoDB"
+                />
               </Field>
               <div className="flex flex-col gap-1.5">
                 <label className="mb-0 text-[11px] font-medium text-muted-foreground">
@@ -701,7 +738,8 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
                       key={c}
                       className={cn(
                         'size-5 shrink-0 rounded-full border-2 border-transparent p-0 transition hover:border-[var(--separator-strong)]',
-                        color === c && 'border-[var(--surface-elevated)] shadow-[0_0_0_2px_var(--primary)]'
+                        color === c &&
+                          'border-[var(--surface-elevated)] shadow-[0_0_0_2px_var(--primary)]'
                       )}
                       style={{ background: c }}
                       aria-label={c}
@@ -723,7 +761,9 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
                   type="button"
                   variant="ghost"
                   size="sm"
-                  onClick={() => setMembers((current) => [...current, { id: genId(), host: '', port: '27017' }])}
+                  onClick={() =>
+                    setMembers((current) => [...current, { id: genId(), host: '', port: '27017' }])
+                  }
                 >
                   <Plus size={14} />
                   {tFn('connection.general.addMember')}
@@ -731,7 +771,11 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
               )}
             </div>
             <div className="form-row flex flex-wrap items-center gap-x-6 gap-y-2">
-              <Checkbox checked={useSrv} onCheckedChange={setUseSrv} label={tFn('connection.general.useSrv')} />
+              <Checkbox
+                checked={useSrv}
+                onCheckedChange={setUseSrv}
+                label={tFn('connection.general.useSrv')}
+              />
               <Tooltip
                 content={tFn(
                   sshEnabled
@@ -753,8 +797,15 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
             </div>
 
             {useSrv ? (
-              <Field label={tFn('connection.general.srvHost')} hint={tFn('connection.general.srvHostHint')}>
-                <Input value={srvHost} onChange={(e) => setSrvHost(e.target.value)} placeholder="cluster.mongodb.net" />
+              <Field
+                label={tFn('connection.general.srvHost')}
+                hint={tFn('connection.general.srvHostHint')}
+              >
+                <Input
+                  value={srvHost}
+                  onChange={(e) => setSrvHost(e.target.value)}
+                  placeholder="cluster.mongodb.net"
+                />
               </Field>
             ) : (
               <div>
@@ -768,7 +819,9 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
                       </div>
                     )}
                     {members.length === 0 ? (
-                      <div className="py-3 text-[12px] text-[var(--fg-3)]">{tFn('connection.general.noMembers')}</div>
+                      <div className="py-3 text-[12px] text-[var(--fg-3)]">
+                        {tFn('connection.general.noMembers')}
+                      </div>
                     ) : (
                       members.map((member, index) => (
                         <div
@@ -796,7 +849,9 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
                               onChange={(event) =>
                                 setMembers((current) =>
                                   current.map((row) =>
-                                    row.id === member.id ? { ...row, port: event.target.value } : row
+                                    row.id === member.id
+                                      ? { ...row, port: event.target.value }
+                                      : row
                                   )
                                 )
                               }
@@ -808,7 +863,11 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
                                 type="button"
                                 className="inline-flex size-7 items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
                                 aria-label={`${tFn('connection.general.removeMember')} ${index + 1}`}
-                                onClick={() => setMembers((current) => current.filter((row) => row.id !== member.id))}
+                                onClick={() =>
+                                  setMembers((current) =>
+                                    current.filter((row) => row.id !== member.id)
+                                  )
+                                }
                               >
                                 <Trash2 size={14} />
                               </button>
@@ -820,7 +879,9 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
                   </div>
                 </div>
                 {members.length > 0 && !membersValid && (
-                  <div className="mt-1.5 text-[11px] text-destructive">{tFn('connection.general.membersInvalid')}</div>
+                  <div className="mt-1.5 text-[11px] text-destructive">
+                    {tFn('connection.general.membersInvalid')}
+                  </div>
                 )}
               </div>
             )}
@@ -880,14 +941,18 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
                   type="button"
                   variant="ghost"
                   size="sm"
-                  onClick={() => setCustomOptions((current) => [...current, { id: genId(), key: '', value: '' }])}
+                  onClick={() =>
+                    setCustomOptions((current) => [...current, { id: genId(), key: '', value: '' }])
+                  }
                 >
                   <Plus size={14} />
                   {tFn('connection.general.addOption')}
                 </Button>
               </div>
               {duplicateDirect && (
-                <div className="text-[12px] text-destructive">{tFn('connection.general.directConnectionDuplicate')}</div>
+                <div className="text-[12px] text-destructive">
+                  {tFn('connection.general.directConnectionDuplicate')}
+                </div>
               )}
               <div className="overflow-visible">
                 <div className="-m-[3px] max-h-[157px] overflow-y-auto scroll-pb-[3px] scroll-pt-7 p-[3px]">
@@ -899,7 +964,9 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
                     </div>
                   )}
                   {customOptions.length === 0 ? (
-                    <div className="py-3 text-[12px] text-[var(--fg-3)]">{tFn('connection.general.noOptions')}</div>
+                    <div className="py-3 text-[12px] text-[var(--fg-3)]">
+                      {tFn('connection.general.noOptions')}
+                    </div>
                   ) : (
                     customOptions.map((option, index) => (
                       <div
@@ -913,7 +980,9 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
                           placeholder="retryWrites"
                           onChange={(event) =>
                             setCustomOptions((current) =>
-                              current.map((row) => (row.id === option.id ? { ...row, key: event.target.value } : row))
+                              current.map((row) =>
+                                row.id === option.id ? { ...row, key: event.target.value } : row
+                              )
                             )
                           }
                         />
@@ -939,7 +1008,9 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
                               className="inline-flex size-7 items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
                               aria-label={`${tFn('connection.general.removeOption')} ${index + 1}`}
                               onClick={() =>
-                                setCustomOptions((current) => current.filter((row) => row.id !== option.id))
+                                setCustomOptions((current) =>
+                                  current.filter((row) => row.id !== option.id)
+                                )
                               }
                             >
                               <Trash2 size={14} />
@@ -979,7 +1050,13 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
       {tab === 'auth' && (
         <>
           <div className="mb-3 text-[11px] text-[var(--fg-3)]">
-            {IS_WEB ? tFn(currentWebStorageMode() === 'browser' ? 'webStorage.browserPasswordHint' : 'webStorage.serverPasswordHint') : tFn(`connection.auth.passwordStorage.${passwordStoragePlatform}`)}
+            {IS_WEB
+              ? tFn(
+                  currentWebStorageMode() === 'browser'
+                    ? 'webStorage.browserPasswordHint'
+                    : 'webStorage.serverPasswordHint'
+                )
+              : tFn(`connection.auth.passwordStorage.${passwordStoragePlatform}`)}
           </div>
           <div className="form-grid">
             <Field label={tFn('connection.auth.username')} error={authError}>
@@ -999,7 +1076,11 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
           </div>
           <div className="form-grid">
             <Field label={tFn('connection.auth.authSource')}>
-              <Input value={authSource} onChange={(e) => setAuthSource(e.target.value)} placeholder="admin" />
+              <Input
+                value={authSource}
+                onChange={(e) => setAuthSource(e.target.value)}
+                placeholder="admin"
+              />
             </Field>
             <Field label={tFn('connection.auth.mechanism')}>
               <Select<ScramMechanism>
@@ -1013,14 +1094,22 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
               />
             </Field>
           </div>
-          <ConnectionPermissions key={inputKey} result={authorization} busy={testing || readingAuthorization} />
+          <ConnectionPermissions
+            key={inputKey}
+            result={authorization}
+            busy={testing || readingAuthorization}
+          />
         </>
       )}
 
       {tab === 'ssh' && (
         <>
           <div className="form-row">
-            <Checkbox checked={sshEnabled} onCheckedChange={setSshEnabled} label={tFn('connection.ssh.enableLabel')} />
+            <Checkbox
+              checked={sshEnabled}
+              onCheckedChange={setSshEnabled}
+              label={tFn('connection.ssh.enableLabel')}
+            />
           </div>
 
           {sshEnabled && (
@@ -1030,7 +1119,11 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
                   <Input value={sshHost} onChange={(e) => setSshHost(e.target.value)} />
                 </Field>
                 <Field label={tFn('connection.ssh.port')}>
-                  <Input value={sshPort} onChange={(e) => setSshPort(e.target.value)} placeholder="22" />
+                  <Input
+                    value={sshPort}
+                    onChange={(e) => setSshPort(e.target.value)}
+                    placeholder="22"
+                  />
                 </Field>
               </div>
               <div className="form-grid">
@@ -1079,7 +1172,11 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
                         onChange={(e) => setPrivateKeyPath(e.target.value)}
                         placeholder="~/.ssh/id_ed25519"
                       />
-                      <Button variant="ghost" type="button" onClick={() => void browseKey(setPrivateKeyPath)}>
+                      <Button
+                        variant="ghost"
+                        type="button"
+                        onClick={() => void browseKey(setPrivateKeyPath)}
+                      >
                         {tFn('connection.ssh.browse')}
                       </Button>
                     </div>
@@ -1088,7 +1185,10 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
                     <Input
                       type="password"
                       value={sshPassphrase}
-                      placeholder={secretPlaceholder(editing?.hasSshPassphrase) || tFn('connection.ssh.passphraseHint')}
+                      placeholder={
+                        secretPlaceholder(editing?.hasSshPassphrase) ||
+                        tFn('connection.ssh.passphraseHint')
+                      }
                       onChange={(e) => {
                         setSshPassphrase(e.target.value)
                         setSshPassphraseTouched(true)
@@ -1099,7 +1199,11 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
               )}
 
               {/* Connectivity check for the SSH/target host (through the jump if one is set). */}
-              <DiagnoseControl busy={sshDiagBusy} stages={sshDiag} onRun={() => void runSshDiag()} />
+              <DiagnoseControl
+                busy={sshDiagBusy}
+                stages={sshDiag}
+                onRun={() => void runSshDiag()}
+              />
 
               {/* Jump host (bastion / ProxyJump): reach the target through it. */}
               <div className="form-row" style={{ marginTop: 8 }}>
@@ -1117,7 +1221,11 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
                       <Input value={jumpHost} onChange={(e) => setJumpHost(e.target.value)} />
                     </Field>
                     <Field label={tFn('connection.ssh.jumpPort')}>
-                      <Input value={jumpPort} onChange={(e) => setJumpPort(e.target.value)} placeholder="22" />
+                      <Input
+                        value={jumpPort}
+                        onChange={(e) => setJumpPort(e.target.value)}
+                        placeholder="22"
+                      />
                     </Field>
                   </div>
                   <Field label={tFn('connection.ssh.jumpUsername')}>
@@ -1132,7 +1240,11 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
                         onChange={(e) => setJumpKeyPath(e.target.value)}
                         placeholder="~/.ssh/id_ed25519"
                       />
-                      <Button variant="ghost" type="button" onClick={() => void browseKey(setJumpKeyPath)}>
+                      <Button
+                        variant="ghost"
+                        type="button"
+                        onClick={() => void browseKey(setJumpKeyPath)}
+                      >
                         {tFn('connection.ssh.browse')}
                       </Button>
                     </div>
@@ -1142,7 +1254,8 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
                       type="password"
                       value={jumpSshPassphrase}
                       placeholder={
-                        secretPlaceholder(editing?.hasJumpSshPassphrase) || tFn('connection.ssh.passphraseHint')
+                        secretPlaceholder(editing?.hasJumpSshPassphrase) ||
+                        tFn('connection.ssh.passphraseHint')
                       }
                       onChange={(e) => {
                         setJumpSshPassphrase(e.target.value)
@@ -1152,7 +1265,11 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
                   </Field>
 
                   {/* Connectivity check for the jump host alone. */}
-                  <DiagnoseControl busy={jumpDiagBusy} stages={jumpDiag} onRun={() => void runJumpDiag()} />
+                  <DiagnoseControl
+                    busy={jumpDiagBusy}
+                    stages={jumpDiag}
+                    onRun={() => void runJumpDiag()}
+                  />
                 </>
               )}
             </>
@@ -1163,7 +1280,11 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
       {tab === 'tls' && (
         <>
           <div className="form-row">
-            <Checkbox checked={tlsEnabled} onCheckedChange={setTlsEnabled} label={tFn('connection.tls.enableLabel')} />
+            <Checkbox
+              checked={tlsEnabled}
+              onCheckedChange={setTlsEnabled}
+              label={tFn('connection.tls.enableLabel')}
+            />
           </div>
 
           {tlsEnabled && (
@@ -1210,7 +1331,10 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
         <div className="flex items-start gap-3">
           <ClipboardPaste size={16} className="mt-0.5 shrink-0 text-[var(--primary)]" />
           <div className="flex flex-col gap-0.5">
-            <DialogTitle id={fromUrlTitleId} render={<span className="text-[13px] font-semibold" />}>
+            <DialogTitle
+              id={fromUrlTitleId}
+              render={<span className="text-[13px] font-semibold" />}
+            >
               {tFn('connection.uri.fromUrlTitle')}
             </DialogTitle>
           </div>
@@ -1228,14 +1352,21 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
           placeholder={tFn('connection.uri.placeholder')}
         />
         {fromError && (
-          <div className="rounded-md bg-destructive/10 px-2.5 py-1.5 text-[11px] text-destructive">{fromError}</div>
+          <div className="rounded-md bg-destructive/10 px-2.5 py-1.5 text-[11px] text-destructive">
+            {fromError}
+          </div>
         )}
         <div className="flex items-center gap-2">
           <span className="flex-1" />
           <Button variant="ghost" type="button" onClick={() => setUrlPanel(null)}>
             {tFn('connection.action.cancel')}
           </Button>
-          <Button variant="primary" type="button" disabled={!fromText.trim()} onClick={applyFromUrl}>
+          <Button
+            variant="primary"
+            type="button"
+            disabled={!fromText.trim()}
+            onClick={applyFromUrl}
+          >
             {tFn('connection.uri.parseAction')}
           </Button>
         </div>
@@ -1285,12 +1416,19 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
           />
         )}
         <div className="flex items-center gap-2">
-          {toCopied && <span className="text-[11px] text-[var(--ok)]">{tFn('connection.uri.copied')}</span>}
+          {toCopied && (
+            <span className="text-[11px] text-[var(--ok)]">{tFn('connection.uri.copied')}</span>
+          )}
           <span className="flex-1" />
           <Button variant="ghost" type="button" onClick={() => setUrlPanel(null)}>
             {tFn('connection.action.cancel')}
           </Button>
-          <Button variant="primary" type="button" disabled={!toUriText || toBuilding} onClick={() => void copyToUri()}>
+          <Button
+            variant="primary"
+            type="button"
+            disabled={!toUriText || toBuilding}
+            onClick={() => void copyToUri()}
+          >
             {tFn('connection.uri.copyAction')}
           </Button>
         </div>

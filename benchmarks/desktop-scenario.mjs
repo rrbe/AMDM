@@ -14,7 +14,8 @@ export async function desktopScenario(iterations) {
     }
     return predicate()
   }
-  const doubleClick = (element) => element.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+  const doubleClick = (element) =>
+    element.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
   const treeNode = (text) =>
     [...document.querySelectorAll('.tree-label')]
       .find((label) => label.textContent === text)
@@ -26,9 +27,12 @@ export async function desktopScenario(iterations) {
     userAgent: navigator.userAgent,
     queries: [],
     views: [],
-    scroll: [],
+    scroll: []
   }
-  check(typeof window.require === 'undefined' && typeof window.process === 'undefined', 'Node exposed to UI')
+  check(
+    typeof window.require === 'undefined' && typeof window.process === 'undefined',
+    'Node exposed to UI'
+  )
   function editorSample() {
     // A transparent CodeMirror layer shows its parent. Check the surface
     // behind the text, including the gutter, from the first visible frame.
@@ -44,7 +48,7 @@ export async function desktopScenario(iterations) {
       palette: getComputedStyle(editor).getPropertyValue('--editor-background').trim(),
       gutter: getComputedStyle(editor.querySelector('.cm-gutters')).backgroundColor,
       layers,
-      forcedColors: matchMedia('(forced-colors: active)').matches,
+      forcedColors: matchMedia('(forced-colors: active)').matches
     }
   }
   const samples = [editorSample()]
@@ -70,7 +74,7 @@ export async function desktopScenario(iterations) {
       database: 'amdm_benchmark',
       code: 'db.items.find().sort({n:1})',
       pageSize: 50,
-      execId: crypto.randomUUID(),
+      execId: crypto.randomUUID()
     })
     report.queries.push(performance.now() - started)
     check(
@@ -79,7 +83,7 @@ export async function desktopScenario(iterations) {
         result.truncated &&
         result.data[0].n.$numberInt === '0' &&
         result.data[49].n.$numberInt === '49',
-      'Unexpected BSON page',
+      'Unexpected BSON page'
     )
     await window.api.shell.release(result.resultId)
   }
@@ -87,7 +91,7 @@ export async function desktopScenario(iterations) {
   await until(
     () =>
       $('.database-title')?.textContent === 'amdm_benchmark' &&
-      $('.result-range')?.textContent.includes('50'),
+      $('.result-range')?.textContent.includes('50')
   )
   const editor = $('.cm-content')
   editor.focus()
@@ -97,19 +101,21 @@ export async function desktopScenario(iterations) {
   check(document.execCommand('insertText', false, code), 'Editor input failed')
   await until(() => $('.cm-content')?.textContent === code)
   const oldResult = $('.rtab.active').dataset.tabId
-  const run = [...document.querySelectorAll('.work-actions button')].find((b) => b.innerText.trim() === 'Run')
+  const run = [...document.querySelectorAll('.work-actions button')].find(
+    (b) => b.innerText.trim() === 'Run'
+  )
   run.click()
   await until(
     () =>
       $('.rtab.active') &&
       $('.rtab.active').dataset.tabId !== oldResult &&
-      $('.result-range')?.textContent.includes('50'),
+      $('.result-range')?.textContent.includes('50')
   )
   for (let i = 0; i <= iterations; ++i) {
     for (const [name, selector] of [
       ['Tree', '.kv-row'],
       ['JSON', '.json-line'],
-      ['Table', '.tbl-row'],
+      ['Table', '.tbl-row']
     ]) {
       const button = $('.view-switch [aria-label="' + name + '"]')
       await frame()
@@ -141,13 +147,20 @@ export async function desktopScenario(iterations) {
   $('button[aria-label="Next page"]').click()
   await until(
     () =>
-      $('.result-range')?.textContent.endsWith('100') && $('.tbl-row')?.textContent.includes('value-50-0'),
+      $('.result-range')?.textContent.endsWith('100') &&
+      $('.tbl-row')?.textContent.includes('value-50-0')
   )
   samples.push(editorSample())
   const expected = 'rgb(27, 27, 30)'
-  check(samples.every((s) => s.theme === 'dark' && s.layers.at(-1).background === expected &&
-    [expected, 'rgba(0, 0, 0, 0)'].includes(s.gutter)),
-    'Expected Pine dark editor and gutter, got ' + JSON.stringify(samples))
+  check(
+    samples.every(
+      (s) =>
+        s.theme === 'dark' &&
+        s.layers.at(-1).background === expected &&
+        [expected, 'rgba(0, 0, 0, 0)'].includes(s.gutter)
+    ),
+    'Expected Pine dark editor and gutter, got ' + JSON.stringify(samples)
+  )
   report.editor = samples
   return report
 }

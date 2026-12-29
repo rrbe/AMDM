@@ -10,7 +10,13 @@ const TimeZoneSelect = lazy(async () => ({
   default: (await import('@renderer/components/ui/TimeZoneSelect')).TimeZoneSelect
 }))
 
-export function ResultDisplayOptions({ docs, table = false }: { docs?: ResultRows; table?: boolean }): React.JSX.Element {
+export function ResultDisplayOptions({
+  docs,
+  table = false
+}: {
+  docs?: ResultRows
+  table?: boolean
+}): React.JSX.Element {
   const { t } = useTranslation()
   const visibleFields = useAppStore((s) => getActiveTab(s).visibleFields)
   const dateTimeZone = useAppStore((s) => s.settings.dateTimeZone)
@@ -27,18 +33,25 @@ export function ResultDisplayOptions({ docs, table = false }: { docs?: ResultRow
           title={t('result.displayOptions')}
         >
           <Settings size={16} aria-hidden="true" />
-          {docs && visibleFields !== null && <span className="ml-1">{t('result.selectedFields', { count: visibleFields.length })}</span>}
+          {docs && visibleFields !== null && (
+            <span className="ml-1">
+              {t('result.selectedFields', { count: visibleFields.length })}
+            </span>
+          )}
         </button>
       }
     >
       <div className="result-display-options min-h-8 w-[256px] max-w-full">
         {docs && (
-          <ResultFieldSelect docs={docs} trigger={
-            <button type="button" className="ctx-item">
-              {t('result.selectFields')}
-              <ChevronRight size={14} className="text-muted-foreground" aria-hidden="true" />
-            </button>
-          } />
+          <ResultFieldSelect
+            docs={docs}
+            trigger={
+              <button type="button" className="ctx-item">
+                {t('result.selectFields')}
+                <ChevronRight size={14} className="text-muted-foreground" aria-hidden="true" />
+              </button>
+            }
+          />
         )}
         {table && (
           <button

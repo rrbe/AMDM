@@ -11,7 +11,10 @@ export interface ShellStatement {
 }
 
 /** Locate the complete top-level JavaScript statement at a document position. */
-export function shellStatementAt(state: EditorState, pos = state.selection.main.head): ShellStatement | undefined {
+export function shellStatementAt(
+  state: EditorState,
+  pos = state.selection.main.head
+): ShellStatement | undefined {
   if (state.doc.length === 0) return undefined
 
   const safePos = Math.max(0, Math.min(pos, state.doc.length))
@@ -20,11 +23,15 @@ export function shellStatementAt(state: EditorState, pos = state.selection.main.
 
   const children = topLevelChildren(syntaxTree(state).topNode)
   const childIndex = children.findIndex(
-    (node) => safePos >= node.from && safePos <= node.to && state.doc.lineAt(node.from).number === cursorLine.number
+    (node) =>
+      safePos >= node.from &&
+      safePos <= node.to &&
+      state.doc.lineAt(node.from).number === cursorLine.number
   )
   const sameLineIndex = children.findIndex(
     (node) =>
-      state.doc.lineAt(node.from).number <= cursorLine.number && state.doc.lineAt(node.to).number >= cursorLine.number
+      state.doc.lineAt(node.from).number <= cursorLine.number &&
+      state.doc.lineAt(node.to).number >= cursorLine.number
   )
   const index = childIndex >= 0 ? childIndex : sameLineIndex
   if (index < 0) return undefined

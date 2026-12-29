@@ -49,7 +49,9 @@ export function releaseSchemaPanels(
   panels: Record<string, SchemaPanelState>,
   connectionId: string
 ): Record<string, SchemaPanelState> {
-  return Object.fromEntries(Object.entries(panels).filter(([, panel]) => panel.target.connectionId !== connectionId))
+  return Object.fromEntries(
+    Object.entries(panels).filter(([, panel]) => panel.target.connectionId !== connectionId)
+  )
 }
 
 /** Schema follows the editor namespace; an older result must not choose a different collection. */
@@ -76,10 +78,12 @@ export function schemaPanelTarget(tab: QueryTab): SchemaTarget | null {
 }
 
 export function schemaResultMatchesTarget(result: ResultTab | null, target: SchemaTarget): boolean {
-  return result?.result.kind === 'documents'
-    && result.result.collection === target.collection
-    && result.query?.connectionId === target.connectionId
-    && result.query.database === target.database
+  return (
+    result?.result.kind === 'documents' &&
+    result.result.collection === target.collection &&
+    result.query?.connectionId === target.connectionId &&
+    result.query.database === target.database
+  )
 }
 
 export interface SchemaTreeNode {
@@ -147,7 +151,12 @@ function typeChildren(
         probability: item.probability,
         count: item.count,
         scope: 'elements' as const,
-        children: typeChildren([item], `${id}/${type.bsonType}/${item.bsonType}`, `${path}[]`, 'elements')
+        children: typeChildren(
+          [item],
+          `${id}/${type.bsonType}/${item.bsonType}`,
+          `${path}[]`,
+          'elements'
+        )
       }))
     }
     return []
@@ -178,10 +187,18 @@ export function buildSchemaTree(
 }
 
 /** Search reveals matching descendants and their ancestors without mutating manual expansion. */
-export function visibleSchemaRows(nodes: SchemaTreeNode[], expanded: Set<string>, search: string): SchemaTreeRow[] {
+export function visibleSchemaRows(
+  nodes: SchemaTreeNode[],
+  expanded: Set<string>,
+  search: string
+): SchemaTreeRow[] {
   const query = search.trim().toLocaleLowerCase()
   const rows: SchemaTreeRow[] = []
-  const visit = (node: SchemaTreeNode, depth: number, ancestorMatches: boolean): SchemaTreeRow[] => {
+  const visit = (
+    node: SchemaTreeNode,
+    depth: number,
+    ancestorMatches: boolean
+  ): SchemaTreeRow[] => {
     const matches =
       ancestorMatches ||
       (query.length > 0 &&
@@ -189,7 +206,9 @@ export function visibleSchemaRows(nodes: SchemaTreeNode[], expanded: Set<string>
           .toLocaleLowerCase()
           .includes(query))
     const children =
-      query || expanded.has(node.id) ? node.children.flatMap((child) => visit(child, depth + 1, matches)) : []
+      query || expanded.has(node.id)
+        ? node.children.flatMap((child) => visit(child, depth + 1, matches))
+        : []
     if (query && !matches && children.length === 0) return []
     return [{ ...node, depth }, ...children]
   }

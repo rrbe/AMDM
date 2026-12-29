@@ -60,7 +60,10 @@ function SearchableSelectInner<T extends string, Multiple extends boolean = fals
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
-  const optionByValue = useMemo(() => new Map(options.map((option) => [option.value, option])), [options])
+  const optionByValue = useMemo(
+    () => new Map(options.map((option) => [option.value, option])),
+    [options]
+  )
   const filteredValues = useMemo(
     () => options.filter((option) => matches(option, query)).map((option) => option.value),
     [matches, options, query]
@@ -95,8 +98,11 @@ function SearchableSelectInner<T extends string, Multiple extends boolean = fals
       autoHighlight
     >
       <Combobox.Trigger
-        className={variant === 'menu' ? 'ctx-item' :
-          'flex h-[38px] w-full items-center justify-between gap-2 rounded-[var(--radius-control)] border border-transparent bg-[var(--surface-control)] px-3 text-[13px] text-foreground outline-none transition-[border-color,background-color,box-shadow] hover:bg-[var(--surface-chrome)] focus-visible:border-[var(--separator-strong)] focus-visible:bg-[var(--surface-elevated)] focus-visible:shadow-[0_0_0_3px_var(--focus-soft)] data-[popup-open]:border-[var(--separator-strong)] data-[popup-open]:bg-[var(--surface-elevated)] data-[popup-open]:shadow-[0_0_0_3px_var(--focus-soft)]'}
+        className={
+          variant === 'menu'
+            ? 'ctx-item'
+            : 'flex h-[38px] w-full items-center justify-between gap-2 rounded-[var(--radius-control)] border border-transparent bg-[var(--surface-control)] px-3 text-[13px] text-foreground outline-none transition-[border-color,background-color,box-shadow] hover:bg-[var(--surface-chrome)] focus-visible:border-[var(--separator-strong)] focus-visible:bg-[var(--surface-elevated)] focus-visible:shadow-[0_0_0_3px_var(--focus-soft)] data-[popup-open]:border-[var(--separator-strong)] data-[popup-open]:bg-[var(--surface-elevated)] data-[popup-open]:shadow-[0_0_0_3px_var(--focus-soft)]'
+        }
         aria-label={ariaLabel}
       >
         {triggerContent}
@@ -148,7 +154,9 @@ function SearchableSelectInner<T extends string, Multiple extends boolean = fals
               }}
             </Combobox.List>
             <Combobox.Empty>
-              <div className="px-3 py-5 text-center text-[12px] text-muted-foreground">{emptyMessage}</div>
+              <div className="px-3 py-5 text-center text-[12px] text-muted-foreground">
+                {emptyMessage}
+              </div>
             </Combobox.Empty>
           </Combobox.Popup>
         </Combobox.Positioner>
@@ -157,6 +165,9 @@ function SearchableSelectInner<T extends string, Multiple extends boolean = fals
   )
 }
 
-export const SearchableSelect = forwardRef(SearchableSelectInner) as <T extends string, Multiple extends boolean = false>(
+export const SearchableSelect = forwardRef(SearchableSelectInner) as <
+  T extends string,
+  Multiple extends boolean = false
+>(
   props: SearchableSelectProps<T, Multiple> & { ref?: Ref<SearchableSelectHandle> }
 ) => React.JSX.Element

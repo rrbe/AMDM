@@ -1,4 +1,11 @@
-import { startTransition, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import {
+  startTransition,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { PanelLeftOpen } from 'lucide-react'
 import { getActiveTab, useAppStore } from '@renderer/store/useAppStore'
@@ -32,7 +39,11 @@ import {
 } from '@renderer/lib/editorColorScheme'
 import type { CatalogDestination } from '@renderer/lib/quickSearch/documents'
 import { searchId, type SearchHit, type SearchScope } from '@renderer/lib/quickSearch/types'
-import { flushSearchVisits, loadSearchVisits, recordSearchVisit } from '@renderer/lib/quickSearch/visits'
+import {
+  flushSearchVisits,
+  loadSearchVisits,
+  recordSearchVisit
+} from '@renderer/lib/quickSearch/visits'
 import { hasWorkspaceContent } from '@renderer/lib/tabs'
 
 type QueryPrompt =
@@ -92,14 +103,19 @@ export default function App(): React.JSX.Element {
       editorFocusFrame.current = requestAnimationFrame(() => {
         editorFocusFrame.current = undefined
         if (!hasOpenShortcutLayer()) {
-          document.querySelector<HTMLElement>('.cm-content[contenteditable=true]')?.focus({ preventScroll: true })
+          document
+            .querySelector<HTMLElement>('.cm-content[contenteditable=true]')
+            ?.focus({ preventScroll: true })
         }
       })
     })
   }
-  useEffect(() => () => {
-    if (editorFocusFrame.current !== undefined) cancelAnimationFrame(editorFocusFrame.current)
-  }, [])
+  useEffect(
+    () => () => {
+      if (editorFocusFrame.current !== undefined) cancelAnimationFrame(editorFocusFrame.current)
+    },
+    []
+  )
 
   useEffect(() => {
     void bootstrap()
@@ -128,7 +144,8 @@ export default function App(): React.JSX.Element {
       }
       if (
         tab.activeResultId &&
-        (state.activeTabId !== previous.activeTabId || tab.activeResultId !== previousTab.activeResultId)
+        (state.activeTabId !== previous.activeTabId ||
+          tab.activeResultId !== previousTab.activeResultId)
       ) {
         recordSearchVisit(searchId('data', tab.activeResultId))
       }
@@ -180,7 +197,11 @@ export default function App(): React.JSX.Element {
         return
       }
       if (
-        isAppShortcutEnabled(keyboardShortcutsEnabled, disabledKeyboardShortcuts, 'newConnection') &&
+        isAppShortcutEnabled(
+          keyboardShortcutsEnabled,
+          disabledKeyboardShortcuts,
+          'newConnection'
+        ) &&
         !e.repeat &&
         isPrimaryShortcut(e, 'n', isMac)
       ) {
@@ -212,7 +233,10 @@ export default function App(): React.JSX.Element {
   useLayoutEffect(() => {
     document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light')
     const saved = resolveEditorColorScheme({ activeEditorColorSchemeId, editorColorSchemes })
-    applyEditorColorPalette(document.documentElement, palettePreview ?? saved[isDark ? 'dark' : 'light'])
+    applyEditorColorPalette(
+      document.documentElement,
+      palettePreview ?? saved[isDark ? 'dark' : 'light']
+    )
   }, [activeEditorColorSchemeId, editorColorSchemes, isDark, palettePreview])
 
   const finishQueryLoad = (query: StoredQuerySelection, connectionId: string): void => {
@@ -310,7 +334,8 @@ export default function App(): React.JSX.Element {
           visitId: hit.id,
           connectionId: query.connectionId ?? undefined,
           connectionName:
-            state.connections.find((connection) => connection.id === query.connectionId)?.name ?? query.connectionId
+            state.connections.find((connection) => connection.id === query.connectionId)?.name ??
+            query.connectionId
         })
       }
     }
@@ -379,7 +404,9 @@ export default function App(): React.JSX.Element {
         <Modal
           small
           title={
-            queryPrompt.kind === 'connect' ? t('queryNavigation.connectTitle') : t('queryNavigation.unavailableTitle')
+            queryPrompt.kind === 'connect'
+              ? t('queryNavigation.connectTitle')
+              : t('queryNavigation.unavailableTitle')
           }
           onClose={closeQueryPrompt}
           footer={
@@ -387,7 +414,11 @@ export default function App(): React.JSX.Element {
               <span className="spacer" />
               <Button onClick={closeQueryPrompt}>{t('queryNavigation.cancel')}</Button>
               {queryPrompt.kind === 'connect' ? (
-                <Button variant="primary" busy={queryPrompt.connecting} onClick={() => void confirmQueryConnection()}>
+                <Button
+                  variant="primary"
+                  busy={queryPrompt.connecting}
+                  onClick={() => void confirmQueryConnection()}
+                >
                   {t('queryNavigation.connect')}
                 </Button>
               ) : (
@@ -412,7 +443,9 @@ export default function App(): React.JSX.Element {
                   name: queryPrompt.connectionName
                 })}
               </p>
-              {queryPrompt.error && <p className="mt-3 text-sm text-destructive">{queryPrompt.error}</p>}
+              {queryPrompt.error && (
+                <p className="mt-3 text-sm text-destructive">{queryPrompt.error}</p>
+              )}
             </>
           ) : (
             <p>

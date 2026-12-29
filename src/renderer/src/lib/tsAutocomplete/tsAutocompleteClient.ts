@@ -76,7 +76,7 @@ class TsAutocompleteClient {
       /* ignore */
     }
     this.worker = null
-    for (const seq of [...this.pending.keys()]) this.settle(seq, null)
+    for (const seq of this.pending.keys()) this.settle(seq, null)
   }
 
   /** Pre-spawn + warm the service (call when the editor mounts). */

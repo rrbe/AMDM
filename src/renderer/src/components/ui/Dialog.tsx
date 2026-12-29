@@ -54,7 +54,12 @@ export function Dialog({
   children
 }: DialogProps): React.JSX.Element {
   return (
-    <BaseDialog.Root open={open} onOpenChange={onOpenChange} modal={!nonModal} disablePointerDismissal={nonModal}>
+    <BaseDialog.Root
+      open={open}
+      onOpenChange={onOpenChange}
+      modal={!nonModal}
+      disablePointerDismissal={nonModal}
+    >
       <BaseDialog.Portal>
         {!nonModal && <BaseDialog.Backdrop className={`ui-dialog-backdrop ${backdropClassName}`} />}
         <BaseDialog.Popup

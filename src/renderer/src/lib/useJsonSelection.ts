@@ -11,7 +11,11 @@ export function useJsonSelection(scrollRef: RefObject<HTMLDivElement | null>): v
       frame = 0
       const selection = window.getSelection()
       const range = selection?.rangeCount ? selection.getRangeAt(0) : null
-      const active = range && !range.collapsed && scroller.contains(range.startContainer) && scroller.contains(range.endContainer)
+      const active =
+        range &&
+        !range.collapsed &&
+        scroller.contains(range.startContainer) &&
+        scroller.contains(range.endContainer)
       const rectangles: { row: HTMLElement; left: number; right: number }[] = []
       if (active) {
         // Only mounted rows are measured; no work scales with the full result size.
@@ -29,7 +33,9 @@ export function useJsonSelection(scrollRef: RefObject<HTMLDivElement | null>): v
           const text = part.getBoundingClientRect()
           rectangles.push({
             row,
-            left: startsHere ? text.left - bounds.left : pre.offsetLeft + parseFloat(getComputedStyle(pre).paddingLeft),
+            left: startsHere
+              ? text.left - bounds.left
+              : pre.offsetLeft + parseFloat(getComputedStyle(pre).paddingLeft),
             right: endsHere ? text.right - bounds.left : row.clientWidth
           })
         }

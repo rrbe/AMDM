@@ -116,7 +116,10 @@ test(
         terminate() { if(this.searchWorker) { searchWorkerStats.live--; this.searchWorker = false; } return super.terminate(); }
       }; true`)
       await clickElement(renderer, 'document.querySelector(".conn-item")', 2)
-      await waitForExpression(renderer, '!!document.querySelector(".conn-status[aria-label=Connected]")')
+      await waitForExpression(
+        renderer,
+        '!!document.querySelector(".conn-status[aria-label=Connected]")'
+      )
       await clickElement(
         renderer,
         '[...document.querySelectorAll(".tree-label")].find(label => label.textContent === "search_e2e")?.closest(".tree-node")'
@@ -131,31 +134,52 @@ test(
         'document.querySelector(".result-total")?.textContent.includes("Total results: 3")'
       )
       const tabCount = await renderer.evaluate('document.querySelectorAll(".qtab").length')
-      await clickElement(renderer, 'document.querySelector(".explorer-head .side-head-action:last-child")')
+      await clickElement(
+        renderer,
+        'document.querySelector(".explorer-head .side-head-action:last-child")'
+      )
       await waitForExpression(renderer, '!!document.querySelector(".sidebar-toggle-open")')
 
       await openQuickSearch(renderer)
       await searchQuickly(renderer, 'items')
-      assert.equal(await renderer.evaluate('document.querySelector("[data-quick-search]").dataset.searchEngine'), 'worker')
+      assert.equal(
+        await renderer.evaluate(
+          'document.querySelector("[data-quick-search]").dataset.searchEngine'
+        ),
+        'worker'
+      )
       assert.equal(await renderer.evaluate('window.searchWorkerStats.live'), 1)
       const backButton = `document.querySelector('[data-quick-search] button[aria-label="Back to all groups"]')`
       assert.equal(await renderer.evaluate(`!!${backButton}`), false)
       await selectSearchGroup(renderer, 'Connections')
       const scopedScreenshot = await renderer.call('Page.captureScreenshot')
-      await writeFile(join(diagnostics, 'group-back.png'), Buffer.from(scopedScreenshot.data, 'base64'))
+      await writeFile(
+        join(diagnostics, 'group-back.png'),
+        Buffer.from(scopedScreenshot.data, 'base64')
+      )
       await clickElement(renderer, backButton)
       await waitForExpression(
         renderer,
         `document.querySelector('[data-quick-search] [role=listbox]')?.dataset.searchScope === 'all' && document.querySelector('[data-quick-search] [role=listbox]')?.getAttribute('aria-busy') === 'false'`
       )
-      assert.equal(await renderer.evaluate('document.activeElement?.getAttribute("role")'), 'combobox')
-      assert.equal(await renderer.evaluate('document.querySelector("[data-quick-search] input").value'), 'items')
       assert.equal(
-        await renderer.evaluate(`document.querySelector('[data-quick-search] button[aria-label="Search group"]').textContent.trim()`),
+        await renderer.evaluate('document.activeElement?.getAttribute("role")'),
+        'combobox'
+      )
+      assert.equal(
+        await renderer.evaluate('document.querySelector("[data-quick-search] input").value'),
+        'items'
+      )
+      assert.equal(
+        await renderer.evaluate(
+          `document.querySelector('[data-quick-search] button[aria-label="Search group"]').textContent.trim()`
+        ),
         'All'
       )
       assert.equal(await renderer.evaluate(`!!${backButton}`), false)
-      report.steps.push('scoped search returns to all groups, preserving the search term and input focus')
+      report.steps.push(
+        'scoped search returns to all groups, preserving the search term and input focus'
+      )
       await clickElement(
         renderer,
         `[...document.querySelectorAll('[data-search-id]')].find(row => JSON.parse(row.dataset.searchId)[0] === 'connections' && row.textContent.includes('items'))`
@@ -169,11 +193,20 @@ test(
 
       await openQuickSearch(renderer)
       await searchQuickly(renderer, 'Saved items')
-      assert.equal(await renderer.evaluate('document.activeElement?.getAttribute("role")'), 'combobox')
+      assert.equal(
+        await renderer.evaluate('document.activeElement?.getAttribute("role")'),
+        'combobox'
+      )
       await pressKey(renderer, 'Enter', 'Enter', 13)
-      await waitForExpression(renderer, 'document.querySelector(".cm-content")?.textContent.includes("n: 2")')
+      await waitForExpression(
+        renderer,
+        'document.querySelector(".cm-content")?.textContent.includes("n: 2")'
+      )
       await waitForExpression(renderer, '!!document.activeElement?.closest(".cm-editor")')
-      assert.equal(await renderer.evaluate('document.querySelectorAll(".qtab").length'), tabCount + 1)
+      assert.equal(
+        await renderer.evaluate('document.querySelectorAll(".qtab").length'),
+        tabCount + 1
+      )
       assert.equal(await renderer.evaluate('!!document.querySelector(".result-total")'), false)
       report.steps.push('stored query opens separately and does not execute')
 
@@ -210,7 +243,9 @@ test(
         /Offline connection/
       )
       await pressKey(renderer, 'Escape', 'Escape', 27)
-      report.steps.push('history duplicates merge and offline query keeps its original connection prompt')
+      report.steps.push(
+        'history duplicates merge and offline query keeps its original connection prompt'
+      )
 
       await clickElement(renderer, 'document.querySelector(".cm-content[contenteditable=true]")')
       await openQuickSearch(renderer, true)
@@ -236,10 +271,15 @@ test(
       await openQuickSearch(renderer)
       await searchQuickly(renderer, 'Saved items')
       assert.equal(
-        await renderer.evaluate('document.querySelector("[data-quick-search]").dataset.searchEngine'),
+        await renderer.evaluate(
+          'document.querySelector("[data-quick-search]").dataset.searchEngine'
+        ),
         'inline'
       )
-      assert.equal(await renderer.evaluate('document.querySelectorAll("[data-search-id]").length'), 1)
+      assert.equal(
+        await renderer.evaluate('document.querySelectorAll("[data-search-id]").length'),
+        1
+      )
       await pressKey(renderer, 'Escape', 'Escape', 27)
       await renderer.evaluate('window.Worker = window.originalWorker; true')
       report.steps.push('worker failure retains correct cooperative search')
@@ -251,7 +291,10 @@ test(
       await paint()
       await pressKey(renderer, 'k', 'KeyK', 75, primaryModifier)
       await paint()
-      assert.equal(await renderer.evaluate('!!document.querySelector("[data-quick-search]")'), false)
+      assert.equal(
+        await renderer.evaluate('!!document.querySelector("[data-quick-search]")'),
+        false
+      )
       await clickElement(renderer, `document.querySelector('button[aria-label="Quick Search"]')`)
       await waitForExpression(renderer, '!!document.querySelector("[data-quick-search]")')
       await pressKey(renderer, 'k', 'KeyK', 75, primaryModifier)

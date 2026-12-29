@@ -25,7 +25,12 @@ interface ImportModalProps {
   onClose: () => void
 }
 
-export function ImportModal({ connectionId, database, collection, onClose }: ImportModalProps): React.JSX.Element {
+export function ImportModal({
+  connectionId,
+  database,
+  collection,
+  onClose
+}: ImportModalProps): React.JSX.Element {
   const { t } = useTranslation()
   const importCollection = useAppStore((s) => s.importCollection)
 
@@ -69,7 +74,9 @@ export function ImportModal({ connectionId, database, collection, onClose }: Imp
         </>
       }
     >
-      {result?.cancelled && <div className="io-result">{t('io.importStopped', { count: result.count })}</div>}
+      {result?.cancelled && (
+        <div className="io-result">{t('io.importStopped', { count: result.count })}</div>
+      )}
       {result && !result.ok && !result.cancelled && (
         <div className="io-result err">{result.error ?? t('io.importFailed')}</div>
       )}

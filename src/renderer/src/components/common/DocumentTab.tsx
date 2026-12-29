@@ -61,7 +61,12 @@ export function DocumentTab({
     >
       <div
         data-tab-id={dataTabId}
-        className={cn('document-tab', active && 'active', contextMenuOpen && 'context-menu-open', className)}
+        className={cn(
+          'document-tab',
+          active && 'active',
+          contextMenuOpen && 'context-menu-open',
+          className
+        )}
         onClick={onSelect}
         onContextMenu={onContextMenu}
         onAuxClick={(event) => {

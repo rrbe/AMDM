@@ -46,7 +46,16 @@ interface JsonViewProps {
   selection?: { allSelected: boolean; onChange: (allSelected: boolean) => void }
 }
 
-export function JsonView({ value, appendKey, visibleFields = null, onSelectFields, fontSize, controlsContainer, folding, selection }: JsonViewProps): React.JSX.Element {
+export function JsonView({
+  value,
+  appendKey,
+  visibleFields = null,
+  onSelectFields,
+  fontSize,
+  controlsContainer,
+  folding,
+  selection
+}: JsonViewProps): React.JSX.Element {
   const timeZone = useResultTimeZone()
   const fieldSort = useAppStore((s) => s.settings.resultFieldSort)
   const idFirst = useAppStore((s) => s.settings.resultIdFirst)
@@ -57,9 +66,17 @@ export function JsonView({ value, appendKey, visibleFields = null, onSelectField
   const [advancedCopy, setAdvancedCopy] = useState<unknown[] | null>(null)
   const [menu, setMenu] = useState<{ x: number; y: number; items: ContextMenuEntry[] } | null>(null)
 
-  const input = useMemo(() => ({ value, appendKey, visibleFields, timeZone, sort: fieldSort, idFirst }), [value, appendKey, visibleFields, timeZone, fieldSort, idFirst])
-  const [prepared, setPrepared] = useState<{ input: typeof input; lines?: JsonLineSource<JsonLine>; error?: Error }>()
-  const lines = prepared?.input === input ? prepared.lines : cachedResultJsonLines(value, visibleFields, input)
+  const input = useMemo(
+    () => ({ value, appendKey, visibleFields, timeZone, sort: fieldSort, idFirst }),
+    [value, appendKey, visibleFields, timeZone, fieldSort, idFirst]
+  )
+  const [prepared, setPrepared] = useState<{
+    input: typeof input
+    lines?: JsonLineSource<JsonLine>
+    error?: Error
+  }>()
+  const lines =
+    prepared?.input === input ? prepared.lines : cachedResultJsonLines(value, visibleFields, input)
   useEffect(() => {
     const cached = cachedResultJsonLines(value, visibleFields, input)
     if (cached) {
@@ -68,8 +85,12 @@ export function JsonView({ value, appendKey, visibleFields = null, onSelectField
     }
     const controller = new AbortController()
     void createResultJsonLines(value, visibleFields, input, controller.signal).then(
-      (lines) => { if (!controller.signal.aborted) setPrepared({ input, lines }) },
-      (error: Error) => { if (!controller.signal.aborted) setPrepared({ input, error }) }
+      (lines) => {
+        if (!controller.signal.aborted) setPrepared({ input, lines })
+      },
+      (error: Error) => {
+        if (!controller.signal.aborted) setPrepared({ input, error })
+      }
     )
     return () => controller.abort()
   }, [input])
@@ -89,15 +110,26 @@ export function JsonView({ value, appendKey, visibleFields = null, onSelectField
     const items: ContextMenuEntry[] = [
       ...jsonCopyMenuItems(documents, (text) => void copyText(text), setAdvancedCopy)
     ]
-    if (onSelectFields) items.unshift({ label: t('result.selectFields'), onClick: onSelectFields }, 'separator')
-    if (selText) items.unshift({ label: t('json.copySelection'), onClick: () => void copyText(selText) })
+    if (onSelectFields)
+      items.unshift({ label: t('result.selectFields'), onClick: onSelectFields }, 'separator')
+    if (selText)
+      items.unshift({ label: t('json.copySelection'), onClick: () => void copyText(selText) })
     setMenu({ x: e.clientX, y: e.clientY, items })
   }
 
   if (prepared?.input === input && prepared.error) throw prepared.error
-  const displayedLines = lines ?? (prepared &&
-    (prepared.input.value === value || (appendKey && prepared.input.appendKey === appendKey)) ? prepared.lines : undefined)
-  if (!displayedLines) return <div className="center-msg muted" aria-busy="true">{t('common.loading')}</div>
+  const displayedLines =
+    lines ??
+    (prepared &&
+    (prepared.input.value === value || (appendKey && prepared.input.appendKey === appendKey))
+      ? prepared.lines
+      : undefined)
+  if (!displayedLines)
+    return (
+      <div className="center-msg muted" aria-busy="true">
+        {t('common.loading')}
+      </div>
+    )
   if (displayedLines.length === 0) {
     return <div className="center-msg muted">{t('json.noOutput')}</div>
   }
@@ -111,7 +143,13 @@ export function JsonView({ value, appendKey, visibleFields = null, onSelectField
         if (handleSelectAllShortcut(event)) setAllSelected(true)
       }}
     >
-      {!lines && <Loader2 className="pointer-events-none absolute right-3 top-3 animate-spin" size={14} aria-label={t('common.loading')} />}
+      {!lines && (
+        <Loader2
+          className="pointer-events-none absolute right-3 top-3 animate-spin"
+          size={14}
+          aria-label={t('common.loading')}
+        />
+      )}
       <FoldableJsonLines
         lines={displayedLines}
         disabled={!lines}

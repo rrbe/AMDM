@@ -13,7 +13,7 @@ import {
   packagedExecutable,
   quitPackaged,
   waitForTarget,
-  waitForUi,
+  waitForUi
 } from '../test/helpers/packagedElectron.mjs'
 import { benchmarkConnection, seedBenchmark } from './fixture.mjs'
 import { environmentMetadata, statistics, writeReport } from './report.mjs'
@@ -24,18 +24,18 @@ const { values } = parseArgs({
     iterations: { type: 'string', default: '10' },
     'warm-queries': { type: 'string', default: '5' },
     app: { type: 'string' },
-    output: { type: 'string', default: 'dist/benchmarks/runtime' },
-  },
+    output: { type: 'string', default: 'dist/benchmarks/runtime' }
+  }
 })
 const iterations = Number(values.iterations),
   warmQueries = Number(values['warm-queries'])
 for (const [name, count] of [
   ['iterations', iterations],
-  ['warm-queries', warmQueries],
+  ['warm-queries', warmQueries]
 ]) {
   assert.ok(
     Number.isInteger(count) && count >= 1 && count <= 50,
-    `--${name} must be between 1 and 50`,
+    `--${name} must be between 1 and 50`
   )
 }
 const executable = values.app ? resolve(values.app) : packagedExecutable(root)
@@ -45,7 +45,7 @@ const metadata = { ...environmentMetadata(root), executable, iterations, warmQue
 await writeReport(
   output,
   { status: 'running', metadata, samples: [] },
-  '# Runtime benchmark in progress\n',
+  '# Runtime benchmark in progress\n'
 )
 // Identify the measured artifact even when --app points at another checkout.
 const resources =
@@ -72,7 +72,7 @@ async function sampleLaunch(uri, phase, iteration) {
   const cache = join(
     temporary,
     'compile-cache',
-    phase === 'reused-cache' ? 'fresh-cache-0' : `${phase}-${iteration}`,
+    phase === 'reused-cache' ? 'fresh-cache-0' : `${phase}-${iteration}`
   )
   await mkdir(profile, { recursive: true })
   await mkdir(cache, { recursive: true })
@@ -80,8 +80,8 @@ async function sampleLaunch(uri, phase, iteration) {
     join(profile, 'settings.json'),
     JSON.stringify({
       version: 1,
-      settings: { automaticUpdateChecks: false, language: 'en' },
-    }),
+      settings: { automaticUpdateChecks: false, language: 'en' }
+    })
   )
   const cacheCountBefore = await cacheFileCount(cache)
   if (phase === 'reused-cache')
@@ -92,13 +92,13 @@ async function sampleLaunch(uri, phase, iteration) {
   try {
     const renderer = await DebuggerClient.connect(
       (await waitForTarget(application.rendererPort, (target) => target.type === 'page'))
-        .webSocketDebuggerUrl,
+        .webSocketDebuggerUrl
     )
     clients.push(renderer)
     await waitForUi(renderer)
     const startupMs = performance.now() - application.startedAt
     const main = await DebuggerClient.connect(
-      (await waitForTarget(application.mainPort, () => true)).webSocketDebuggerUrl,
+      (await waitForTarget(application.mainPort, () => true)).webSocketDebuggerUrl
     )
     clients.push(main)
     await main.call('NodeWorker.enable', { waitForDebuggerOnStart: false })
@@ -111,7 +111,7 @@ async function sampleLaunch(uri, phase, iteration) {
       connectionId: 'benchmark',
       database: 'amdm_benchmark',
       code: 'db.items.find().sort({n:1})',
-      pageSize: 50,
+      pageSize: 50
     }
     async function query() {
       const started = performance.now()
@@ -132,7 +132,7 @@ async function sampleLaunch(uri, phase, iteration) {
       .map((event) => event.params.workerInfo.url)
     assert.ok(
       workers.some((url) => url.includes('serializer.worker.js')),
-      'Serializer worker missing',
+      'Serializer worker missing'
     )
     const runtime = await main.evaluate(`(() => {
       const m = process.getBuiltinModule('module'); const directory = m.getCompileCacheDir();
@@ -144,12 +144,12 @@ async function sampleLaunch(uri, phase, iteration) {
     const cacheRelative = relative(cache, runtime.directory)
     assert.ok(
       !isAbsolute(cacheRelative) && !cacheRelative.startsWith('..'),
-      'Unexpected compile cache directory',
+      'Unexpected compile cache directory'
     )
     metadata.application = {
       node: runtime.node,
       electron: runtime.electron,
-      version: runtime.appVersion,
+      version: runtime.appVersion
     }
     assertRuntimeHealthy(clients, application)
     await renderer.evaluate('window.api.session.disconnect("benchmark")')
@@ -164,7 +164,7 @@ async function sampleLaunch(uri, phase, iteration) {
       subsequentQueryMs: statistics(subsequent.map((query) => query.elapsedMs)).median,
       subsequent,
       cacheCountBefore,
-      workers,
+      workers
     }
   } finally {
     for (const client of clients) client.close()
@@ -176,7 +176,7 @@ async function sampleLaunch(uri, phase, iteration) {
 try {
   replicaSet = await MongoMemoryReplSet.create({
     binary: { version: process.env.MONGOMS_VERSION ?? '8.2.1' },
-    replSet: { count: 1 },
+    replSet: { count: 1 }
   })
   mongo = new MongoClient(replicaSet.getUri())
   await mongo.connect()
@@ -189,7 +189,7 @@ try {
       samples.push(await sampleLaunch(replicaSet.getUri(), phase, iteration))
       await writeFile(
         join(output, 'samples.json'),
-        JSON.stringify({ metadata, warmup, samples }, null, 2),
+        JSON.stringify({ metadata, warmup, samples }, null, 2)
       )
       const { startupMs, firstQueryMs, subsequentQueryMs } = samples.at(-1)
       console.log(JSON.stringify({ phase, iteration, startupMs, firstQueryMs, subsequentQueryMs }))
@@ -198,7 +198,7 @@ try {
   const summary = {}
   const lines = [
     '| Cache | Metric | Median (ms) | p95 (ms) | Min–max (ms) |',
-    '| --- | --- | ---: | ---: | ---: |',
+    '| --- | --- | ---: | ---: | ---: |'
   ]
   for (const phase of ['fresh-cache', 'reused-cache']) {
     const phaseSamples = samples.filter((sample) => sample.phase === phase)
@@ -207,7 +207,7 @@ try {
       const stats = statistics(phaseSamples.map((sample) => sample[metric]))
       summary[phase][metric] = stats
       lines.push(
-        `| ${phase} | ${metric} | ${stats.median.toFixed(2)} | ${stats.p95.toFixed(2)} | ${stats.min.toFixed(2)}–${stats.max.toFixed(2)} |`,
+        `| ${phase} | ${metric} | ${stats.median.toFixed(2)} | ${stats.p95.toFixed(2)} | ${stats.min.toFixed(2)}–${stats.max.toFixed(2)} |`
       )
     }
   }
@@ -220,14 +220,14 @@ try {
       `${iterations} launches per cache phase, ${warmQueries} subsequent queries per launch; one unmeasured warm-up.\n\n` +
       lines.join('\n') +
       '\n\n' +
-      'Startup ends when the initial Renderer UI and bridge are ready. Queries measure IPC completion, including lazy runtime load and serialization, with 50 wide/nested documents returned from a 200-document indexed collection. Subsequent-query statistics use the median within each launch. Fresh V8 compile cache does not mean a cold operating-system file cache. UI result rendering, memory, build and packaging are excluded. No absolute timing threshold is applied.\n',
+      'Startup ends when the initial Renderer UI and bridge are ready. Queries measure IPC completion, including lazy runtime load and serialization, with 50 wide/nested documents returned from a 200-document indexed collection. Subsequent-query statistics use the median within each launch. Fresh V8 compile cache does not mean a cold operating-system file cache. UI result rendering, memory, build and packaging are excluded. No absolute timing threshold is applied.\n'
   )
   console.log(`Report: ${join(output, 'report.md')}`)
 } catch (error) {
   await writeReport(
     output,
     { status: 'failed', metadata, samples, error: error.stack },
-    `# Runtime benchmark failed\n\n${error.message}\n`,
+    `# Runtime benchmark failed\n\n${error.message}\n`
   )
   throw error
 } finally {

@@ -1,4 +1,9 @@
-import { PINE_COLOR_SCHEME_ID, type AppSettings, type EditorColorPalette, type EditorColorScheme } from '@shared/types'
+import {
+  PINE_COLOR_SCHEME_ID,
+  type AppSettings,
+  type EditorColorPalette,
+  type EditorColorScheme
+} from '@shared/types'
 
 export const EDITOR_COLOR_KEYS = [
   'background',
@@ -46,15 +51,22 @@ const HEX_COLOR = /^#[0-9a-f]{6}$/i
 export function isEditorColorPalette(value: unknown): value is EditorColorPalette {
   if (!value || typeof value !== 'object') return false
   const palette = value as Record<string, unknown>
-  return EDITOR_COLOR_KEYS.every((key) => typeof palette[key] === 'string' && HEX_COLOR.test(palette[key]))
+  return EDITOR_COLOR_KEYS.every(
+    (key) => typeof palette[key] === 'string' && HEX_COLOR.test(palette[key])
+  )
 }
 
-export function normalizeEditorColorPalette(value: unknown, fallback: EditorColorPalette): EditorColorPalette {
+export function normalizeEditorColorPalette(
+  value: unknown,
+  fallback: EditorColorPalette
+): EditorColorPalette {
   const input = value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
   return Object.fromEntries(
     EDITOR_COLOR_KEYS.map((key) => [
       key,
-      typeof input[key] === 'string' && HEX_COLOR.test(input[key]) ? input[key].toLowerCase() : fallback[key]
+      typeof input[key] === 'string' && HEX_COLOR.test(input[key])
+        ? input[key].toLowerCase()
+        : fallback[key]
     ])
   ) as unknown as EditorColorPalette
 }
@@ -106,7 +118,9 @@ export function editorColorSchemeNameError(
   if (!normalized) return 'required'
   if (normalized.length > 50) return 'tooLong'
   return schemes.some(
-    (scheme) => scheme.id !== ignoreId && scheme.name.trim().toLocaleLowerCase() === normalized.toLocaleLowerCase()
+    (scheme) =>
+      scheme.id !== ignoreId &&
+      scheme.name.trim().toLocaleLowerCase() === normalized.toLocaleLowerCase()
   )
     ? 'duplicate'
     : null

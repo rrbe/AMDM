@@ -125,7 +125,12 @@ describe('desktop close and quit through the preload bridge', () => {
     vi.useFakeTimers()
     fake.hasActiveSessions.mockReturnValue(true)
     let confirm!: (result: { response: number }) => void
-    fake.confirm.mockImplementation(() => new Promise((resolve) => { confirm = resolve }))
+    fake.confirm.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          confirm = resolve
+        })
+    )
     main.close()
     await vi.advanceTimersByTimeAsync(20_000)
     expect(fake.shutdown).not.toHaveBeenCalled()
@@ -186,21 +191,29 @@ describe('desktop close and quit through the preload bridge', () => {
     expect(fake.shutdown).not.toHaveBeenCalled()
   })
 
-  it.each(['close', 'quit'])('skips confirmation for %s when disabled and still awaits cleanup', async (action) => {
-    fake.settings.confirmBeforeQuit = false
-    fake.hasActiveSessions.mockReturnValue(true)
-    fake.api!.app.workspaceChanged(true)
-    let finish!: () => void
-    fake.shutdown.mockImplementation(() => new Promise<void>((resolve) => { finish = resolve }))
-    if (action === 'close') main.close()
-    else fake.app.quit()
-    await vi.waitFor(() => expect(fake.shutdown).toHaveBeenCalledOnce())
-    expect(fake.confirm).not.toHaveBeenCalled()
-    expect(main.destroyed).toBe(false)
-    finish()
-    await vi.waitFor(() => expect(main.destroyed).toBe(true))
-    expect(fake.dispose).toHaveBeenCalledOnce()
-  })
+  it.each(['close', 'quit'])(
+    'skips confirmation for %s when disabled and still awaits cleanup',
+    async (action) => {
+      fake.settings.confirmBeforeQuit = false
+      fake.hasActiveSessions.mockReturnValue(true)
+      fake.api!.app.workspaceChanged(true)
+      let finish!: () => void
+      fake.shutdown.mockImplementation(
+        () =>
+          new Promise<void>((resolve) => {
+            finish = resolve
+          })
+      )
+      if (action === 'close') main.close()
+      else fake.app.quit()
+      await vi.waitFor(() => expect(fake.shutdown).toHaveBeenCalledOnce())
+      expect(fake.confirm).not.toHaveBeenCalled()
+      expect(main.destroyed).toBe(false)
+      finish()
+      await vi.waitFor(() => expect(main.destroyed).toBe(true))
+      expect(fake.dispose).toHaveBeenCalledOnce()
+    }
+  )
 
   it('closes settings independently and ignores its workspace reports', async () => {
     fake.sender = settings.webContents
@@ -232,5 +245,4 @@ describe('desktop close and quit through the preload bridge', () => {
     expect(log).toHaveBeenCalled()
     expect(fake.showError).not.toHaveBeenCalled()
   })
-
 })

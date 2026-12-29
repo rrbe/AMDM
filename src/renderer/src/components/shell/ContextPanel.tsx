@@ -46,7 +46,9 @@ export function ContextPanel(): React.JSX.Element {
   const connectionId = useAppStore((s) => getActiveTab(s).connectionId)
   const database = useAppStore((s) => getActiveTab(s).activeDatabase)
   const collection = useAppStore((s) => schemaPanelTarget(getActiveTab(s))?.collection)
-  const connected = useAppStore((s) => (connectionId ? s.statuses[connectionId]?.state === 'connected' : false))
+  const connected = useAppStore((s) =>
+    connectionId ? s.statuses[connectionId]?.state === 'connected' : false
+  )
   const isView = useAppStore((s) =>
     connectionId
       ? (s.catalogs[connectionId]?.collections[database]?.some(
@@ -61,7 +63,10 @@ export function ContextPanel(): React.JSX.Element {
   )
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-col bg-[var(--surface-sidebar)]" data-schema-panel>
+    <div
+      className="flex h-full min-h-0 w-full flex-col bg-[var(--surface-sidebar)]"
+      data-schema-panel
+    >
       <nav className="explorer-nav" aria-label={t('context.title')}>
         <Tooltip content={t('context.schema.label')}>
           <button
@@ -93,7 +98,12 @@ export function ContextPanel(): React.JSX.Element {
       {view === 'info' ? (
         <CollectionInfo />
       ) : target ? (
-        <CollectionSchema key={schemaPanelKey(target)} target={target} connected={connected} isView={isView} />
+        <CollectionSchema
+          key={schemaPanelKey(target)}
+          target={target}
+          connected={connected}
+          isView={isView}
+        />
       ) : (
         <div className="grid min-h-0 flex-1 place-items-center px-5 text-center text-[12px] text-muted-foreground">
           {t('context.schema.selectCollection')}
@@ -138,29 +148,58 @@ function CollectionInfo(): React.JSX.Element {
     <div className="flex min-h-0 flex-1 flex-col bg-[var(--surface-sidebar)]">
       <div className="min-h-0 flex-1 overflow-auto px-3 pb-3">
         <section className="py-2">
-          <h2 className="m-0 mb-2.5 text-[12px] font-medium text-muted-foreground">{t('context.target')}</h2>
+          <h2 className="m-0 mb-2.5 text-[12px] font-medium text-muted-foreground">
+            {t('context.target')}
+          </h2>
           <dl className="m-0 grid gap-1">
-            <PropertyRow icon={<Plug />} label={t('context.connection')} value={connection?.name || '—'} />
-            <PropertyRow icon={<Database />} label={t('context.deployment')} value={deployment} mono />
-            <PropertyRow icon={<Database />} label={t('context.database')} value={database || '—'} mono />
-            <PropertyRow icon={<Table />} label={t('context.collection')} value={collection || '—'} mono />
+            <PropertyRow
+              icon={<Plug />}
+              label={t('context.connection')}
+              value={connection?.name || '—'}
+            />
+            <PropertyRow
+              icon={<Database />}
+              label={t('context.deployment')}
+              value={deployment}
+              mono
+            />
+            <PropertyRow
+              icon={<Database />}
+              label={t('context.database')}
+              value={database || '—'}
+              mono
+            />
+            <PropertyRow
+              icon={<Table />}
+              label={t('context.collection')}
+              value={collection || '—'}
+              mono
+            />
           </dl>
         </section>
 
         {collection && (
           <section className="mt-4 py-2">
-            <h2 className="m-0 mb-2.5 text-[12px] font-medium text-muted-foreground">{t('context.collection')}</h2>
+            <h2 className="m-0 mb-2.5 text-[12px] font-medium text-muted-foreground">
+              {t('context.collection')}
+            </h2>
             <dl className="m-0 grid gap-1">
               <PropertyRow
                 icon={<Table />}
                 label={t('context.type')}
-                value={collectionInfo ? t(`context.collectionType.${collectionInfo.type}`) : t('context.notLoaded')}
+                value={
+                  collectionInfo
+                    ? t(`context.collectionType.${collectionInfo.type}`)
+                    : t('context.notLoaded')
+                }
               />
               <PropertyRow
                 icon={<Table2 />}
                 label={t('context.documents')}
                 value={
-                  collectionInfo?.estimatedCount === undefined ? '—' : collectionInfo.estimatedCount.toLocaleString()
+                  collectionInfo?.estimatedCount === undefined
+                    ? '—'
+                    : collectionInfo.estimatedCount.toLocaleString()
                 }
                 mono
               />
@@ -175,13 +214,19 @@ function CollectionInfo(): React.JSX.Element {
         )}
 
         <section className="mt-4 py-2">
-          <h2 className="m-0 mb-2.5 text-[12px] font-medium text-muted-foreground">{t('context.lastResult')}</h2>
+          <h2 className="m-0 mb-2.5 text-[12px] font-medium text-muted-foreground">
+            {t('context.lastResult')}
+          </h2>
           <dl className="m-0 grid gap-1">
             <PropertyRow icon={<Table2 />} label={t('context.result')} value={resultSummary} />
             <PropertyRow
               icon={<Clock />}
               label={t('context.elapsed')}
-              value={typeof result?.elapsedMs === 'number' ? t('result.elapsed', { ms: result.elapsedMs }) : '—'}
+              value={
+                typeof result?.elapsedMs === 'number'
+                  ? t('result.elapsed', { ms: result.elapsedMs })
+                  : '—'
+              }
               mono
             />
           </dl>
@@ -234,15 +279,31 @@ function CollectionSchema({
     }
   }, [loadSchemaModel, target, connected])
 
-  const tree = useMemo(() => buildSchemaTree(model?.analysis.fields ?? []), [model?.analysis.fields])
-  const resultDocs = useMemo(() => canSelectFields ? resultRows(activeResult?.result.data) : [], [canSelectFields, activeResult?.result.data])
+  const tree = useMemo(
+    () => buildSchemaTree(model?.analysis.fields ?? []),
+    [model?.analysis.fields]
+  )
+  const resultDocs = useMemo(
+    () => (canSelectFields ? resultRows(activeResult?.result.data) : []),
+    [canSelectFields, activeResult?.result.data]
+  )
   const resultFieldInfo = useResultFieldInfo(resultDocs, canSelectFields)
-  const availableFields = useMemo(() => [...new Set([
-    ...tree.map((field) => field.name),
-    ...(resultFieldInfo ? orderFieldNames(resultFieldInfo.fields, 'alpha') : [])
-  ])], [tree, resultFieldInfo])
-  const selectedFields = useMemo(() => new Set(visibleFields ?? availableFields), [visibleFields, availableFields])
-  const allFieldsSelected = visibleFields === null || (selectedFields.size > 0 && availableFields.every((field) => selectedFields.has(field)))
+  const availableFields = useMemo(
+    () => [
+      ...new Set([
+        ...tree.map((field) => field.name),
+        ...(resultFieldInfo ? orderFieldNames(resultFieldInfo.fields, 'alpha') : [])
+      ])
+    ],
+    [tree, resultFieldInfo]
+  )
+  const selectedFields = useMemo(
+    () => new Set(visibleFields ?? availableFields),
+    [visibleFields, availableFields]
+  )
+  const allFieldsSelected =
+    visibleFields === null ||
+    (selectedFields.size > 0 && availableFields.every((field) => selectedFields.has(field)))
   const rows = useMemo(
     () => visibleSchemaRows(tree, panel?.expanded ?? new Set(), panel?.search ?? ''),
     [tree, panel?.expanded, panel?.search]
@@ -286,7 +347,10 @@ function CollectionSchema({
           disabled={!canAnalyze || loading || panel?.analyzing || !model}
           onClick={analyze}
         >
-          <RefreshCw size={14} className={panel?.analyzing ? 'animate-spin motion-reduce:animate-none' : ''} />
+          <RefreshCw
+            size={14}
+            className={panel?.analyzing ? 'animate-spin motion-reduce:animate-none' : ''}
+          />
         </button>
         <button
           type="button"
@@ -302,7 +366,10 @@ function CollectionSchema({
       {model && model.analysis.fields.length > 0 && (
         <>
           <div className="relative mx-3 mb-2 shrink-0">
-            <Search className="pointer-events-none absolute left-2.5 top-2.5 text-muted-foreground" size={13} />
+            <Search
+              className="pointer-events-none absolute left-2.5 top-2.5 text-muted-foreground"
+              size={13}
+            />
             <Input
               className="h-8 pl-8 pr-2 text-[12px]"
               placeholder={t('context.schema.search')}
@@ -380,7 +447,11 @@ function CollectionSchema({
                         <Checkbox
                           checked={!canSelectFields || selectedFields.has(row.name)}
                           disabled={!canSelectFields || !resultFieldInfo}
-                          label={<span className="sr-only">{t('context.schema.displayField', { field: row.name })}</span>}
+                          label={
+                            <span className="sr-only">
+                              {t('context.schema.displayField', { field: row.name })}
+                            </span>
+                          }
                           className="shrink-0 gap-0!"
                           onCheckedChange={(checked) => {
                             const next = new Set(selectedFields)
@@ -393,12 +464,15 @@ function CollectionSchema({
                       <button
                         type="button"
                         className="flex size-4 shrink-0 items-center justify-center rounded border-0 bg-transparent p-0 text-muted-foreground disabled:pointer-events-none"
-                        aria-label={t(open ? 'context.schema.collapse' : 'context.schema.expand', { field: row.path })}
+                        aria-label={t(open ? 'context.schema.collapse' : 'context.schema.expand', {
+                          field: row.path
+                        })}
                         aria-expanded={expandable ? open : undefined}
                         disabled={!expandable || !!panel?.search.trim()}
                         onClick={() => toggle(row)}
                       >
-                        {expandable && (open ? <ChevronDown size={12} /> : <ChevronRight size={12} />)}
+                        {expandable &&
+                          (open ? <ChevronDown size={12} /> : <ChevronRight size={12} />)}
                       </button>
                       <Tooltip content={row.name} variant="code" overflowOnly>
                         <span className="min-w-0 flex-1 truncate">{schemaNodeLabel(row)}</span>
@@ -419,7 +493,9 @@ function CollectionSchema({
           )
         ) : (
           <EmptyState>
-            <span>{isView ? t('context.schema.viewUnsupported') : t('context.schema.notAnalyzed')}</span>
+            <span>
+              {isView ? t('context.schema.viewUnsupported') : t('context.schema.notAnalyzed')}
+            </span>
             {!isView && (
               <Button size="sm" busy={panel?.analyzing} disabled={!canAnalyze} onClick={analyze}>
                 <FlaskConical /> {t('context.schema.analyze')}
@@ -429,13 +505,20 @@ function CollectionSchema({
         )}
       </div>
       {(panel?.error || !connected) && (
-        <div className="shrink-0 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground" aria-live="polite">
+        <div
+          className="shrink-0 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground"
+          aria-live="polite"
+        >
           {panel?.error && <div className="mb-1 break-words text-destructive">{panel.error}</div>}
           {!connected && <div className="mb-1">{t('context.schema.disconnected')}</div>}
         </div>
       )}
       {showModel && (
-        <Suspense fallback={<div className="px-3 text-[12px] text-muted-foreground">{t('schema.loading')}</div>}>
+        <Suspense
+          fallback={
+            <div className="px-3 text-[12px] text-muted-foreground">{t('schema.loading')}</div>
+          }
+        >
           <SchemaModelModal target={target} onClose={() => setShowModel(false)} />
         </Suspense>
       )}

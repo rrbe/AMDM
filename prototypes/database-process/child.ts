@@ -1,12 +1,20 @@
 import type { ConnectionConfig, ShellPageRequest, ShellRequest } from '../../src/shared/types'
 import { SessionManager } from '../../src/main/mongo/sessionManager'
-import { abortShell, executeShell, readShellPage, readShellTotal, releaseShellResult } from '../../src/main/mongo/shellEngine'
+import {
+  abortShell,
+  executeShell,
+  readShellPage,
+  readShellTotal,
+  releaseShellResult
+} from '../../src/main/mongo/shellEngine'
 import { serializerPool } from '../../src/main/workers/serializerPool'
 
 // One test workspace per child. The host never holds its driver, cursor or SSH objects.
 const owner = process.pid
 let config: ConnectionConfig
-const sessions = new SessionManager({ getDecrypted: (id) => config?.id === id ? { config } : null })
+const sessions = new SessionManager({
+  getDecrypted: (id) => (config?.id === id ? { config } : null)
+})
 
 const commands = {
   connect(connection: ConnectionConfig) {
@@ -37,7 +45,10 @@ process.on('message', async ({ id, method, args }: Request) => {
     const value = await run(...args)
     if (process.connected) process.send!({ id, value })
   } catch (error) {
-    if (process.connected) process.send!({ id, error: error instanceof Error ? error.message : String(error) })
+    if (process.connected)
+      process.send!({ id, error: error instanceof Error ? error.message : String(error) })
   }
 })
-process.once('disconnect', () => { void commands.shutdown() })
+process.once('disconnect', () => {
+  void commands.shutdown()
+})

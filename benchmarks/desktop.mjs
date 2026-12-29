@@ -19,13 +19,16 @@ const { values } = parseArgs({
   options: {
     host: { type: 'string', default: 'nsh' },
     iterations: { type: 'string', default: '10' },
-    output: { type: 'string' },
-  },
+    output: { type: 'string' }
+  }
 })
 const { host } = values
 assert.ok(['nsh', 'electron'].includes(host))
 const iterations = Number(values.iterations)
-assert.ok(Number.isInteger(iterations) && iterations >= 1 && iterations <= 25, 'Expected 1–25 iterations')
+assert.ok(
+  Number.isInteger(iterations) && iterations >= 1 && iterations <= 25,
+  'Expected 1–25 iterations'
+)
 const output = resolve(values.output ?? 'dist/benchmarks/desktop-' + host)
 
 async function runElectron(profile) {
@@ -35,16 +38,18 @@ async function runElectron(profile) {
     DebuggerClient,
     focusWorkspace,
     assertRuntimeHealthy,
-    quitPackaged,
+    quitPackaged
   } = await import('../test/helpers/packagedElectron.mjs')
   const app = await launchPackaged(root, profile)
   const clients = []
   try {
     for (const [port, predicate] of [
       [app.rendererPort, (t) => t.type === 'page'],
-      [app.mainPort, () => true],
+      [app.mainPort, () => true]
     ]) {
-      clients.push(await DebuggerClient.connect((await waitForTarget(port, predicate)).webSocketDebuggerUrl))
+      clients.push(
+        await DebuggerClient.connect((await waitForTarget(port, predicate)).webSocketDebuggerUrl)
+      )
     }
     const [page, main] = clients
     await focusWorkspace(main, page)
@@ -64,7 +69,7 @@ let replicaSet, mongo
 try {
   replicaSet = await MongoMemoryReplSet.create({
     binary: { version: process.env.MONGOMS_VERSION ?? '8.2.1' },
-    replSet: { count: 1 },
+    replSet: { count: 1 }
   })
   mongo = new MongoClient(replicaSet.getUri())
   await mongo.connect()
@@ -77,12 +82,12 @@ try {
     theme: 'dark',
     resultFieldSort: 'natural',
     automaticUpdateChecks: false,
-    confirmBeforeQuit: false,
+    confirmBeforeQuit: false
   }
   await writeFile(join(profile, 'settings.json'), JSON.stringify({ version: 1, settings: config }))
   await writeFile(
     join(profile, 'connections.json'),
-    JSON.stringify({ version: 1, connections: [benchmarkConnection(replicaSet.getUri())] }),
+    JSON.stringify({ version: 1, connections: [benchmarkConnection(replicaSet.getUri())] })
   )
   const checksum = createHash('sha256')
   let artifact
@@ -101,7 +106,7 @@ try {
     artifact = join(
       dirname(packagedExecutable(root)),
       process.platform === 'darwin' ? '../Resources' : 'resources',
-      'app.asar',
+      'app.asar'
     )
     for await (const chunk of createReadStream(artifact)) checksum.update(chunk)
   }
@@ -111,19 +116,21 @@ try {
     iterations,
     artifact,
     sha256: checksum.digest('hex'),
-    mongoVersion: (await mongo.db('admin').command({ buildInfo: 1 })).version,
+    mongoVersion: (await mongo.db('admin').command({ buildInfo: 1 })).version
   }
   const sample =
-    host === 'nsh' ? await runWebView(home, desktopScenario, { iterations }) : await runElectron(profile)
+    host === 'nsh'
+      ? await runWebView(home, desktopScenario, { iterations })
+      : await runElectron(profile)
   const summary = {
     warmQuery: statistics(sample.queries.slice(1)),
     ...Object.fromEntries(
       ['Tree', 'JSON', 'Table'].map((name) => [
         name,
-        statistics(sample.views.filter((v) => v.name === name).map((v) => v.ms)),
-      ]),
+        statistics(sample.views.filter((v) => v.name === name).map((v) => v.ms))
+      ])
     ),
-    scroll: statistics(sample.scroll.map((v) => v.ms)),
+    scroll: statistics(sample.scroll.map((v) => v.ms))
   }
   const maxCells = Math.max(...sample.scroll.map((v) => v.cells))
   const lines = [
@@ -137,11 +144,11 @@ try {
     '| --- | ---: | ---: | ---: |',
     ...Object.entries(summary).map(
       ([key, stat]) =>
-        '| ' + [key, stat.count, stat.median.toFixed(2), stat.p95.toFixed(2)].join(' | ') + ' |',
+        '| ' + [key, stat.count, stat.median.toFixed(2), stat.p95.toFixed(2)].join(' | ') + ' |'
     ),
     '',
     'Query timings end on receipt of the result. View and scroll timings end one animation frame after the expected DOM content appears.',
-    '',
+    ''
   ]
   await writeReport(output, { metadata, sample, summary, maxCells }, lines.join('\n'))
   console.log(lines.join('\n'))

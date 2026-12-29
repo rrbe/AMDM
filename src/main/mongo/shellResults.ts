@@ -48,14 +48,21 @@ export class ShellResultSession {
     this.cleanup = cleanup
   }
 
-  async capture(value: unknown[] | ResultCursor, nativeFind?: FindCursor, documentSource?: ShellResult['documentSource']): Promise<void> {
+  async capture(
+    value: unknown[] | ResultCursor,
+    nativeFind?: FindCursor,
+    documentSource?: ShellResult['documentSource']
+  ): Promise<void> {
     this.documentSource = documentSource
     const capturing = this.reading.then(() => this.captureValue(value, nativeFind))
     this.reading = capturing.catch(() => {})
     return capturing
   }
 
-  private async captureValue(value: unknown[] | ResultCursor, nativeFind?: FindCursor): Promise<void> {
+  private async captureValue(
+    value: unknown[] | ResultCursor,
+    nativeFind?: FindCursor
+  ): Promise<void> {
     if (this.closed) throw new Error('Result is closed')
     if (Array.isArray(value)) {
       for (let from = 0; from < value.length; from += CHUNK_SIZE) {
@@ -77,12 +84,19 @@ export class ShellResultSession {
       findOptions: FindOptions
       client: MongoClient
     }
-    if (findOptions.min || findOptions.max || findOptions.tailable || findOptions.session?.inTransaction()) return
+    if (
+      findOptions.min ||
+      findOptions.max ||
+      findOptions.tailable ||
+      findOptions.session?.inTransaction()
+    )
+      return
     this.total = { totalStatus: 'counting' }
     const signal = AbortSignal.any([this.controller.signal, AbortSignal.timeout(READ_TIMEOUT_MS)])
-    this.counting = client.db(cursor.namespace.db).collection(cursor.namespace.collection!).countDocuments(
-      cursorFilter,
-      {
+    this.counting = client
+      .db(cursor.namespace.db)
+      .collection(cursor.namespace.collection!)
+      .countDocuments(cursorFilter, {
         ...(findOptions.skip ? { skip: findOptions.skip } : {}),
         ...(findOptions.limit ? { limit: Math.abs(findOptions.limit) } : {}),
         collation: findOptions.collation,
@@ -91,15 +105,15 @@ export class ShellResultSession {
         readPreference: cursor.readPreference,
         maxTimeMS: Math.min(this.timeoutMS || READ_TIMEOUT_MS, READ_TIMEOUT_MS),
         signal
-      }
-    ).then(
-      (totalCount) => {
-        if (!this.exhausted && !this.closed) this.total = { totalStatus: 'known', totalCount }
-      },
-      () => {
-        if (!this.exhausted && !this.closed) this.total = { totalStatus: 'unavailable' }
-      }
-    )
+      })
+      .then(
+        (totalCount) => {
+          if (!this.exhausted && !this.closed) this.total = { totalStatus: 'known', totalCount }
+        },
+        () => {
+          if (!this.exhausted && !this.closed) this.total = { totalStatus: 'unavailable' }
+        }
+      )
   }
 
   async getTotal(): Promise<ShellResultTotal> {
@@ -142,15 +156,21 @@ export class ShellResultSession {
     const end = skip + pageSize
     if (!this.exhausted && this.loaded < end) {
       if (this.failure) throw this.failure
-      const timer = setTimeout(() => this.controller.abort(new DOMException('Result reading timed out', 'TimeoutError')), this.timeoutMS || READ_TIMEOUT_MS)
+      const timer = setTimeout(
+        () => this.controller.abort(new DOMException('Result reading timed out', 'TimeoutError')),
+        this.timeoutMS || READ_TIMEOUT_MS
+      )
       try {
         while (this.cursor && this.loaded < end) {
           const documents: unknown[] = []
-          while (documents.length < Math.min(CHUNK_SIZE, end - this.loaded) && await withAbort(this.cursor.hasNext(), this.controller.signal)) {
+          while (
+            documents.length < Math.min(CHUNK_SIZE, end - this.loaded) &&
+            (await withAbort(this.cursor.hasNext(), this.controller.signal))
+          ) {
             documents.push(await withAbort(this.cursor.next(), this.controller.signal))
           }
           if (documents.length) await this.append(documents)
-          if (!await withAbort(this.cursor.hasNext(), this.controller.signal)) {
+          if (!(await withAbort(this.cursor.hasNext(), this.controller.signal))) {
             this.exhausted = true
             this.total = { totalStatus: 'known', totalCount: this.loaded }
             await this.finishCursor()
@@ -168,8 +188,13 @@ export class ShellResultSession {
     const range = { skip, count: Math.min(end, this.loaded) - skip }
     for await (const doc of this.cachedDocuments(range)) documents.push(doc)
     return {
-      kind: 'documents', data: documents, count: documents.length,
-      resultId: this.id, pageSize, skip, pageable: true,
+      kind: 'documents',
+      data: documents,
+      count: documents.length,
+      resultId: this.id,
+      pageSize,
+      skip,
+      pageable: true,
       ...(this.documentSource && { documentSource: this.documentSource }),
       truncated: !this.exhausted || end < this.loaded,
       ...this.total
@@ -181,8 +206,14 @@ export class ShellResultSession {
     { skip, count, indexes }: Omit<ResultRange, 'resultId'>,
     signal?: AbortSignal
   ): AsyncGenerator<unknown> {
-    if (!Number.isSafeInteger(skip) || !Number.isSafeInteger(count) ||
-      skip < 0 || count < 0 || skip + count > this.loaded) throw new Error('Invalid result range')
+    if (
+      !Number.isSafeInteger(skip) ||
+      !Number.isSafeInteger(count) ||
+      skip < 0 ||
+      count < 0 ||
+      skip + count > this.loaded
+    )
+      throw new Error('Invalid result range')
     let chunk: (typeof this.chunks)[number] | undefined
     let data: unknown[] = []
     const size = indexes?.length ?? count
@@ -190,7 +221,8 @@ export class ShellResultSession {
       signal?.throwIfAborted()
       if (this.closed) throw new Error('Result is closed')
       const index = indexes ? indexes[i] : i
-      if (!Number.isSafeInteger(index) || index < 0 || index >= count) throw new Error('Invalid result index')
+      if (!Number.isSafeInteger(index) || index < 0 || index >= count)
+        throw new Error('Invalid result index')
       const position = skip + index
       if (!chunk || position < chunk.from || position >= chunk.from + chunk.count) {
         let low = 0
@@ -224,7 +256,12 @@ export class ShellResultSession {
 class ShellResults {
   private results = new Map<string, ShellResultSession>()
 
-  create(connectionId: string, ownerId: number | string, controller: AbortController, timeoutMS: number): ShellResultSession {
+  create(
+    connectionId: string,
+    ownerId: number | string,
+    controller: AbortController,
+    timeoutMS: number
+  ): ShellResultSession {
     const result = new ShellResultSession(connectionId, ownerId, controller, timeoutMS)
     this.results.set(result.id, result)
     return result
@@ -232,7 +269,8 @@ class ShellResults {
 
   get(id: string, ownerId: number | string): ShellResultSession {
     const result = this.results.get(id)
-    if (!result || result.ownerId !== ownerId) throw new Error('Result is closed. Run the query again.')
+    if (!result || result.ownerId !== ownerId)
+      throw new Error('Result is closed. Run the query again.')
     return result
   }
 
@@ -244,11 +282,19 @@ class ShellResults {
   }
 
   async closeConnection(connectionId: string): Promise<void> {
-    await Promise.all([...this.results.values()].filter((r) => r.connectionId === connectionId).map((r) => this.release(r.id, r.ownerId)))
+    await Promise.all(
+      [...this.results.values()]
+        .filter((r) => r.connectionId === connectionId)
+        .map((r) => this.release(r.id, r.ownerId))
+    )
   }
 
   async closeOwner(ownerId: number | string): Promise<void> {
-    await Promise.all([...this.results.values()].filter((r) => r.ownerId === ownerId).map((r) => this.release(r.id, ownerId)))
+    await Promise.all(
+      [...this.results.values()]
+        .filter((r) => r.ownerId === ownerId)
+        .map((r) => this.release(r.id, ownerId))
+    )
   }
 }
 

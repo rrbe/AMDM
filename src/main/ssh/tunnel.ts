@@ -200,7 +200,8 @@ export async function diagnoseConnection(
   // 'ssh' scope reaches the target *through* the jump). Cached so both target
   // steps share one jump connection; a failure here surfaces on that step.
   const ensureJump = async (): Promise<Client> => {
-    if (!jumpClient) jumpClient = (await connectHop(opts.jump!, undefined, 'jump host', clients)).client
+    if (!jumpClient)
+      jumpClient = (await connectHop(opts.jump!, undefined, 'jump host', clients)).client
     return jumpClient
   }
 
@@ -242,7 +243,13 @@ export async function diagnoseConnection(
         await runStage(key)
         results.push({ key, target, status: 'ok', ms: Date.now() - t0 })
       } catch (err) {
-        results.push({ key, target, status: 'fail', ms: Date.now() - t0, detail: classifyConnError(err).message })
+        results.push({
+          key,
+          target,
+          status: 'fail',
+          ms: Date.now() - t0,
+          detail: classifyConnError(err).message
+        })
         stopped = true
       }
     }

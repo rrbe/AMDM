@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { resultDataSize } from '../../../src/renderer/src/lib/resultDataSize'
 import type { ShellResult } from '../../../src/shared/types'
 
-const expectedSize = (value: unknown): number => new TextEncoder().encode(JSON.stringify(value)).length
+const expectedSize = (value: unknown): number =>
+  new TextEncoder().encode(JSON.stringify(value)).length
 
 describe('result data size', () => {
   it('matches UTF-8 JSON bytes for EJSON, Unicode, escapes and Console output', async () => {

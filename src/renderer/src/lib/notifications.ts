@@ -1,6 +1,13 @@
 export type NotificationVariant = 'error' | 'success' | 'info' | 'warn'
 
-export type NotificationSource = 'connection' | 'query' | 'catalog' | 'document' | 'io' | 'settings' | 'system'
+export type NotificationSource =
+  | 'connection'
+  | 'query'
+  | 'catalog'
+  | 'document'
+  | 'io'
+  | 'settings'
+  | 'system'
 
 export interface NotificationInput {
   variant: NotificationVariant
@@ -44,7 +51,9 @@ export function enqueueNotification(
     ? notifications.findIndex((notification) => notification.dedupeKey === input.dedupeKey)
     : -1
   const autoDismissMs =
-    input.autoDismissMs === undefined ? defaultNotificationDuration(input.variant) : input.autoDismissMs
+    input.autoDismissMs === undefined
+      ? defaultNotificationDuration(input.variant)
+      : input.autoDismissMs
 
   if (matchingIndex >= 0) {
     const matching = notifications[matchingIndex]
@@ -78,7 +87,10 @@ export function enqueueNotification(
   return next
 }
 
-export function dismissNotification(notifications: AppNotification[], id: string): AppNotification[] {
+export function dismissNotification(
+  notifications: AppNotification[],
+  id: string
+): AppNotification[] {
   return notifications.filter((notification) => notification.id !== id)
 }
 

@@ -1,5 +1,10 @@
 import { analyzeDocuments, type InternalSchema, type SchemaType } from '@mongodb-js/mongodb-schema'
-import type { MongoJsonSchema, SchemaAnalysis, SchemaFieldStat, SchemaTypeStat } from '../../shared/types'
+import type {
+  MongoJsonSchema,
+  SchemaAnalysis,
+  SchemaFieldStat,
+  SchemaTypeStat
+} from '../../shared/types'
 
 export const MAX_SCHEMA_FIELDS = 500
 
@@ -25,7 +30,9 @@ function normalizeField(field: InternalSchema['fields'][number]): SchemaFieldSta
 }
 
 /** CPU-only inference shared by the worker and its main-thread fallback. */
-export async function analyzeSchemaDocuments(docs: unknown[]): Promise<Omit<SchemaAnalysis, 'analyzedAt'>> {
+export async function analyzeSchemaDocuments(
+  docs: unknown[]
+): Promise<Omit<SchemaAnalysis, 'analyzedAt'>> {
   if (docs.length === 0) {
     return {
       sampleSize: 0,
@@ -38,7 +45,10 @@ export async function analyzeSchemaDocuments(docs: unknown[]): Promise<Omit<Sche
     storeValues: false,
     distinctFieldsAbortThreshold: MAX_SCHEMA_FIELDS
   })
-  const [internal, generated] = await Promise.all([accessor.getInternalSchema(), accessor.getMongoDBJsonSchema()])
+  const [internal, generated] = await Promise.all([
+    accessor.getInternalSchema(),
+    accessor.getMongoDBJsonSchema()
+  ])
   return {
     sampleSize: internal.count,
     fields: internal.fields.map(normalizeField),

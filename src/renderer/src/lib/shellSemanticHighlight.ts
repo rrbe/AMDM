@@ -12,7 +12,13 @@ import { DATABASE_RESERVED } from './tsAutocomplete/mongoBaseDts'
 import { isShellGlobal, isShellText } from './shellSyntax'
 
 export type ShellSemanticKind =
-  'db' | 'collection' | 'method' | 'operator' | 'constructor' | 'field' | 'command'
+  | 'db'
+  | 'collection'
+  | 'method'
+  | 'operator'
+  | 'constructor'
+  | 'field'
+  | 'command'
 
 export interface ShellSemanticToken {
   from: number
@@ -91,7 +97,8 @@ function classify(node: SyntaxNode, state: EditorState): ShellSemanticKind | nul
       break
     }
   }
-  if (node.name === 'PropertyDefinition' && inQuery) return text.startsWith('$') ? 'operator' : 'field'
+  if (node.name === 'PropertyDefinition' && inQuery)
+    return text.startsWith('$') ? 'operator' : 'field'
 
   if (node.name === 'String') {
     if (isDbCollection(node, state)) return 'collection'
@@ -130,7 +137,9 @@ export function shellSemanticTokens(
         !isShellText(state, start + 1) &&
         (match[2] === 'use'
           ? /^[\w.$-]+$/.test(argument)
-          : /^(dbs|databases|collections|tables|users|roles|profile|logs|log\s+\S+)$/.test(argument))
+          : /^(dbs|databases|collections|tables|users|roles|profile|logs|log\s+\S+)$/.test(
+              argument
+            ))
       ) {
         tokens.push({
           from: start,
@@ -165,7 +174,9 @@ const marks: Record<ShellSemanticKind, Decoration> = {
 
 function decorationsFor(view: EditorView): DecorationSet {
   const ranges = view.visibleRanges.flatMap(({ from, to }) =>
-    shellSemanticTokens(view.state, from, to).map((token) => marks[token.kind].range(token.from, token.to))
+    shellSemanticTokens(view.state, from, to).map((token) =>
+      marks[token.kind].range(token.from, token.to)
+    )
   )
   return Decoration.set(ranges, true)
 }
@@ -174,7 +185,9 @@ export function shouldRefreshShellSemanticHighlight(
   update: Pick<ViewUpdate, 'docChanged' | 'viewportChanged' | 'startState' | 'state'>
 ): boolean {
   return (
-    update.docChanged || update.viewportChanged || syntaxTree(update.startState) !== syntaxTree(update.state)
+    update.docChanged ||
+    update.viewportChanged ||
+    syntaxTree(update.startState) !== syntaxTree(update.state)
   )
 }
 
@@ -188,7 +201,8 @@ export const shellSemanticHighlight = ViewPlugin.fromClass(
     }
 
     update(update: ViewUpdate): void {
-      if (shouldRefreshShellSemanticHighlight(update)) this.decorations = decorationsFor(update.view)
+      if (shouldRefreshShellSemanticHighlight(update))
+        this.decorations = decorationsFor(update.view)
     }
   },
   { decorations: (plugin) => plugin.decorations }

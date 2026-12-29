@@ -96,7 +96,12 @@ export function useHorizontalReorder(
       )
       const target = horizontalReorderTarget(slots, source, left - sourceSlot.left)
       drag.target = target
-      const mounted = new Map(Array.from(strip.querySelectorAll<HTMLElement>(options.itemSelector), (element) => [element.getAttribute(options.idAttribute)!, element]))
+      const mounted = new Map(
+        Array.from(strip.querySelectorAll<HTMLElement>(options.itemSelector), (element) => [
+          element.getAttribute(options.idAttribute)!,
+          element
+        ])
+      )
       for (let i = 0; i < slots.length; i++) {
         const element = mounted.get(slots[i].id)
         if (!element) continue
@@ -114,7 +119,10 @@ export function useHorizontalReorder(
         // Virtualized body cells inherit the same preview without React renders.
         strip.style.setProperty(`--reorder-offset-${i}`, transform)
         strip.style.setProperty(`--reorder-z-${i}`, i === source ? '1' : '0')
-        strip.style.setProperty(`--reorder-duration-${i}`, i === source ? '0ms' : 'var(--motion-fast)')
+        strip.style.setProperty(
+          `--reorder-duration-${i}`,
+          i === source ? '0ms' : 'var(--motion-fast)'
+        )
         painted.add(i)
       }
       frame = requestAnimationFrame(paint)
@@ -127,16 +135,20 @@ export function useHorizontalReorder(
       const element = event.target.closest<HTMLElement>(options.itemSelector)
       if (!element || !strip.contains(element)) return
       const bounds = strip.getBoundingClientRect()
-      const slots = layout ? layout.map((item) => ({ ...item, left: bounds.left + item.left - strip.scrollLeft })) : Array.from(strip.querySelectorAll<HTMLElement>(options.itemSelector)).map((element) => {
-        const bounds = element.getBoundingClientRect()
-        return {
-          element,
-          id: element.getAttribute(options.idAttribute)!,
-          left: bounds.left,
-          width: bounds.width
-        }
-      })
-      const source = slots.findIndex((slot) => slot.id === element.getAttribute(options.idAttribute))
+      const slots = layout
+        ? layout.map((item) => ({ ...item, left: bounds.left + item.left - strip.scrollLeft }))
+        : Array.from(strip.querySelectorAll<HTMLElement>(options.itemSelector)).map((element) => {
+            const bounds = element.getBoundingClientRect()
+            return {
+              element,
+              id: element.getAttribute(options.idAttribute)!,
+              left: bounds.left,
+              width: bounds.width
+            }
+          })
+      const source = slots.findIndex(
+        (slot) => slot.id === element.getAttribute(options.idAttribute)
+      )
       drag = {
         pointerId: event.pointerId,
         source,
@@ -160,7 +172,12 @@ export function useHorizontalReorder(
         suppressClick = true
         strip.setPointerCapture(event.pointerId)
         strip.classList.add(options.sortingClass)
-        strip.querySelector<HTMLElement>(options.itemSelector + `[${options.idAttribute}="${CSS.escape(drag.slots[drag.source].id)}"]`)?.classList.add(options.draggingClass)
+        strip
+          .querySelector<HTMLElement>(
+            options.itemSelector +
+              `[${options.idAttribute}="${CSS.escape(drag.slots[drag.source].id)}"]`
+          )
+          ?.classList.add(options.draggingClass)
         onSelect?.(drag.slots[drag.source].id)
         previousTime = 0
         frame = requestAnimationFrame(paint)

@@ -24,14 +24,26 @@ interface ConsoleViewProps {
   truncated?: boolean
 }
 
-export function ConsoleView({ output, fontSize, truncated, controlsContainer, folding }: ConsoleViewProps): React.JSX.Element {
+export function ConsoleView({
+  output,
+  fontSize,
+  truncated,
+  controlsContainer,
+  folding
+}: ConsoleViewProps): React.JSX.Element {
   const timeZone = useResultTimeZone()
   const fieldSort = useAppStore((s) => s.settings.resultFieldSort)
   const idFirst = useAppStore((s) => s.settings.resultIdFirst)
   const { t } = useTranslation()
-  const lines = useMemo(() => toConsoleLines(output, timeZone, fieldSort, idFirst), [output, timeZone, fieldSort, idFirst])
+  const lines = useMemo(
+    () => toConsoleLines(output, timeZone, fieldSort, idFirst),
+    [output, timeZone, fieldSort, idFirst]
+  )
 
-  const rowSpacing = useCallback((index: number) => index > 0 && lines[index].heading ? 8 : 0, [lines])
+  const rowSpacing = useCallback(
+    (index: number) => (index > 0 && lines[index].heading ? 8 : 0),
+    [lines]
+  )
 
   useCopyHotkey(() => consoleText(output))
 
@@ -45,7 +57,11 @@ export function ConsoleView({ output, fontSize, truncated, controlsContainer, fo
         controlsContainer={controlsContainer}
         includeRootInCollapseAll
         rowSpacing={rowSpacing}
-        rowClassName={(line) => line.heading ? 'console-source' : `console-line${line.level !== 'log' ? ` ${line.level}` : ''}`}
+        rowClassName={(line) =>
+          line.heading
+            ? 'console-source'
+            : `console-line${line.level !== 'log' ? ` ${line.level}` : ''}`
+        }
       />
     </div>
   )

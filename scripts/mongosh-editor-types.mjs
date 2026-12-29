@@ -11,7 +11,10 @@ export function mongoshEditorTypes() {
   const { api } = require('@mongosh/shell-api/api')
   const root = process.cwd()
   // TypeScript passes normalized paths to CompilerHost, including on Windows.
-  const apiPath = resolve(root, 'node_modules/@mongosh/shell-api/lib/editor-api.d.ts').replaceAll('\\', '/')
+  const apiPath = resolve(root, 'node_modules/@mongosh/shell-api/lib/editor-api.d.ts').replaceAll(
+    '\\',
+    '/'
+  )
   const entry = resolve(root, 'node_modules/amdm-editor.d.ts').replaceAll('\\', '/')
   const globals = `
 import type { DatabaseWithSchema, CollectionWithSchema, ReplicaSet, Shard } from './@mongosh/shell-api/lib/editor-api';
@@ -86,7 +89,8 @@ declare global {
     transformed?.dispose()
     for (const { fileName: specifier } of ts.preProcessFile(source.text).importedFiles) {
       const result = ts.resolveModuleName(specifier, source.fileName, options, host).resolvedModule
-      if (result) modules[pathKey(source.fileName) + ':' + specifier] = pathKey(result.resolvedFileName)
+      if (result)
+        modules[pathKey(source.fileName) + ':' + specifier] = pathKey(result.resolvedFileName)
     }
   }
   const source = ts.createSourceFile(apiPath, api, ts.ScriptTarget.Latest, true)
@@ -114,7 +118,10 @@ declare global {
       .filter((name) => !name.startsWith('_'))
   }
   const inherited = (name) => [
-    ...new Set([...(bases[name] && methods[bases[name]] ? inherited(bases[name]) : []), ...methods[name]])
+    ...new Set([
+      ...(bases[name] && methods[bases[name]] ? inherited(bases[name]) : []),
+      ...methods[name]
+    ])
   ]
   for (const name of Object.keys(methods)) methods[name] = inherited(name)
   cached = { files, modules, methods, roots }

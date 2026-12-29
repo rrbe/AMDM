@@ -19,7 +19,12 @@ describe('docActionContext', () => {
   })
   it('requires a document source and a query connection', () => {
     expect(docActionContext(null, lastQuery)).toBeNull()
-    expect(docActionContext({ kind: 'documents', collection: 'users', data: [{ _id: 'collision' }] }, lastQuery)).toBeNull()
+    expect(
+      docActionContext(
+        { kind: 'documents', collection: 'users', data: [{ _id: 'collision' }] },
+        lastQuery
+      )
+    ).toBeNull()
     expect(docActionContext({ kind: 'documents', documentSource }, null)).toBeNull()
   })
 })

@@ -19,7 +19,10 @@ const cfg = (over: Partial<ConnectionConfig> = {}): ConnectionConfig => ({
   ...over
 })
 
-const dec = (config: ConnectionConfig, secrets: Partial<DecryptedConnection> = {}): DecryptedConnection => ({
+const dec = (
+  config: ConnectionConfig,
+  secrets: Partial<DecryptedConnection> = {}
+): DecryptedConnection => ({
   config,
   ...secrets
 })
@@ -31,7 +34,9 @@ describe('buildClientArgs — host / topology', () => {
     expect(options).toMatchObject({ serverSelectionTimeoutMS: 30_000, connectTimeoutMS: 30_000 })
   })
   it('defaults the port to 27017', () => {
-    expect(buildClientArgs(dec(cfg({ port: undefined }))).uri).toBe('mongodb://db.example.com:27017')
+    expect(buildClientArgs(dec(cfg({ port: undefined }))).uri).toBe(
+      'mongodb://db.example.com:27017'
+    )
   })
   it('sets replicaSet for a non-SRV host', () => {
     expect(buildClientArgs(dec(cfg({ replicaSet: 'rs0' }))).options.replicaSet).toBe('rs0')
@@ -62,9 +67,14 @@ describe('buildClientArgs — SSH tunnel redirection', () => {
 describe('buildClientArgs — auth', () => {
   it('maps SCRAM credentials, authSource and mechanism', () => {
     const { options } = buildClientArgs(
-      dec(cfg({ auth: { type: 'scram', username: 'u', authSource: 'app', mechanism: 'SCRAM-SHA-256' } }), {
-        password: 'p'
-      })
+      dec(
+        cfg({
+          auth: { type: 'scram', username: 'u', authSource: 'app', mechanism: 'SCRAM-SHA-256' }
+        }),
+        {
+          password: 'p'
+        }
+      )
     )
     expect(options.auth).toEqual({ username: 'u', password: 'p' })
     expect(options.authSource).toBe('app')
@@ -103,7 +113,9 @@ describe('buildClientArgs — TLS + extra options', () => {
     })
   })
   it('passes through extra string options', () => {
-    const { options } = buildClientArgs(dec(cfg({ options: { readPreference: 'secondaryPreferred' } })))
+    const { options } = buildClientArgs(
+      dec(cfg({ options: { readPreference: 'secondaryPreferred' } }))
+    )
     expect((options as Record<string, unknown>).readPreference).toBe('secondaryPreferred')
   })
 })

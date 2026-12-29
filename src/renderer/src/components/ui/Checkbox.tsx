@@ -51,7 +51,11 @@ export function Checkbox({
         aria-hidden
       >
         <BaseCheckbox.Indicator className="inline-flex text-[var(--primary-foreground)]">
-          {indeterminate ? <Minus size={12} strokeWidth={3} /> : <Check size={12} strokeWidth={3} />}
+          {indeterminate ? (
+            <Minus size={12} strokeWidth={3} />
+          ) : (
+            <Check size={12} strokeWidth={3} />
+          )}
         </BaseCheckbox.Indicator>
       </span>
       {label != null && <span className="select-none">{label}</span>}

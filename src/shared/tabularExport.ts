@@ -4,14 +4,23 @@ type Dict = Record<string, unknown>
 
 export type SpreadsheetCell = string | number | boolean | Date | null
 
-export const TABULAR_DELIMITERS = [',', ';', ' ', '\t', '/', '-', '.'] as const satisfies readonly TabularDelimiter[]
+export const TABULAR_DELIMITERS = [
+  ',',
+  ';',
+  ' ',
+  '\t',
+  '/',
+  '-',
+  '.'
+] as const satisfies readonly TabularDelimiter[]
 
 export function resolveTabularDelimiter(
   format: 'csv' | 'tsv',
   delimiter?: string
 ): TabularDelimiter {
   if (delimiter === undefined) return format === 'tsv' ? '\t' : ','
-  if (TABULAR_DELIMITERS.includes(delimiter as TabularDelimiter)) return delimiter as TabularDelimiter
+  if (TABULAR_DELIMITERS.includes(delimiter as TabularDelimiter))
+    return delimiter as TabularDelimiter
   throw new Error(`Unsupported tabular delimiter: ${JSON.stringify(delimiter)}`)
 }
 
@@ -50,11 +59,15 @@ function unwrapExtended(value: Dict): unknown {
   }
   if ('$regularExpression' in value) {
     const regex = value.$regularExpression
-    return isObject(regex) ? `/${String(regex.pattern ?? '')}/${String(regex.options ?? '')}` : '/regex/'
+    return isObject(regex)
+      ? `/${String(regex.pattern ?? '')}/${String(regex.options ?? '')}`
+      : '/regex/'
   }
   if ('$timestamp' in value) {
     const timestamp = value.$timestamp
-    return isObject(timestamp) ? { t: Number(timestamp.t ?? 0), i: Number(timestamp.i ?? 0) } : String(timestamp)
+    return isObject(timestamp)
+      ? { t: Number(timestamp.t ?? 0), i: Number(timestamp.i ?? 0) }
+      : String(timestamp)
   }
   if ('$minKey' in value) return 'MinKey'
   if ('$maxKey' in value) return 'MaxKey'
@@ -114,7 +127,11 @@ export function toPlainTabularValue(value: unknown): unknown {
 }
 
 /** Top-level field names only; non-document results use a synthetic value column. */
-export function collectTabularColumns(document: unknown, seen: Set<string>, columns: string[]): void {
+export function collectTabularColumns(
+  document: unknown,
+  seen: Set<string>,
+  columns: string[]
+): void {
   if (!isObject(document) || isExtended(document)) {
     if (!seen.has('(value)')) {
       seen.add('(value)')
@@ -130,13 +147,16 @@ export function collectTabularColumns(document: unknown, seen: Set<string>, colu
 }
 
 export function sortTabularColumns(columns: string[], sort: CollectionSort): string[] {
-  return sort === 'natural' ? [...columns] : [...columns].sort((a, b) =>
-    sort === 'alphaDesc' ? b.localeCompare(a) : a.localeCompare(b))
+  return sort === 'natural'
+    ? [...columns]
+    : [...columns].sort((a, b) => (sort === 'alphaDesc' ? b.localeCompare(a) : a.localeCompare(b)))
 }
 
 function fieldValue(document: unknown, column: string): { present: boolean; value: unknown } {
   if (!isObject(document) || isExtended(document)) {
-    return column === '(value)' ? { present: true, value: document } : { present: false, value: undefined }
+    return column === '(value)'
+      ? { present: true, value: document }
+      : { present: false, value: undefined }
   }
   if (Object.prototype.hasOwnProperty.call(document, column)) {
     return { present: true, value: document[column] }
@@ -163,12 +183,18 @@ export function tabularSpreadsheetCell(document: unknown, column: string): Sprea
   }
   const value = toPlainTabularValue(cell.value)
   if (value === null || value === undefined) return null
-  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') return value
+  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean')
+    return value
   return JSON.stringify(value)
 }
 
 export function escapeDelimitedField(text: string, delimiter: string): string {
-  if (text.includes(delimiter) || text.includes('"') || text.includes('\n') || text.includes('\r')) {
+  if (
+    text.includes(delimiter) ||
+    text.includes('"') ||
+    text.includes('\n') ||
+    text.includes('\r')
+  ) {
     return `"${text.replace(/"/g, '""')}"`
   }
   return text

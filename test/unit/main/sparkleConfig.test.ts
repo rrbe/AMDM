@@ -22,7 +22,9 @@ describe('Sparkle packaging configuration', () => {
 
   it('uses Sparkle gentle reminders instead of showing scheduled update windows', () => {
     expect(nativeBridge).toContain('supportsGentleScheduledUpdateReminders')
-    expect(nativeBridge).toMatch(/standardUserDriverShouldHandleShowingScheduledUpdate[\s\S]*return NO;/)
+    expect(nativeBridge).toMatch(
+      /standardUserDriverShouldHandleShowingScheduledUpdate[\s\S]*return NO;/
+    )
     expect(nativeBridge).toContain('state.userInitiated')
   })
 
@@ -41,7 +43,9 @@ describe('Sparkle packaging configuration', () => {
 
   it('publishes blockmap metadata for Windows and Linux', () => {
     expect(config).toMatch(/^\s+differentialPackage:\s+true\s*$/m)
-    expect(config).toMatch(/^\s+artifactName:\s+\$\{productName\}\.Setup\.\$\{version\}\.\$\{ext\}\s*$/m)
+    expect(config).toMatch(
+      /^\s+artifactName:\s+\$\{productName\}\.Setup\.\$\{version\}\.\$\{ext\}\s*$/m
+    )
     expect(config.match(/^\s+- provider:\s+github\s*$/gm)).toHaveLength(2)
     expect(config.match(/^\s+owner:\s+rrbe\s*$/gm)).toHaveLength(2)
     expect(config.match(/^\s+repo:\s+AMDM\s*$/gm)).toHaveLength(2)

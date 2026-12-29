@@ -11,37 +11,42 @@ test(
       await enterQuery('db.items.find({n:{$lt:2}}).sort({n:1})')
       await clickElement(
         renderer,
-        '[...document.querySelectorAll(".work-actions button")].find(button => button.innerText.trim() === "Run")',
+        '[...document.querySelectorAll(".work-actions button")].find(button => button.innerText.trim() === "Run")'
       )
       await waitForExpression(
         renderer,
-        'document.querySelector(".result-total")?.textContent.includes("Total results: 2")',
+        'document.querySelector(".result-total")?.textContent.includes("Total results: 2")'
       )
       await clickElement(renderer, 'document.querySelector(".result-bar button[aria-label=JSON]")')
       await waitForExpression(
         renderer,
-        'document.querySelector(".json-view-wrap")?.textContent.includes("e2e-visible-1")',
+        'document.querySelector(".json-view-wrap")?.textContent.includes("e2e-visible-1")'
       )
-      const jsonText = await renderer.evaluate('document.querySelector(".json-view-wrap").textContent')
+      const jsonText = await renderer.evaluate(
+        'document.querySelector(".json-view-wrap").textContent'
+      )
       assert.match(jsonText, /e2e-visible-0/)
       assert.doesNotMatch(jsonText, /e2e-visible-2/)
       await clickElement(renderer, 'document.querySelector(".result-bar button[aria-label=Table]")')
-      await waitForExpression(renderer, `(() => {
+      await waitForExpression(
+        renderer,
+        `(() => {
         const rows = document.querySelectorAll('.table-scroller .tbl-row');
         return rows.length === 2 && rows[0].textContent.includes('e2e-visible-0') && rows[1].textContent.includes('e2e-visible-1');
-      })()`)
+      })()`
+      )
       report.steps.push('Run button produced two documents; JSON and Table views rendered')
 
       await enterQuery('db.items.find({n:2})')
       await key('Enter', 'Enter', 13, modifier)
       await waitForExpression(
         renderer,
-        'document.querySelector(".result-total")?.textContent.includes("Total results: 1")',
+        'document.querySelector(".result-total")?.textContent.includes("Total results: 1")'
       )
       await waitForExpression(
         renderer,
-        'document.querySelector(".result-body")?.textContent.includes("e2e-visible-2")',
+        'document.querySelector(".result-body")?.textContent.includes("e2e-visible-2")'
       )
       report.steps.push('editor keyboard shortcut produced the third document')
-    }),
+    })
 )

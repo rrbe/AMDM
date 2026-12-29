@@ -13,7 +13,11 @@ export const PROBE_TIMEOUT_MS = 8000
  * Resolve if a TCP connection to host:port succeeds; reject with a clear,
  * classified message ("Cannot reach host:port — …") otherwise.
  */
-export function tcpProbe(host: string, port: number, timeoutMs: number = PROBE_TIMEOUT_MS): Promise<void> {
+export function tcpProbe(
+  host: string,
+  port: number,
+  timeoutMs: number = PROBE_TIMEOUT_MS
+): Promise<void> {
   return new Promise((resolve, reject) => {
     const socket = new net.Socket()
     let settled = false

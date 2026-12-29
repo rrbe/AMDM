@@ -26,6 +26,8 @@ describe('tcpProbe', () => {
     const s = await listen()
     const port = s.port
     s.close() // release the port → connection refused
-    await expect(tcpProbe('127.0.0.1', port, 2000)).rejects.toThrow(/Cannot reach 127\.0\.0\.1:\d+ —/)
+    await expect(tcpProbe('127.0.0.1', port, 2000)).rejects.toThrow(
+      /Cannot reach 127\.0\.0\.1:\d+ —/
+    )
   })
 })

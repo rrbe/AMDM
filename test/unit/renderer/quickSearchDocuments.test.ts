@@ -61,7 +61,10 @@ describe('quick search sources', () => {
     useAppStore.getState().revealCatalog('c1', ['c1:db:shop', 'c1:coll:shop/orders'])
     expect(useAppStore.getState().activeTabId).toBe(activeTabId)
     expect(useAppStore.getState().expandedConnections.has('c1')).toBe(true)
-    expect([...useAppStore.getState().catalogs.c1.expanded]).toEqual(['c1:db:shop', 'c1:coll:shop/orders'])
+    expect([...useAppStore.getState().catalogs.c1.expanded]).toEqual([
+      'c1:db:shop',
+      'c1:coll:shop/orders'
+    ])
     expect(catalog.expanded.size).toBe(0)
   })
   it('indexes loaded descendants of collapsed connected catalogs with reveal ancestors', () => {
@@ -111,9 +114,30 @@ describe('quick search sources', () => {
 
   it('merges exact history code within one context and retains all visit identities', () => {
     const history: HistoryEntry[] = [
-      { id: 'old', connectionId: 'c1', database: 'shop', code: 'db.orders.find()', ranAt: 1, ok: true },
-      { id: 'new', connectionId: 'c1', database: 'shop', code: 'db.orders.find()', ranAt: 2, ok: false },
-      { id: 'other', connectionId: 'c2', database: 'shop', code: 'db.orders.find()', ranAt: 3, ok: true }
+      {
+        id: 'old',
+        connectionId: 'c1',
+        database: 'shop',
+        code: 'db.orders.find()',
+        ranAt: 1,
+        ok: true
+      },
+      {
+        id: 'new',
+        connectionId: 'c1',
+        database: 'shop',
+        code: 'db.orders.find()',
+        ranAt: 2,
+        ok: false
+      },
+      {
+        id: 'other',
+        connectionId: 'c2',
+        database: 'shop',
+        code: 'db.orders.find()',
+        ranAt: 3,
+        ok: true
+      }
     ]
     const documents = storedSearchDocuments([], history, connections)
     expect(documents).toHaveLength(2)

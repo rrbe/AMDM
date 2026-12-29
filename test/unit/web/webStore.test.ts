@@ -39,10 +39,19 @@ describe('WebStore', () => {
     const store = new WebStore(root, Buffer.alloc(32, 1))
     const saved = store.saveConnection('alice@example.com', input())
 
-    expect(store.listConnections('alice@example.com')).toMatchObject([{ id: saved.id, hasPassword: true, previewResources: false, cdnPrefix: 'https://cdn.example.com/' }])
+    expect(store.listConnections('alice@example.com')).toMatchObject([
+      {
+        id: saved.id,
+        hasPassword: true,
+        previewResources: false,
+        cdnPrefix: 'https://cdn.example.com/'
+      }
+    ])
     expect(store.listConnections('bob@example.com')).toEqual([])
     expect(() => store.sessionId('bob@example.com', saved.id)).toThrow('Connection not found')
-    expect(store.getDecrypted(store.sessionId('alice@example.com', saved.id))?.password).toBe('secret')
+    expect(store.getDecrypted(store.sessionId('alice@example.com', saved.id))?.password).toBe(
+      'secret'
+    )
     expect(
       files(root)
         .map((path) => readFileSync(path, 'utf8'))
@@ -62,7 +71,9 @@ describe('WebStore', () => {
       name: 'Renamed'
     })
     expect(store.getDecrypted(store.sessionId('alice', saved.id))?.password).toBe('secret')
-    expect(() => store.saveConnection('alice', { ...input(), ssh: { enabled: true } })).toThrow('SSH')
+    expect(() => store.saveConnection('alice', { ...input(), ssh: { enabled: true } })).toThrow(
+      'SSH'
+    )
 
     const wrongKey = new WebStore(root, Buffer.alloc(32, 3))
     expect(() => wrongKey.getDecrypted(wrongKey.sessionId('alice', saved.id))).toThrow()
@@ -72,7 +83,9 @@ describe('WebStore', () => {
     const root = mkdtempSync(join(tmpdir(), 'amdm-web-store-'))
     const store = new WebStore(root, Buffer.alloc(32, 4))
     expect(store.updateSettings('alice', { theme: 'dark' }).theme).toBe('dark')
-    expect(() => store.updateSettings('alice', { theme: 'invalid' as 'dark' })).toThrow('Invalid settings')
+    expect(() => store.updateSettings('alice', { theme: 'invalid' as 'dark' })).toThrow(
+      'Invalid settings'
+    )
     store.audit({
       user: 'alice',
       action: 'doc:delete',
@@ -93,13 +106,24 @@ describe('WebStore', () => {
     const root = mkdtempSync(join(tmpdir(), 'amdm-web-copy-'))
     const store = new WebStore(root, Buffer.alloc(32, 6))
     const original = store.saveConnection('alice', input())
-    const copied = store.saveConnection('alice', { ...original, id: '', name: 'Copy', copyFromId: original.id })
+    const copied = store.saveConnection('alice', {
+      ...original,
+      id: '',
+      name: 'Copy',
+      copyFromId: original.id
+    })
     expect(copied.id).not.toBe(original.id)
     expect(copied.hasPassword).toBe(true)
     expect(store.getDecrypted(store.sessionId('alice', copied.id))?.password).toBe('secret')
-    expect(() => store.saveConnection('bob', { ...original, id: '', copyFromId: original.id })).toThrow('Connection not found')
-    const updated = store.updateSettings('alice', { contextPanelWidth: 420, contextPanelOpen: false, tableNestedDisplay: 'grouped', disabledKeyboardShortcuts: ['quickSearch'] })
+    expect(() =>
+      store.saveConnection('bob', { ...original, id: '', copyFromId: original.id })
+    ).toThrow('Connection not found')
+    const updated = store.updateSettings('alice', {
+      contextPanelWidth: 420,
+      contextPanelOpen: false,
+      tableNestedDisplay: 'grouped',
+      disabledKeyboardShortcuts: ['quickSearch']
+    })
     expect(new WebStore(root, Buffer.alloc(32, 6)).getSettings('alice')).toEqual(updated)
   })
-
 })

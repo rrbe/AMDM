@@ -43,12 +43,23 @@ export function ResourcePreview({ resource }: { resource: PreviewResource }): Re
   const className = `block ${type === 'audio' ? 'h-[54px] w-[300px]' : 'h-auto w-auto'} max-h-[min(320px,45vh)] max-w-[min(360px,calc(100vw-16px))] object-contain${status === 'ready' ? '' : ' invisible absolute'}`
 
   return (
-    <div className={`relative flex items-center justify-center overflow-hidden rounded-sm text-foreground${status === 'ready' ? '' : ' h-[120px] w-[200px] bg-[var(--surface-elevated)]'}`} aria-busy={status === 'loading'}>
-      {status === 'loading' && <Loader2 size={20} className="absolute animate-spin" aria-label={t('common.loading')} />}
-      {status === 'error' && <span className="px-3 text-center font-sans text-xs">{t('result.resourcePreviewFailed')}</span>}
+    <div
+      className={`relative flex items-center justify-center overflow-hidden rounded-sm text-foreground${status === 'ready' ? '' : ' h-[120px] w-[200px] bg-[var(--surface-elevated)]'}`}
+      aria-busy={status === 'loading'}
+    >
+      {status === 'loading' && (
+        <Loader2 size={20} className="absolute animate-spin" aria-label={t('common.loading')} />
+      )}
+      {status === 'error' && (
+        <span className="px-3 text-center font-sans text-xs">
+          {t('result.resourcePreviewFailed')}
+        </span>
+      )}
       {type === 'image' ? (
         <img
-          ref={(node) => { mediaRef.current = node }}
+          ref={(node) => {
+            mediaRef.current = node
+          }}
           alt={t('result.resourcePreview')}
           referrerPolicy="no-referrer"
           decoding="async"
@@ -58,18 +69,28 @@ export function ResourcePreview({ resource }: { resource: PreviewResource }): Re
         />
       ) : type === 'video' ? (
         <video
-          ref={(node) => { mediaRef.current = node }}
+          ref={(node) => {
+            mediaRef.current = node
+          }}
           aria-label={t('result.resourcePreview')}
-          autoPlay muted loop playsInline controls preload="metadata"
+          autoPlay
+          muted
+          loop
+          playsInline
+          controls
+          preload="metadata"
           className={className}
           onLoadedData={ready}
           onError={failed}
         />
       ) : (
         <audio
-          ref={(node) => { mediaRef.current = node }}
+          ref={(node) => {
+            mediaRef.current = node
+          }}
           aria-label={t('result.resourcePreview')}
-          controls preload="metadata"
+          controls
+          preload="metadata"
           className={className}
           onLoadedMetadata={ready}
           onError={failed}

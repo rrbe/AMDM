@@ -39,7 +39,9 @@ describe('editableText pre-fills the editor', () => {
     expect(editableText({ $numberLong: '123' })).toBe('123')
     expect(editableText({ $numberDouble: '3.5' })).toBe('3.5')
     expect(editableText({ $numberDecimal: '1.50' })).toBe('1.50')
-    expect(editableText({ $date: { $numberLong: '1704164645000' } })).toBe('2024-01-02T03:04:05.000Z')
+    expect(editableText({ $date: { $numberLong: '1704164645000' } })).toBe(
+      '2024-01-02T03:04:05.000Z'
+    )
     expect(editableText({ $date: '2024-01-02T03:04:05.000Z' })).toBe('2024-01-02T03:04:05.000Z')
   })
   it('returns null for non-editable values', () => {

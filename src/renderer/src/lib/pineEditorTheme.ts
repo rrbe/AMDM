@@ -59,10 +59,20 @@ function build(p: PinePalette): ReturnType<typeof createTheme> {
       { tag: [t.bool, t.null, t.atom], color: 'var(--editor-keyword)' },
       { tag: [t.propertyName, t.definition(t.propertyName)], color: 'var(--editor-keyword)' },
       // Keep called members distinct from collection and document keys.
-      { tag: [t.function(t.propertyName), t.function(t.variableName)], color: 'var(--editor-number)' },
+      {
+        tag: [t.function(t.propertyName), t.function(t.variableName)],
+        color: 'var(--editor-number)'
+      },
       { tag: [t.variableName, t.definition(t.variableName)], color: 'var(--editor-foreground)' },
-      { tag: [t.punctuation, t.separator, t.bracket, t.brace, t.squareBracket, t.paren], color: p.punct },
-      { tag: [t.comment, t.lineComment, t.blockComment], color: 'var(--editor-comment)', fontStyle: 'italic' },
+      {
+        tag: [t.punctuation, t.separator, t.bracket, t.brace, t.squareBracket, t.paren],
+        color: p.punct
+      },
+      {
+        tag: [t.comment, t.lineComment, t.blockComment],
+        color: 'var(--editor-comment)',
+        fontStyle: 'italic'
+      },
       { tag: [t.className, t.typeName, t.namespace], color: 'var(--editor-type)' },
       { tag: [t.regexp], color: 'var(--editor-keyword)' }
     ]

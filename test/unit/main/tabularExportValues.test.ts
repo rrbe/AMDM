@@ -32,10 +32,12 @@ describe('tabular export values', () => {
   })
 
   it('keeps unsafe longs as text and writes canonical dates as spreadsheet dates', () => {
-    expect(tabularTextCell({ value: { $numberLong: '9007199254740993' } }, 'value')).toBe('9007199254740993')
-    expect(tabularSpreadsheetCell({ value: { $date: { $numberLong: '1786665600000' } } }, 'value')).toEqual(
-      new Date(1786665600000)
+    expect(tabularTextCell({ value: { $numberLong: '9007199254740993' } }, 'value')).toBe(
+      '9007199254740993'
     )
+    expect(
+      tabularSpreadsheetCell({ value: { $date: { $numberLong: '1786665600000' } } }, 'value')
+    ).toEqual(new Date(1786665600000))
   })
 
   it('sanitizes reserved worksheet characters and enforces Excel length', () => {

@@ -11,7 +11,12 @@ import type { ResultChartConfig } from './resultChart'
 import type { QueryEditorMemory } from './queryUndo'
 
 export type { ResultView }
-export const RESULT_VIEW_LABELS = { tree: 'Tree', json: 'JSON', table: 'Table', grid: 'Grid' } as const
+export const RESULT_VIEW_LABELS = {
+  tree: 'Tree',
+  json: 'JSON',
+  table: 'Table',
+  grid: 'Grid'
+} as const
 export type ResultFoldView = 'json' | 'console' | 'explain'
 
 /** The query that produced a result (refresh / doc-edit target). */
@@ -56,8 +61,9 @@ export const MAX_RESULT_TABS = 8
 
 /** State that a destroyed desktop workspace cannot restore. */
 export function hasWorkspaceContent(tabs: readonly QueryTab[]): boolean {
-  return tabs.length > 1 || tabs.some((tab) =>
-    !!tab.code.trim() || tab.results.length > 0 || tab.running
+  return (
+    tabs.length > 1 ||
+    tabs.some((tab) => !!tab.code.trim() || tab.results.length > 0 || tab.running)
   )
 }
 
@@ -171,7 +177,9 @@ export function createTab(id: string, init: Partial<QueryTab> = {}): QueryTab {
 
 /** Whether a completed run should leave the query tab's red failure dot on. */
 export function isRunFailure(result: ShellResult): boolean {
-  return result.kind === 'error' && result.errorName !== 'Aborted' && result.failureKind !== 'cancelled'
+  return (
+    result.kind === 'error' && result.errorName !== 'Aborted' && result.failureKind !== 'cancelled'
+  )
 }
 
 /**
@@ -244,7 +252,11 @@ export function activeResult(tab: QueryTab): ResultTab | null {
 }
 
 /** Move a tab to another tab's index without replacing its editor or result state. */
-export function moveTab<T extends { id: string }>(tabs: T[], sourceId: string, targetId: string): T[] {
+export function moveTab<T extends { id: string }>(
+  tabs: T[],
+  sourceId: string,
+  targetId: string
+): T[] {
   const from = tabs.findIndex((tab) => tab.id === sourceId)
   const to = tabs.findIndex((tab) => tab.id === targetId)
   if (from < 0 || to < 0 || from === to) return tabs
@@ -265,10 +277,21 @@ export function appendResult(
   sessionOwner?: symbol
 ): Partial<QueryTab> {
   const seq = tab.resultSeq + 1
-  const results: ResultTab[] = [...tab.results, {
-    id, seq, result, sessionOwner, executedAt: Date.now(), query, skip: 0, resultView: 'tree', grid: createGridViewState(),
-    ...(pageMode && { pageMode })
-  }]
+  const results: ResultTab[] = [
+    ...tab.results,
+    {
+      id,
+      seq,
+      result,
+      sessionOwner,
+      executedAt: Date.now(),
+      query,
+      skip: 0,
+      resultView: 'tree',
+      grid: createGridViewState(),
+      ...(pageMode && { pageMode })
+    }
+  ]
   const unpinned = results.filter((entry) => !entry.pinned)
   // Display order can change; eviction still follows the run sequence.
   const evicted = new Set(
@@ -283,16 +306,31 @@ export function appendResult(
 
 /** Immutably patch one result tab by id (no-op shape when the id is absent —
     e.g. the tab was closed while its page load was in flight). */
-export function patchResult(tab: QueryTab, resultId: string, patch: Partial<ResultTab>): Partial<QueryTab> {
+export function patchResult(
+  tab: QueryTab,
+  resultId: string,
+  patch: Partial<ResultTab>
+): Partial<QueryTab> {
   return {
-    results: tab.results.map((r) => r.id === resultId
-      ? {
-          ...r, ...patch,
-          treeExpandedPaths: patch.treeExpandedPaths ?? (patch.result && patch.result.data !== r.result.data ? undefined : r.treeExpandedPaths),
-          foldedLines: patch.foldedLines ?? (patch.result && patch.result !== r.result ? undefined : r.foldedLines),
-          grid: patch.grid ?? (patch.result && patch.result.data !== r.result.data ? createGridViewState() : r.grid)
-        }
-      : r)
+    results: tab.results.map((r) =>
+      r.id === resultId
+        ? {
+            ...r,
+            ...patch,
+            treeExpandedPaths:
+              patch.treeExpandedPaths ??
+              (patch.result && patch.result.data !== r.result.data
+                ? undefined
+                : r.treeExpandedPaths),
+            foldedLines:
+              patch.foldedLines ??
+              (patch.result && patch.result !== r.result ? undefined : r.foldedLines),
+            grid:
+              patch.grid ??
+              (patch.result && patch.result.data !== r.result.data ? createGridViewState() : r.grid)
+          }
+        : r
+    )
   }
 }
 
@@ -301,7 +339,9 @@ export function closeResult(tab: QueryTab, resultId: string): Partial<QueryTab> 
   if (tab.results.some((result) => result.id === resultId && result.pinned)) return {}
   const results = tab.results.filter((r) => r.id !== resultId)
   if (results.length === tab.results.length) return {}
-  const next = tab.activeResultId ? pickActiveAfterClose(tab.results, tab.activeResultId, resultId) : undefined
+  const next = tab.activeResultId
+    ? pickActiveAfterClose(tab.results, tab.activeResultId, resultId)
+    : undefined
   return { results, activeResultId: next ?? null }
 }
 

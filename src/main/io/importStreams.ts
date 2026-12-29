@@ -31,7 +31,8 @@ function columnNames(row: unknown[]): string[] {
   const seen = new Set<string>()
   return row.map((value) => {
     const key = String(value ?? '').trim()
-    if (key && seen.has(key)) throw new Error(`Duplicate column name "${key}". Use unique column names.`)
+    if (key && seen.has(key))
+      throw new Error(`Duplicate column name "${key}". Use unique column names.`)
     seen.add(key)
     return key
   })
@@ -71,7 +72,10 @@ function excelCell(row: ExcelJS.Row, column: number, value: unknown): unknown {
       // ExcelJS omits falsy results from row.values, but cell.result retains them.
       const cell = row.getCell(column)
       value = cell.result
-      if (value == null) throw new Error(`Cell ${cell.address} has no cached formula result. Recalculate and save the workbook before importing.`)
+      if (value == null)
+        throw new Error(
+          `Cell ${cell.address} has no cached formula result. Recalculate and save the workbook before importing.`
+        )
       if (typeof value === 'string') return excelText(value)
     }
   }
@@ -82,21 +86,32 @@ function excelCell(row: ExcelJS.Row, column: number, value: unknown): unknown {
   return value
 }
 
-async function* spreadsheetRows(file: string, output: string, signal: AbortSignal): AsyncGenerator<unknown[]> {
+async function* spreadsheetRows(
+  file: string,
+  output: string,
+  signal: AbortSignal
+): AsyncGenerator<unknown[]> {
   // Emitting shared strings makes ExcelJS defer worksheets until styles and
   // workbook metadata are available, even when ZIP entries arrive out of order.
   const strings = await open(output + '.strings', 'w+', 0o600)
   const offsets = [0]
   const input = createReadStream(file)
-  const reader = new ExcelJS.stream.xlsx.WorkbookReader(input, { styles: 'cache', sharedStrings: 'emit' })
+  const reader = new ExcelJS.stream.xlsx.WorkbookReader(input, {
+    styles: 'cache',
+    sharedStrings: 'emit'
+  })
   const events = reader.parse() as AsyncGenerator<
-    { index: number; text: string | ExcelJS.CellRichTextValue | null } | { eventType: 'worksheet'; value: DeferredWorksheet }
+    | { index: number; text: string | ExcelJS.CellRichTextValue | null }
+    | { eventType: 'worksheet'; value: DeferredWorksheet }
   >
   try {
     for await (const event of events) {
       signal.throwIfAborted()
       if ('index' in event) {
-        const text = typeof event.text === 'string' ? event.text : event.text?.richText.map((run) => run.text).join('') ?? ''
+        const text =
+          typeof event.text === 'string'
+            ? event.text
+            : (event.text?.richText.map((run) => run.text).join('') ?? '')
         const data = Buffer.from(JSON.stringify(excelText(text)))
         await strings.writeFile(data)
         offsets.push(offsets[offsets.length - 1] + data.length)
@@ -105,7 +120,9 @@ async function* spreadsheetRows(file: string, output: string, signal: AbortSigna
       if (event.eventType !== 'worksheet') continue
       const sheet = event.value
       const first = Number(sheet.id) === Number(reader.model.sheets[0].id)
-      const ranges = first ? (await sheet.readMergeRanges(signal)).sort((a, b) => b.top - a.top) : []
+      const ranges = first
+        ? (await sheet.readMergeRanges(signal)).sort((a, b) => b.top - a.top)
+        : []
       const active = new Map<ExcelJS.Location, unknown>()
       let previous = 0
 
@@ -116,7 +133,8 @@ async function* spreadsheetRows(file: string, output: string, signal: AbortSigna
         while (ranges.length && ranges[ranges.length - 1].top <= number) {
           const range = ranges.pop()!
           if (range.bottom > 1_048_576) throw new Error('Merge range exceeds the Excel row limit.')
-          if (range.top === number && values[range.left] != null) active.set(range, values[range.left])
+          if (range.top === number && values[range.left] != null)
+            active.set(range, values[range.left])
         }
         for (const [range, value] of active) {
           for (let col = range.left; col <= range.right; col++) values[col] = value
@@ -153,7 +171,11 @@ async function* spreadsheetRows(file: string, output: string, signal: AbortSigna
   }
 }
 
-async function* csvRows(file: string, delimiter: string, signal: AbortSignal): AsyncGenerator<unknown[]> {
+async function* csvRows(
+  file: string,
+  delimiter: string,
+  signal: AbortSignal
+): AsyncGenerator<unknown[]> {
   const input = createReadStream(file, { signal })
   const parser = input.compose(parse({ delimiter }))
   let header = true
@@ -187,14 +209,21 @@ async function stageBson(file: string, output: string, signal: AbortSignal): Pro
 
 /** Stage an immutable, validated snapshot before the first database write.
  * This also avoids parsing a changed input file on a second pass. */
-export async function stageImport(file: string, output: string, signal: AbortSignal): Promise<void> {
+export async function stageImport(
+  file: string,
+  output: string,
+  signal: AbortSignal
+): Promise<void> {
   const format = detectImportFileFormat(file)
   if (format === 'bson') return stageBson(file, output, signal)
-  const documents = format === 'json'
-    ? jsonDocuments(createReadStream(file, { encoding: 'utf8', signal }))
-    : spreadsheetDocuments(format === 'xlsx'
-      ? spreadsheetRows(file, output, signal)
-      : csvRows(file, format === 'tsv' ? '\t' : ',', signal))
+  const documents =
+    format === 'json'
+      ? jsonDocuments(createReadStream(file, { encoding: 'utf8', signal }))
+      : spreadsheetDocuments(
+          format === 'xlsx'
+            ? spreadsheetRows(file, output, signal)
+            : csvRows(file, format === 'tsv' ? '\t' : ',', signal)
+        )
   async function* records() {
     for await (const doc of documents) {
       signal.throwIfAborted()

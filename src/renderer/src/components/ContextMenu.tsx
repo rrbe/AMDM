@@ -1,4 +1,9 @@
-import { Menu, type MenuEntry, type MenuFinalFocus, type MenuItemDef } from '@renderer/components/ui/Menu'
+import {
+  Menu,
+  type MenuEntry,
+  type MenuFinalFocus,
+  type MenuItemDef
+} from '@renderer/components/ui/Menu'
 
 /**
  * The app's right-click menu. Public API unchanged (openers own the

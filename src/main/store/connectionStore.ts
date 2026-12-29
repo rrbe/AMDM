@@ -73,7 +73,10 @@ class ConnectionStore {
   }
 
   /** Decide the new encrypted value given the incoming plaintext field. */
-  private nextSecret(existing: string | undefined, incoming: string | undefined): string | undefined {
+  private nextSecret(
+    existing: string | undefined,
+    incoming: string | undefined
+  ): string | undefined {
     if (incoming === undefined) return existing // unchanged
     if (incoming === '') return undefined // cleared
     return this.encrypt(incoming)
@@ -132,7 +135,9 @@ class ConnectionStore {
   }
 
   saveConnection(input: ConnectionInput): ConnectionConfig {
-    const stored = this.prepareConnection(input, (id) => this.data.connections.find((c) => c.id === id))
+    const stored = this.prepareConnection(input, (id) =>
+      this.data.connections.find((c) => c.id === id)
+    )
     const idx = this.data.connections.findIndex((c) => c.id === stored.id)
     if (idx >= 0) this.data.connections[idx] = stored
     else this.data.connections.push(stored)

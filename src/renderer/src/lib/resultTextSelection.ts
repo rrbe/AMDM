@@ -20,12 +20,18 @@ export function resultSelectionText(root: HTMLElement): string | null {
       const tokenRange = document.createRange()
       tokenRange.selectNodeContents(token.firstChild!)
       // Partial selections retain exactly the selected characters.
-      if (part.compareBoundaryPoints(Range.START_TO_START, tokenRange) > 0 ||
-          part.compareBoundaryPoints(Range.END_TO_END, tokenRange) < 0) continue
+      if (
+        part.compareBoundaryPoints(Range.START_TO_START, tokenRange) > 0 ||
+        part.compareBoundaryPoints(Range.END_TO_END, tokenRange) < 0
+      )
+        continue
       const prefix = part.cloneRange()
       prefix.setEnd(tokenRange.startContainer, tokenRange.startOffset)
       const start = prefix.toString().length
-      text = text.slice(0, start) + token.dataset.copyText! + text.slice(start + tokenRange.toString().length)
+      text =
+        text.slice(0, start) +
+        token.dataset.copyText! +
+        text.slice(start + tokenRange.toString().length)
     }
     lines.push(text)
   }

@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
-import { cachedResultFieldInfo, getResultFieldInfo, prepareResultFieldInfo, selectDisplayFields } from '@renderer/lib/resultFields'
+import {
+  cachedResultFieldInfo,
+  getResultFieldInfo,
+  prepareResultFieldInfo,
+  selectDisplayFields
+} from '@renderer/lib/resultFields'
 import { deriveTableColumnGroups } from '@renderer/lib/tableShape'
 import { appendResult, createTab, patchResult, patchTab } from '@renderer/lib/tabs'
 import { toPlainJson } from '@renderer/lib/resultCopy'
@@ -13,7 +18,7 @@ describe('result display fields', () => {
     const controller = new AbortController()
     const nextDocs = Array.from({ length: 100 }, (_, index) => ({ [index]: index }))
     let clock = 0
-    const now = vi.spyOn(performance, 'now').mockImplementation(() => clock += 10)
+    const now = vi.spyOn(performance, 'now').mockImplementation(() => (clock += 10))
     try {
       const pending = prepareResultFieldInfo(nextDocs, controller.signal)
       queueMicrotask(() => controller.abort())
@@ -38,18 +43,29 @@ describe('result display fields', () => {
     expect((shown[0] as typeof original).address).toBe(nested)
     expect(docs[0]).toBe(original)
     expect(JSON.parse(toPlainJson(docs))).toEqual([original])
-    expect(deriveTableColumnGroups(shown, 'grouped').map((group) => group.key)).toEqual(['address', 'name'])
+    expect(deriveTableColumnGroups(shown, 'grouped').map((group) => group.key)).toEqual([
+      'address',
+      'name'
+    ])
   })
 
   it('matches literal top-level keys and preserves nested arrays and BSON values', () => {
-    const doc = JSON.parse('{"a.b":1,"a":{"b":2},"__proto__":3,"items":[{"a":1,"b":2}],"date":{"$date":{"$numberLong":"0"}}}')
+    const doc = JSON.parse(
+      '{"a.b":1,"a":{"b":2},"__proto__":3,"items":[{"a":1,"b":2}],"date":{"$date":{"$numberLong":"0"}}}'
+    )
     const shown = selectDisplayFields([doc], ['a.b', '__proto__', 'items', 'date'])[0]
-    expect(shown).toEqual(Object.fromEntries(['a.b', '__proto__', 'items', 'date'].map((key) => [key, doc[key]])))
+    expect(shown).toEqual(
+      Object.fromEntries(['a.b', '__proto__', 'items', 'date'].map((key) => [key, doc[key]]))
+    )
     expect(Object.getPrototypeOf(shown)).toBe(Object.prototype)
   })
 
   it('keeps document positions when fields are missing and never includes newly encountered fields', () => {
-    expect(selectDisplayFields([{ name: 'Ada' }, { other: 2 }, {}], ['name'])).toEqual([{ name: 'Ada' }, {}, {}])
+    expect(selectDisplayFields([{ name: 'Ada' }, { other: 2 }, {}], ['name'])).toEqual([
+      { name: 'Ada' },
+      {},
+      {}
+    ])
     expect(selectDisplayFields([{ newField: 1 }], ['name'])).toEqual([{}])
   })
 
@@ -61,9 +77,17 @@ describe('result display fields', () => {
   it('keeps the selection through runs and paging, isolates query tabs and resets on a fresh tab', () => {
     let tab = createTab('one', { visibleFields: ['name'] })
     const other = createTab('two')
-    const result = { kind: 'documents' as const, data: [{ name: 'Ada' }], count: 1, truncated: false }
+    const result = {
+      kind: 'documents' as const,
+      data: [{ name: 'Ada' }],
+      count: 1,
+      truncated: false
+    }
     tab = { ...tab, ...appendResult(tab, 'result1', result, null) }
-    tab = { ...tab, ...patchResult(tab, 'result1', { skip: 50, result: { ...result, data: [{ next: 1 }] } }) }
+    tab = {
+      ...tab,
+      ...patchResult(tab, 'result1', { skip: 50, result: { ...result, data: [{ next: 1 }] } })
+    }
     tab = { ...tab, ...appendResult(tab, 'result2', result, null) }
     expect(tab.visibleFields).toEqual(['name'])
     const tabs = patchTab([tab, other], tab.id, { visibleFields: null })

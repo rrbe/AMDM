@@ -22,7 +22,11 @@ interface PreviewArrayTableProps {
   onOpen: (value: unknown, label: string, trigger: HTMLElement) => void
 }
 
-export function PreviewArrayTable({ value, fontSize, onOpen }: PreviewArrayTableProps): React.JSX.Element {
+export function PreviewArrayTable({
+  value,
+  fontSize,
+  onOpen
+}: PreviewArrayTableProps): React.JSX.Element {
   const timeZone = useResultTimeZone()
   const previewSettings = useResourcePreviewSettings()
   const { t } = useTranslation()
@@ -53,12 +57,23 @@ export function PreviewArrayTable({ value, fontSize, onOpen }: PreviewArrayTable
   if (value.length === 0) return <div className="center-msg muted">{t('table.noDocuments')}</div>
 
   return (
-    <div ref={scrollRef} className="table-scroller has-pinned-id" style={{ fontSize, ['--data-font-size' as string]: `${fontSize}px` }}>
+    <div
+      ref={scrollRef}
+      className="table-scroller has-pinned-id"
+      style={{ fontSize, ['--data-font-size' as string]: `${fontSize}px` }}
+    >
       <div className="tbl" style={{ width, height: virtualizer.getTotalSize() + rowHeight }}>
         <div className="tbl-head" style={{ width, height: rowHeight }}>
-          <div className="tbl-th idx" style={{ width: INDEX_WIDTH }}>#</div>
+          <div className="tbl-th idx" style={{ width: INDEX_WIDTH }}>
+            #
+          </div>
           {visibleColumns.map((item) => (
-            <div key={item.key} className="tbl-th" style={{ position: 'absolute', left: item.start, width: item.size, paddingLeft: 10 }} title={columns[item.index].label}>
+            <div
+              key={item.key}
+              className="tbl-th"
+              style={{ position: 'absolute', left: item.start, width: item.size, paddingLeft: 10 }}
+              title={columns[item.index].label}
+            >
               {columns[item.index].label}
             </div>
           ))}
@@ -69,11 +84,16 @@ export function PreviewArrayTable({ value, fontSize, onOpen }: PreviewArrayTable
             className="tbl-row"
             style={{ width, transform: `translateY(${row.start + rowHeight}px)` }}
           >
-            <div className="tbl-td idx" style={{ width: INDEX_WIDTH }}>{row.index + 1}</div>
+            <div className="tbl-td idx" style={{ width: INDEX_WIDTH }}>
+              {row.index + 1}
+            </div>
             {visibleColumns.map((item) => {
               const column = columns[item.index]
               const cell = previewArrayCell(value[row.index], column)
-              const nested = cell.present && (Array.isArray(cell.value) || (isPlainObject(cell.value) && !isExtended(cell.value)))
+              const nested =
+                cell.present &&
+                (Array.isArray(cell.value) ||
+                  (isPlainObject(cell.value) && !isExtended(cell.value)))
               const tokens = nested ? toInlineJsonTokens(cell.value, timeZone) : null
               const scalar = cell.present && !nested ? formatScalar(cell.value, timeZone) : null
               const resource = resourcePreview(cell.value, previewSettings)
@@ -85,27 +105,41 @@ export function PreviewArrayTable({ value, fontSize, onOpen }: PreviewArrayTable
                   role={nested ? 'button' : undefined}
                   tabIndex={nested ? 0 : undefined}
                   aria-label={nested ? `${openLabel}: ${path}` : undefined}
-                  onClick={nested ? (event) => onOpen(cell.value, path, event.currentTarget) : undefined}
-                  onKeyDown={nested ? (event) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault()
-                      event.currentTarget.click()
-                    }
-                  } : undefined}
+                  onClick={
+                    nested ? (event) => onOpen(cell.value, path, event.currentTarget) : undefined
+                  }
+                  onKeyDown={
+                    nested
+                      ? (event) => {
+                          if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault()
+                            event.currentTarget.click()
+                          }
+                        }
+                      : undefined
+                  }
                   style={{ position: 'absolute', left: item.start, width: item.size }}
                   title={resource ? undefined : scalar?.text}
                 >
                   {!cell.present ? (
                     <span className="empty">—</span>
                   ) : tokens ? (
-                    tokens.map((token, index) => <span key={index} className={token.cls}>{token.text}</span>)
+                    tokens.map((token, index) => (
+                      <span key={index} className={token.cls}>
+                        {token.text}
+                      </span>
+                    ))
                   ) : (
                     <span className={`v-${scalar!.type}`}>{scalar!.text}</span>
                   )}
                 </div>
               )
               return resource ? (
-                <Tooltip key={item.key} content={() => <ResourcePreview key={resource.url} resource={resource} />} variant="image">
+                <Tooltip
+                  key={item.key}
+                  content={() => <ResourcePreview key={resource.url} resource={resource} />}
+                  variant="image"
+                >
                   {content}
                 </Tooltip>
               ) : nested ? (
@@ -117,7 +151,9 @@ export function PreviewArrayTable({ value, fontSize, onOpen }: PreviewArrayTable
                 >
                   {content}
                 </Tooltip>
-              ) : content
+              ) : (
+                content
+              )
             })}
           </div>
         ))}

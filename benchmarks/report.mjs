@@ -11,7 +11,7 @@ export function statistics(samples) {
     median: values.length % 2 ? values[middle] : (values[middle - 1] + values[middle]) / 2,
     p95: values[Math.ceil(values.length * 0.95) - 1],
     min: values[0],
-    max: values.at(-1),
+    max: values.at(-1)
   }
 }
 
@@ -20,17 +20,17 @@ export function environmentMetadata(root) {
     recordedAt: new Date().toISOString(),
     sourceCommit: execFileSync('git', ['rev-parse', 'HEAD'], {
       cwd: root,
-      encoding: 'utf8',
+      encoding: 'utf8'
     }).trim(),
     sourceDirty: !!execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], {
       cwd: root,
-      encoding: 'utf8',
+      encoding: 'utf8'
     }).trim(),
     platform: platform(),
     arch: arch(),
     osRelease: release(),
     cpu: cpus()[0].model,
-    runnerNode: process.versions.node,
+    runnerNode: process.versions.node
   }
 }
 

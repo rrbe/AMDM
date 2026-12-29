@@ -83,14 +83,17 @@ function numberInner(v: unknown): string {
 
 /** Render a `$date` payload (string or { $numberLong }) as an ISO string. */
 export function formatEjsonDate(payload: unknown, timeZone?: string): string {
-  const raw = isPlainObject(payload) && hasKey(payload, '$numberLong')
-    ? Number(payload['$numberLong'])
-    : payload
+  const raw =
+    isPlainObject(payload) && hasKey(payload, '$numberLong')
+      ? Number(payload['$numberLong'])
+      : payload
   if (typeof raw !== 'string' && typeof raw !== 'number') return String(payload)
   const date = new Date(raw)
   // BSON dates cover int64 milliseconds, beyond JavaScript Date's range.
   if (!Number.isFinite(date.getTime())) {
-    return isPlainObject(payload) && hasKey(payload, '$numberLong') ? String(payload['$numberLong']) : String(raw)
+    return isPlainObject(payload) && hasKey(payload, '$numberLong')
+      ? String(payload['$numberLong'])
+      : String(raw)
   }
   return timeZone ? formatDateInTimeZone(date, timeZone) : date.toISOString()
 }
@@ -139,7 +142,9 @@ export function formatScalar(value: unknown, timeZone?: string): ScalarDisplay {
     }
     if (hasKey(value, '$binary')) {
       const bin = value['$binary']
-      const subType = isPlainObject(bin) ? String(bin['subType'] ?? '') : String(value['$type'] ?? '')
+      const subType = isPlainObject(bin)
+        ? String(bin['subType'] ?? '')
+        : String(value['$type'] ?? '')
       return { text: `BinData(${subType || '0'}, …)`, type: 'binary' }
     }
     if (hasKey(value, '$regularExpression')) {
@@ -155,14 +160,18 @@ export function formatScalar(value: unknown, timeZone?: string): ScalarDisplay {
     if (hasKey(value, '$timestamp')) {
       const ts = value['$timestamp']
       if (isPlainObject(ts)) {
-        return { text: `Timestamp(${String(ts['t'] ?? 0)}, ${String(ts['i'] ?? 0)})`, type: 'timestamp' }
+        return {
+          text: `Timestamp(${String(ts['t'] ?? 0)}, ${String(ts['i'] ?? 0)})`,
+          type: 'timestamp'
+        }
       }
       return { text: 'Timestamp(…)', type: 'timestamp' }
     }
     if (hasKey(value, '$minKey')) return { text: 'MinKey', type: 'minKey' }
     if (hasKey(value, '$maxKey')) return { text: 'MaxKey', type: 'maxKey' }
     if (hasKey(value, '$undefined')) return { text: 'undefined', type: 'undefined' }
-    if (hasKey(value, '$symbol')) return { text: `Symbol("${String(value['$symbol'])}")`, type: 'symbol' }
+    if (hasKey(value, '$symbol'))
+      return { text: `Symbol("${String(value['$symbol'])}")`, type: 'symbol' }
     if (hasKey(value, '$code')) {
       return { text: `Code(${String(value['$code'])})`, type: 'code' }
     }
@@ -241,7 +250,11 @@ export function isExpandable(value: unknown): boolean {
  * entries; arrays yield index→value. EJSON wrappers (and primitives) are leaves
  * and yield nothing.
  */
-export function entriesOf(value: unknown, sort: CollectionSort = 'natural', idFirst = false): Array<[string, unknown]> {
+export function entriesOf(
+  value: unknown,
+  sort: CollectionSort = 'natural',
+  idFirst = false
+): Array<[string, unknown]> {
   if (Array.isArray(value)) {
     return value.map((v, i) => [String(i), v] as [string, unknown])
   }
@@ -264,8 +277,10 @@ export function summarize(value: unknown): string {
 }
 
 export function orderFieldNames(keys: string[], sort: CollectionSort, idFirst = false): string[] {
-  const ordered = sort === 'natural' ? [...keys] : [...keys].sort((a, b) =>
-    sort === 'alphaDesc' ? b.localeCompare(a) : a.localeCompare(b))
+  const ordered =
+    sort === 'natural'
+      ? [...keys]
+      : [...keys].sort((a, b) => (sort === 'alphaDesc' ? b.localeCompare(a) : a.localeCompare(b)))
   if (idFirst && ordered.includes('_id')) return ['_id', ...ordered.filter((key) => key !== '_id')]
   return ordered
 }

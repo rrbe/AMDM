@@ -62,7 +62,12 @@ describe('replaceDocumentOnDb', () => {
     const oid = new ObjectId()
     await db.collection('c').insertOne({ _id: oid, a: 1 })
     const other = new ObjectId()
-    const res = await replaceDocumentOnDb(db, 'c', oidEjson(oid), JSON.stringify({ _id: oidEjson(other), a: 7 }))
+    const res = await replaceDocumentOnDb(
+      db,
+      'c',
+      oidEjson(oid),
+      JSON.stringify({ _id: oidEjson(other), a: 7 })
+    )
     expect(res.ok).toBe(true)
     expect(await db.collection('c').findOne({ _id: other })).toBeNull()
     expect(await db.collection('c').findOne({ _id: oid })).toMatchObject({ a: 7 })

@@ -20,8 +20,7 @@ function* stringBytes(value: string): Generator<number> {
     ) {
       bytes += 4
       i++
-    } else if (code >= 0xd800 && code <= 0xdfff)
-      bytes += 6 // JSON escapes lone surrogates.
+    } else if (code >= 0xd800 && code <= 0xdfff) bytes += 6 // JSON escapes lone surrogates.
     else bytes += 3
     if (i - checkpoint >= 1024) {
       checkpoint = i
@@ -56,7 +55,10 @@ function* jsonBytes(value: unknown): Generator<number> {
 }
 
 /** Results are canonical EJSON; replacement objects invalidate the weak cache naturally. */
-export async function resultDataSize(result: ShellResult, signal: AbortSignal): Promise<number | null> {
+export async function resultDataSize(
+  result: ShellResult,
+  signal: AbortSignal
+): Promise<number | null> {
   if (signal.aborted) return null
   const cached = sizes.get(result)
   if (cached !== undefined) return cached

@@ -29,7 +29,8 @@ function flatten(obj: Dict, prefix = ''): Record<string, string> {
 
 const locales = { en, 'zh-CN': zhCN, 'zh-TW': zhTW } as Record<string, Dict>
 const flat = Object.fromEntries(Object.entries(locales).map(([l, o]) => [l, flatten(o)]))
-const placeholders = (s: string): string[] => (s.match(/{{\s*\w+\s*}}/g) ?? []).map((m) => m.replace(/\s/g, '')).sort()
+const placeholders = (s: string): string[] =>
+  (s.match(/{{\s*\w+\s*}}/g) ?? []).map((m) => m.replace(/\s/g, '')).sort()
 
 describe('i18n resources', () => {
   const baseKeys = Object.keys(flat.en).sort()
@@ -77,7 +78,7 @@ describe('resolveLanguage', () => {
     expect(resolveLanguage('system', ['zh-SG'])).toBe('zh-CN')
   })
 
-  it("pins Traditional regions / script subtags to zh-TW", () => {
+  it('pins Traditional regions / script subtags to zh-TW', () => {
     expect(resolveLanguage('system', ['zh-TW'])).toBe('zh-TW')
     expect(resolveLanguage('system', ['zh-Hant-HK'])).toBe('zh-TW')
     expect(resolveLanguage('system', ['zh-MO'])).toBe('zh-TW')

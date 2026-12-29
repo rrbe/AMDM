@@ -54,9 +54,11 @@ function scheduleAutomaticCheck(delay: number): void {
 
   automaticTimer = setTimeout(() => {
     automaticTimer = null
-    void checkElectronForUpdates().catch((error) => {
-      console.warn('[updater] automatic check failed', error)
-    }).finally(() => scheduleAutomaticCheck(CHECK_INTERVAL_MS))
+    void checkElectronForUpdates()
+      .catch((error) => {
+        console.warn('[updater] automatic check failed', error)
+      })
+      .finally(() => scheduleAutomaticCheck(CHECK_INTERVAL_MS))
   }, delay)
   automaticTimer.unref()
 }
@@ -84,13 +86,17 @@ export function startElectronUpdater(): void {
   }
 
   autoUpdater.on('checking-for-update', () => transition({ type: 'checking' }))
-  autoUpdater.on('update-available', (info) => transition({ type: 'available', version: info.version }))
+  autoUpdater.on('update-available', (info) =>
+    transition({ type: 'available', version: info.version })
+  )
   autoUpdater.on('update-not-available', () => transition({ type: 'not-available' }))
   autoUpdater.on('download-progress', (progress) => transition({ type: 'progress', progress }))
   autoUpdater.on('update-downloaded', (info) => {
     transition({ type: 'downloaded', version: info.version })
   })
-  autoUpdater.on('update-cancelled', (info) => transition({ type: 'available', version: info.version }))
+  autoUpdater.on('update-cancelled', (info) =>
+    transition({ type: 'available', version: info.version })
+  )
   autoUpdater.on('error', (error) => {
     console.error('[updater] operation failed', error)
     if (installRequested) finishFailedInstall()
@@ -134,7 +140,7 @@ export function checkElectronForUpdates(): Promise<boolean> {
 export async function showAvailableElectronUpdate(): Promise<boolean> {
   if (!state.available) return Promise.resolve(false)
   if (state.phase === 'downloaded') {
-    if (!await prepareAppQuit()) return false
+    if (!(await prepareAppQuit())) return false
     if (installRequested) return true
     installRequested = true
     installFailed = false

@@ -53,7 +53,10 @@ function punct(text: string): JsonToken {
 /** Build display tokens with source UTC copy values for BSON Dates. */
 function scalarToken(value: unknown, timeZone?: string): JsonToken {
   const { type, text } = formatScalar(value, timeZone)
-  const token: JsonToken = { text: type === 'string' ? JSON.stringify(text) : text, cls: `v-${type}` }
+  const token: JsonToken = {
+    text: type === 'string' ? JSON.stringify(text) : text,
+    cls: `v-${type}`
+  }
   if (type === 'date' && timeZone) token.copyText = formatScalar(value).text
   return token
 }
@@ -62,11 +65,14 @@ const INLINE_PREVIEW_ITEMS = 5
 const INLINE_PREVIEW_TEXT_LENGTH = 80
 
 export function inlineText(text: string): string {
-  return text.length > INLINE_PREVIEW_TEXT_LENGTH ? `${text.slice(0, INLINE_PREVIEW_TEXT_LENGTH)}…` : text
+  return text.length > INLINE_PREVIEW_TEXT_LENGTH
+    ? `${text.slice(0, INLINE_PREVIEW_TEXT_LENGTH)}…`
+    : text
 }
 
 function inlineValue(value: unknown, timeZone?: string): JsonToken {
-  if (Array.isArray(value)) return { text: value.length ? `[ ${value.length} ]` : '[]', cls: 'v-array' }
+  if (Array.isArray(value))
+    return { text: value.length ? `[ ${value.length} ]` : '[]', cls: 'v-array' }
   if (typeof value === 'object' && value !== null && !isExtended(value)) {
     return { text: Object.keys(value).length ? '{ … }' : '{}', cls: 'v-object' }
   }
@@ -88,13 +94,17 @@ export function toInlineJsonTokens(value: unknown, timeZone?: string): JsonToken
     tokens.push(punct(count++ ? ', ' : ' '))
     if (key !== undefined) {
       const text = inlineText(key)
-      tokens.push({ text: /^[A-Za-z_$][\w$]*$/.test(text) ? text : quoteKey(text), cls: 'json-key' }, punct(': '))
+      tokens.push(
+        { text: /^[A-Za-z_$][\w$]*$/.test(text) ? text : quoteKey(text), cls: 'json-key' },
+        punct(': ')
+      )
     }
     tokens.push(inlineValue(item, timeZone))
   }
 
   if (isArray) {
-    for (let index = 0; index < Math.min(value.length, INLINE_PREVIEW_ITEMS); index++) addValue(value[index])
+    for (let index = 0; index < Math.min(value.length, INLINE_PREVIEW_ITEMS); index++)
+      addValue(value[index])
     if (value.length > INLINE_PREVIEW_ITEMS) tokens.push(punct(', …'))
   } else {
     for (const key in value) {
@@ -134,8 +144,7 @@ function pushLines(
   // empty (it renders as `{}` / `[]`). Everything else (scalars, extended EJSON
   // wrappers like {$oid}) is a leaf rendered via formatScalar.
   const isArray = Array.isArray(value)
-  const isContainer =
-    isArray || (typeof value === 'object' && value !== null && !isExtended(value))
+  const isContainer = isArray || (typeof value === 'object' && value !== null && !isExtended(value))
 
   if (!isContainer) {
     const token = scalarToken(value, timeZone)
@@ -173,14 +182,22 @@ function pushLines(
 }
 
 /** Flatten any EJSON value into virtualizable lines. */
-export function toJsonLines(value: unknown, timeZone?: string, sort: CollectionSort = 'natural', idFirst = false): JsonLine[] {
+export function toJsonLines(
+  value: unknown,
+  timeZone?: string,
+  sort: CollectionSort = 'natural',
+  idFirst = false
+): JsonLine[] {
   const out: JsonLine[] = []
   pushLines(value, 0, null, false, out, timeZone, sort, idFirst)
   return out
 }
 
 /** Project the full line array onto visible rows without visiting hidden subtrees. */
-export function visibleJsonLineIndexes(lines: readonly { fold?: JsonLine['fold'] }[], collapsed: ReadonlySet<number>): number[] {
+export function visibleJsonLineIndexes(
+  lines: readonly { fold?: JsonLine['fold'] }[],
+  collapsed: ReadonlySet<number>
+): number[] {
   const visible: number[] = []
   for (let index = 0; index < lines.length; index++) {
     visible.push(index)

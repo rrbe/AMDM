@@ -13,7 +13,7 @@ export async function analyzeCollectionSchemaOnDb(
 ): Promise<SchemaAnalysis> {
   const size = Math.min(SCHEMA_SAMPLE_SIZE, Math.max(1, Math.floor(sampleSize) || 1))
   const timeout = timeoutMS > 0 ? AbortSignal.timeout(timeoutMS) : undefined
-  const querySignal = signal && timeout ? AbortSignal.any([signal, timeout]) : signal ?? timeout
+  const querySignal = signal && timeout ? AbortSignal.any([signal, timeout]) : (signal ?? timeout)
   const docs = await db
     .collection(collection)
     .aggregate([{ $sample: { size } }], { signal: querySignal })

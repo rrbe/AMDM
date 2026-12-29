@@ -31,7 +31,10 @@ function PermissionTable({
               {headers.map((header, index) => (
                 <th
                   key={header}
-                  className={cn('px-2 pb-2 font-medium', headers.length === 3 && index < 2 && 'w-[22%]')}
+                  className={cn(
+                    'px-2 pb-2 font-medium',
+                    headers.length === 3 && index < 2 && 'w-[22%]'
+                  )}
                 >
                   {header}
                 </th>
@@ -94,7 +97,9 @@ export function ConnectionPermissions({
     <section className="mt-5" aria-label={t('connection.permissions.title')} aria-busy={busy}>
       <h2 className="mb-2 text-[12px] font-medium">{t('connection.permissions.title')}</h2>
       {busy ? (
-        <div className="text-[12px] text-muted-foreground">{t('connection.permissions.loading')}</div>
+        <div className="text-[12px] text-muted-foreground">
+          {t('connection.permissions.loading')}
+        </div>
       ) : result?.authorizationError ? (
         <div className="break-words text-[12px] text-destructive" role="status">
           {t('connection.permissions.failed', {
@@ -102,21 +107,30 @@ export function ConnectionPermissions({
           })}
         </div>
       ) : !authorization ? (
-        <div className="text-[12px] text-muted-foreground">{t('connection.permissions.testHint')}</div>
+        <div className="text-[12px] text-muted-foreground">
+          {t('connection.permissions.testHint')}
+        </div>
       ) : (
         <>
           {authorization.users.length === 0 && (
-            <div className="mb-2 text-[12px] text-muted-foreground">{t('connection.permissions.noUser')}</div>
+            <div className="mb-2 text-[12px] text-muted-foreground">
+              {t('connection.permissions.noUser')}
+            </div>
           )}
           {authorization.roles.length > 0 ? (
             <PermissionTable
               headers={[t('connection.permissions.database'), t('connection.permissions.role')]}
               count={authorization.roles.length}
-              renderRow={(index) => [authorization.roles[index].db, authorization.roles[index].role]}
+              renderRow={(index) => [
+                authorization.roles[index].db,
+                authorization.roles[index].role
+              ]}
             />
           ) : (
             authorization.users.length > 0 && (
-              <div className="text-[12px] text-muted-foreground">{t('connection.permissions.noRoles')}</div>
+              <div className="text-[12px] text-muted-foreground">
+                {t('connection.permissions.noRoles')}
+              </div>
             )
           )}
           <button
@@ -125,7 +139,10 @@ export function ConnectionPermissions({
             onClick={() => setExpanded(!expanded)}
             className="mt-3 inline-flex cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 text-[12px] text-muted-foreground hover:text-foreground"
           >
-            <ChevronDown size={14} className={cn('transition-transform', expanded && 'rotate-180')} />
+            <ChevronDown
+              size={14}
+              className={cn('transition-transform', expanded && 'rotate-180')}
+            />
             {t('connection.permissions.details')} ({authorization.privileges.length})
           </button>
           <Collapsible open={expanded} className="mt-2">
@@ -156,7 +173,9 @@ export function ConnectionPermissions({
                 }}
               />
             ) : (
-              <div className="text-[12px] text-muted-foreground">{t('connection.permissions.noPrivileges')}</div>
+              <div className="text-[12px] text-muted-foreground">
+                {t('connection.permissions.noPrivileges')}
+              </div>
             )}
           </Collapsible>
         </>

@@ -146,7 +146,9 @@ describe('Mongosh database helpers', () => {
   })
 
   it('db.aggregate() runs a collectionless pipeline', async () => {
-    const r = await run('db.aggregate([{ $documents: [{ x: 1 }, { x: 2 }] }, { $match: { x: { $gte: 1 } } }])')
+    const r = await run(
+      'db.aggregate([{ $documents: [{ x: 1 }, { x: 2 }] }, { $match: { x: { $gte: 1 } } }])'
+    )
     expect(r.kind).toBe('documents')
     expect(r.count).toBe(2)
   })
@@ -203,7 +205,9 @@ describe('collection queries', () => {
   })
 
   it('driverDb collection uses native projection options', async () => {
-    const r = await run('await driverDb.collection("nums").find({}, { projection: { n: 1, _id: 0 } }).toArray()')
+    const r = await run(
+      'await driverDb.collection("nums").find({}, { projection: { n: 1, _id: 0 } }).toArray()'
+    )
     for (const d of r.data as Record<string, unknown>[]) {
       expect(Object.keys(d)).toEqual(['n'])
     }
@@ -281,9 +285,7 @@ describe('collection queries', () => {
   })
 
   it('default page limit truncates a large cursor (one extra fetched)', async () => {
-    await db.collection('big').insertMany(
-      Array.from({ length: 60 }, (_, i) => ({ i }))
-    )
+    await db.collection('big').insertMany(Array.from({ length: 60 }, (_, i) => ({ i })))
     const r = await run('db.big.find({})')
     expect(r.count).toBe(50)
     expect(r.truncated).toBe(true)
@@ -369,10 +371,12 @@ describe('write operations return write-acknowledgements', () => {
 
   it('deleteOne / deleteMany', async () => {
     await db.collection('w').insertMany([{ a: 1 }, { a: 1 }, { a: 2 }])
-    expect((await run('db.w.deleteOne({ a: 1 })') as any).data.deletedCount).toEqual({
+    expect(((await run('db.w.deleteOne({ a: 1 })')) as any).data.deletedCount).toEqual({
       $numberInt: '1'
     })
-    expect((await run('db.w.deleteMany({})') as any).data.deletedCount).toEqual({ $numberInt: '2' })
+    expect(((await run('db.w.deleteMany({})')) as any).data.deletedCount).toEqual({
+      $numberInt: '2'
+    })
   })
 
   it('bulkWrite', async () => {
@@ -410,9 +414,7 @@ describe('index operations', () => {
 
   it('filters one complete index definition by name', async () => {
     await db.collection('nums').createIndex({ n: 1 }, { name: 'n_detail', unique: true })
-    const r = await run(
-      'db.nums.getIndexes().filter((index) => index.name === "n_detail")'
-    )
+    const r = await run('db.nums.getIndexes().filter((index) => index.name === "n_detail")')
     expect(r.kind).toBe('documents')
     expect(r.data).toHaveLength(1)
     expect((r.data as any[])[0]).toMatchObject({ name: 'n_detail', unique: true })
@@ -420,7 +422,9 @@ describe('index operations', () => {
 
   it('native Driver index APIs list indexes', async () => {
     await db.collection('nums').createIndex({ g: 1 })
-    expect((await run('await driverDb.collection("nums").listIndexes().toArray()')).kind).toBe('documents')
+    expect((await run('await driverDb.collection("nums").listIndexes().toArray()')).kind).toBe(
+      'documents'
+    )
     expect((await run('await driverDb.collection("nums").indexes()')).kind).toBe('documents')
   })
 
@@ -590,8 +594,11 @@ describe('console output capture (print / printjson / console.*)', () => {
       preferConsole: true,
       output: [
         { source: "db.candidates.dropIndex('expiresAt_1')", data: { ok: { $numberInt: '1' } } },
-        { source: "db.candidates.updateMany( { expiresAt: { $exists: true } }, { $unset: { expiresAt: '' } } )",
-          data: { matchedCount: { $numberInt: '1' }, modifiedCount: { $numberInt: '1' } } }
+        {
+          source:
+            "db.candidates.updateMany( { expiresAt: { $exists: true } }, { $unset: { expiresAt: '' } } )",
+          data: { matchedCount: { $numberInt: '1' }, modifiedCount: { $numberInt: '1' } }
+        }
       ]
     })
     expect(await candidates.indexExists('expiresAt_1')).toBe(false)
@@ -604,16 +611,21 @@ describe('console output capture (print / printjson / console.*)', () => {
     db.nums.deleteMany({})`)
     expect(result).toMatchObject({
       kind: 'error',
-      output: [{ kind: 'json', source: 'await db.nums.countDocuments()', data: { $numberInt: '5' } }]
+      output: [
+        { kind: 'json', source: 'await db.nums.countDocuments()', data: { $numberInt: '5' } }
+      ]
     })
     expect(await db.collection('nums').countDocuments()).toBe(5)
   })
 
   it('previews a cursor before the next statement and preserves stored cursor position', async () => {
-    const result = await run(`const cursor = db.nums.find().sort({ n: 1 })
+    const result = await run(
+      `const cursor = db.nums.find().sort({ n: 1 })
     cursor
     db.nums.find({}, { _id: 0, n: 1 }).sort({ n: 1 })
-    cursor.next().n`, { limit: 2 })
+    cursor.next().n`,
+      { limit: 2 }
+    )
     expect(result).toMatchObject({
       data: { $numberInt: '1' },
       output: [
@@ -643,7 +655,8 @@ describe('console output capture (print / printjson / console.*)', () => {
     )
     expect(r.kind).toBe('value')
     expect(r.output?.[0]).toEqual({
-      source: "printjson({ id: ObjectId('65f1a2b3c4d5e6f7a8b9c0d1'), big: NumberLong('9007199254740993') })",
+      source:
+        "printjson({ id: ObjectId('65f1a2b3c4d5e6f7a8b9c0d1'), big: NumberLong('9007199254740993') })",
       kind: 'json',
       data: { id: { $oid: '65f1a2b3c4d5e6f7a8b9c0d1' }, big: { $numberLong: '9007199254740993' } },
       level: 'log'
@@ -663,8 +676,12 @@ describe('console output capture (print / printjson / console.*)', () => {
       )
     }
     print(console.info("inner"))`)
-    expect(result.output?.map(line => line.source)).toEqual([
-      'console.log(n)', 'printjson( { value: n } )', 'console.log(n)', 'console.info("inner")', 'print(console.info("inner"))'
+    expect(result.output?.map((line) => line.source)).toEqual([
+      'console.log(n)',
+      'printjson( { value: n } )',
+      'console.log(n)',
+      'console.info("inner")',
+      'print(console.info("inner"))'
     ])
   })
 
@@ -675,14 +692,24 @@ describe('console output capture (print / printjson / console.*)', () => {
       const total = await Promise.resolve((console).log())
       print(total, (visitor).forEach(printjson))
     `)
-    expect(result.output).toEqual([{
-      kind: 'text', text: '42 true', level: 'log', source: 'print(total, (visitor).forEach(printjson))'
-    }])
+    expect(result.output).toEqual([
+      {
+        kind: 'text',
+        text: '42 true',
+        level: 'log',
+        source: 'print(total, (visitor).forEach(printjson))'
+      }
+    ])
   })
 
   it('print with a BSON object argument inlines it as compact EJSON', async () => {
     const r = await run(`print('doc:', { n: NumberInt(7) }); null`)
-    expect(r.output?.[0]).toEqual({ source: "print('doc:', { n: NumberInt(7) })", kind: 'text', text: 'doc: {"n":{"$numberInt":"7"}}', level: 'log' })
+    expect(r.output?.[0]).toEqual({
+      source: "print('doc:', { n: NumberInt(7) })",
+      kind: 'text',
+      text: 'doc: {"n":{"$numberInt":"7"}}',
+      level: 'log'
+    })
   })
 
   it('cursor.forEach(printjson) streams docs into the output (script-only run)', async () => {
@@ -691,29 +718,43 @@ describe('console output capture (print / printjson / console.*)', () => {
     expect(r.kind).toBe('value')
     expect(r.data).toBeNull()
     expect(r.output).toHaveLength(5)
-    expect(r.output?.every((l) => l.kind === 'json' && l.source === 'db.nums.find({}).sort({ n: 1 }).forEach(printjson)')).toBe(true)
-    expect((r.output?.[0].data as { n: unknown }).n).toEqual({ $numberInt: '1' })
+    expect(
+      r.output?.every(
+        (l) =>
+          l.kind === 'json' && l.source === 'db.nums.find({}).sort({ n: 1 }).forEach(printjson)'
+      )
+    ).toBe(true)
+    expect(r.output?.[0].data).toMatchObject({ n: { $numberInt: '1' } })
   })
 
   it('documents results carry output alongside the docs', async () => {
     const r = await run(`print('querying'); db.nums.find({})`)
     expect(r.kind).toBe('documents')
     expect(r.count).toBe(5)
-    expect(r.output).toEqual([{ source: "print('querying')", kind: 'text', text: 'querying', level: 'log' }])
+    expect(r.output).toEqual([
+      { source: "print('querying')", kind: 'text', text: 'querying', level: 'log' }
+    ])
   })
 
   it('an error keeps the output printed before the failure', async () => {
     const r = await run(`print('step 1 ok'); nope()`)
     expect(r.kind).toBe('error')
     expect(r.errorName).toBe('ReferenceError')
-    expect(r.output).toEqual([{ source: "print('step 1 ok')", kind: 'text', text: 'step 1 ok', level: 'log' }])
+    expect(r.output).toEqual([
+      { source: "print('step 1 ok')", kind: 'text', text: 'step 1 ok', level: 'log' }
+    ])
   })
 
   it('caps captured lines at MAX_OUTPUT_LINES and flags truncation', async () => {
     const r = await run(`for (let i = 0; i < 1500; i++) print('line', i); null`)
     expect(r.output).toHaveLength(1000)
     expect(r.outputTruncated).toBe(true)
-    expect(r.output?.[999]).toEqual({ source: "print('line', i)", kind: 'text', text: 'line 999', level: 'log' })
+    expect(r.output?.[999]).toEqual({
+      source: "print('line', i)",
+      kind: 'text',
+      text: 'line 999',
+      level: 'log'
+    })
   })
 
   it('results with no printed output omit the output field entirely', async () => {
@@ -758,13 +799,17 @@ describe('implicit await (async-rewriter2)', () => {
   })
 
   it('sequences write-then-read across statements', async () => {
-    const r = await run(`db.w.insertOne({ a: 1 }); db.w.insertOne({ a: 2 }); db.w.countDocuments({})`)
+    const r = await run(
+      `db.w.insertOne({ a: 1 }); db.w.insertOne({ a: 2 }); db.w.countDocuments({})`
+    )
     expect(r.kind).toBe('value')
     expect(r.data).toEqual({ $numberInt: '2' })
   })
 
   it('explicit toArray() resolves to the full array (documents result)', async () => {
-    const r = await run(`const docs = db.nums.find({}).projection({ _id: 0, n: 1 }).toArray(); docs.length`)
+    const r = await run(
+      `const docs = db.nums.find({}).projection({ _id: 0, n: 1 }).toArray(); docs.length`
+    )
     expect(r.kind).toBe('value')
     expect(r.data).toEqual({ $numberInt: '5' })
   })
@@ -800,7 +845,9 @@ describe('implicit await (async-rewriter2)', () => {
     const r = await run(`const c = db.nums.countDocuments({}); print('count = ' + c); boom()`)
     expect(r.kind).toBe('error')
     expect(r.errorName).toBe('ReferenceError')
-    expect(r.output).toEqual([{ source: "print('count = ' + c)", kind: 'text', text: 'count = 5', level: 'log' }])
+    expect(r.output).toEqual([
+      { source: "print('count = ' + c)", kind: 'text', text: 'count = 5', level: 'log' }
+    ])
   })
 })
 
@@ -837,9 +884,7 @@ describe('Mongosh async array and cursor iteration', () => {
       rows
     `)
     expect(r.kind).toBe('documents')
-    expect(r.data).toEqual([
-      { name: 'nums', count: { $numberInt: '5' }, topFields: '_id,n,g' }
-    ])
+    expect(r.data).toEqual([{ name: 'nums', count: { $numberInt: '5' }, topFields: '_id,n,g' }])
     // The printed JSON proves rows held real values at stringify time.
     expect(r.output?.[0]).toEqual({
       kind: 'text',
@@ -939,7 +984,7 @@ describe('REPL commands (show / use)', () => {
     const r = await run('show dbs')
     expect(r.kind).toBe('documents')
     expect(Array.isArray(r.data)).toBe(true)
-    expect((r.count ?? 0)).toBeGreaterThan(0)
+    expect(r.count ?? 0).toBeGreaterThan(0)
   })
 
   it('REPL commands use official case-sensitive syntax', async () => {

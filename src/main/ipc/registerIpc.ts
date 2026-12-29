@@ -39,7 +39,13 @@ import {
   listUsers,
   sampleFields
 } from '../mongo/catalog'
-import { executeShell, abortShell, readShellPage, readShellTotal, releaseShellResult } from '../mongo/shellEngine'
+import {
+  executeShell,
+  abortShell,
+  readShellPage,
+  readShellTotal,
+  releaseShellResult
+} from '../mongo/shellEngine'
 import { shellResults } from '../mongo/shellResults'
 import { deleteDocument, setDocumentField, updateDocument } from '../mongo/docOps'
 import { analyzeCollectionSchema } from '../mongo/schemaAnalysis'
@@ -54,7 +60,10 @@ import {
 import { cancelImport, importData } from '../io/importer'
 import { registerConnectionTransferIpc } from './registerConnectionTransferIpc'
 
-async function withRenderer<T>(owner: WebContents, run: (signal: AbortSignal) => Promise<T>): Promise<T> {
+async function withRenderer<T>(
+  owner: WebContents,
+  run: (signal: AbortSignal) => Promise<T>
+): Promise<T> {
   const controller = new AbortController()
   const close = (): void => controller.abort()
   owner.once('destroyed', close)
@@ -96,7 +105,13 @@ function inputToDecrypted(input: ConnectionInput): DecryptedConnection {
       if (!jumpPp) jumpPp = stored.jumpSshPassphrase
     }
   }
-  return { config, password: pw, sshPassword: sshPw, sshPassphrase: sshPp, jumpSshPassphrase: jumpPp }
+  return {
+    config,
+    password: pw,
+    sshPassword: sshPw,
+    sshPassphrase: sshPp,
+    jumpSshPassphrase: jumpPp
+  }
 }
 
 const PASSWORD_PLACEHOLDER = '<password>'
@@ -114,7 +129,8 @@ function buildConnectionUri(input: ConnectionInput, includePassword: boolean): s
   if (scram) {
     if (includePassword) {
       const secretId = input.copyFromId || input.id
-      password = input.password || (secretId ? connectionStore.getDecrypted(secretId)?.password : undefined)
+      password =
+        input.password || (secretId ? connectionStore.getDecrypted(secretId)?.password : undefined)
     } else {
       password = PASSWORD_PLACEHOLDER
       encodePassword = false
@@ -123,7 +139,7 @@ function buildConnectionUri(input: ConnectionInput, includePassword: boolean): s
   return buildMongoUri({
     useSrv: input.useSrv,
     host: input.host.trim(),
-    port: input.useSrv ? null : input.port ?? 27017,
+    port: input.useSrv ? null : (input.port ?? 27017),
     replicaSet: input.replicaSet?.trim() || undefined,
     defaultDatabase: input.defaultDatabase?.trim() || undefined,
     authType: input.auth.type,
@@ -137,7 +153,10 @@ function buildConnectionUri(input: ConnectionInput, includePassword: boolean): s
   })
 }
 
-export function registerIpc(openSettingsWindow: (owner: BrowserWindow) => void, onLanguageChange?: () => void): void {
+export function registerIpc(
+  openSettingsWindow: (owner: BrowserWindow) => void,
+  onLanguageChange?: () => void
+): void {
   registerConnectionTransferIpc()
   sessionManager.onStatusChanged((status) => {
     for (const window of BrowserWindow.getAllWindows()) {
@@ -197,35 +216,55 @@ export function registerIpc(openSettingsWindow: (owner: BrowserWindow) => void, 
 
   // catalog
   ipcMain.handle(IPC.catalogDatabases, (_e, id: string) => listDatabases(id, sessionManager))
-  ipcMain.handle(IPC.catalogCollections, (_e, id: string, db: string) => listCollections(id, db, sessionManager))
+  ipcMain.handle(IPC.catalogCollections, (_e, id: string, db: string) =>
+    listCollections(id, db, sessionManager)
+  )
   ipcMain.handle(IPC.catalogCollectionCount, (_e, id: string, db: string, coll: string) =>
     estimateCollectionCount(id, db, coll, sessionManager)
   )
   ipcMain.handle(IPC.catalogDropCollection, (event, id: string, db: string, coll: string) =>
     withRenderer(event.sender, (signal) =>
-      dropCollection(id, db, coll, { timeoutMS: DEFAULT_SETTINGS.queryTimeoutMS, signal }, sessionManager)
+      dropCollection(
+        id,
+        db,
+        coll,
+        { timeoutMS: DEFAULT_SETTINGS.queryTimeoutMS, signal },
+        sessionManager
+      )
     )
   )
   ipcMain.handle(IPC.catalogIndexes, (_e, id: string, db: string, coll: string) =>
     listIndexes(id, db, coll, sessionManager)
   )
-  ipcMain.handle(IPC.catalogUsers, (_e, id: string, db: string) => listUsers(id, db, sessionManager))
+  ipcMain.handle(IPC.catalogUsers, (_e, id: string, db: string) =>
+    listUsers(id, db, sessionManager)
+  )
   ipcMain.handle(IPC.catalogSampleFields, (_e, id: string, db: string, coll: string) =>
     sampleFields(id, db, coll, sessionManager)
   )
 
   // local Schema analysis + editable model
   ipcMain.handle(IPC.schemasGet, (_e, target: SchemaTarget) => schemaStore.get(target))
-  ipcMain.handle(IPC.schemasAnalyze, (event, target: SchemaTarget, size: SchemaSampleSize = SCHEMA_SAMPLE_SIZE) =>
-    withRenderer(event.sender, async (signal) => {
-      const analysis = await analyzeCollectionSchema(sessionManager, target, settingsStore.get().queryTimeoutMS, size, signal)
-      return schemaStore.saveAnalysis(target, analysis, size)
-    })
+  ipcMain.handle(
+    IPC.schemasAnalyze,
+    (event, target: SchemaTarget, size: SchemaSampleSize = SCHEMA_SAMPLE_SIZE) =>
+      withRenderer(event.sender, async (signal) => {
+        const analysis = await analyzeCollectionSchema(
+          sessionManager,
+          target,
+          settingsStore.get().queryTimeoutMS,
+          size,
+          signal
+        )
+        return schemaStore.saveAnalysis(target, analysis, size)
+      })
   )
   ipcMain.handle(IPC.schemasSaveDraft, (_e, target: SchemaTarget, draft: MongoJsonSchema) =>
     schemaStore.saveDraft(target, draft)
   )
-  ipcMain.handle(IPC.schemasOverwriteDraft, (_e, target: SchemaTarget) => schemaStore.overwriteDraft(target))
+  ipcMain.handle(IPC.schemasOverwriteDraft, (_e, target: SchemaTarget) =>
+    schemaStore.overwriteDraft(target)
+  )
 
   // shell — run, then record an automatic history entry
   const shellOwners = new WeakSet<WebContents>()
@@ -233,23 +272,37 @@ export function registerIpc(openSettingsWindow: (owner: BrowserWindow) => void, 
     if (!shellOwners.has(event.sender)) {
       shellOwners.add(event.sender)
       const ownerId = event.sender.id
-      event.sender.once('destroyed', () => { void shellResults.closeOwner(ownerId) })
+      event.sender.once('destroyed', () => {
+        void shellResults.closeOwner(ownerId)
+      })
     }
     const result = await executeShell(req, event.sender.id, sessionManager)
-    return recordShellHistory(req, result, (entry) => queryStore.addHistory(entry, settingsStore.get().historyLimit))
+    return recordShellHistory(req, result, (entry) =>
+      queryStore.addHistory(entry, settingsStore.get().historyLimit)
+    )
   })
   // Cancel an in-flight run (slow find/aggregate). Returns false if it already
   // finished — the renderer just clears its spinner either way.
   ipcMain.handle(IPC.shellAbort, (_e, execId: string) => abortShell(execId))
-  ipcMain.handle(IPC.shellPage, (event, req: ShellPageRequest) => readShellPage(req, event.sender.id))
-  ipcMain.handle(IPC.shellTotal, (event, resultId: string) => readShellTotal(resultId, event.sender.id))
-  ipcMain.handle(IPC.shellRelease, (event, resultId: string) => releaseShellResult(resultId, event.sender.id))
+  ipcMain.handle(IPC.shellPage, (event, req: ShellPageRequest) =>
+    readShellPage(req, event.sender.id)
+  )
+  ipcMain.handle(IPC.shellTotal, (event, resultId: string) =>
+    readShellTotal(resultId, event.sender.id)
+  )
+  ipcMain.handle(IPC.shellRelease, (event, resultId: string) =>
+    releaseShellResult(resultId, event.sender.id)
+  )
 
   // saved queries
   ipcMain.handle(IPC.queriesList, () => queryStore.listQueries())
   ipcMain.handle(IPC.queriesSave, (_e, input: SavedQueryInput) => queryStore.saveQuery(input))
-  ipcMain.handle(IPC.queriesDelete, (_e, source: QuerySource, ids: string[]) => queryStore.deleteQueries(source, ids))
-  ipcMain.handle(IPC.queriesUndoDelete, (_e, token: string) => queryStore.undoDelete(token, settingsStore.get().historyLimit))
+  ipcMain.handle(IPC.queriesDelete, (_e, source: QuerySource, ids: string[]) =>
+    queryStore.deleteQueries(source, ids)
+  )
+  ipcMain.handle(IPC.queriesUndoDelete, (_e, token: string) =>
+    queryStore.undoDelete(token, settingsStore.get().historyLimit)
+  )
 
   // history
   ipcMain.handle(IPC.historyList, () => {
@@ -260,10 +313,17 @@ export function registerIpc(openSettingsWindow: (owner: BrowserWindow) => void, 
   // document read/edit/delete
   ipcMain.handle(IPC.docRead, (event, req: DocReadRequest) =>
     withRenderer(event.sender, (signal) =>
-      sessionManager.documentReads.read(req, event.sender.id, settingsStore.get().queryTimeoutMS || 30_000, signal)
+      sessionManager.documentReads.read(
+        req,
+        event.sender.id,
+        settingsStore.get().queryTimeoutMS || 30_000,
+        signal
+      )
     )
   )
-  ipcMain.handle(IPC.docReadCancel, (event, taskId: string) => sessionManager.documentReads.cancel(taskId, event.sender.id))
+  ipcMain.handle(IPC.docReadCancel, (event, taskId: string) =>
+    sessionManager.documentReads.cancel(taskId, event.sender.id)
+  )
   ipcMain.handle(IPC.docUpdate, (_e, req: DocUpdateRequest) => updateDocument(req))
   ipcMain.handle(IPC.docSetField, (_e, req: DocSetFieldRequest) => setDocumentField(req))
   ipcMain.handle(IPC.docDelete, (_e, req: DocMutateRequest) => deleteDocument(req))
@@ -280,7 +340,9 @@ export function registerIpc(openSettingsWindow: (owner: BrowserWindow) => void, 
   ipcMain.handle(IPC.ioExport, (event, req: ExportFileRequest) =>
     exportData(req, BrowserWindow.fromWebContents(event.sender), event.sender)
   )
-  ipcMain.handle(IPC.ioExportCancel, (event, taskId: string) => cancelExport(taskId, event.sender.id))
+  ipcMain.handle(IPC.ioExportCancel, (event, taskId: string) =>
+    cancelExport(taskId, event.sender.id)
+  )
   ipcMain.handle(IPC.ioOpenExportedFile, (event, taskId: string) =>
     openExportedFile(taskId, event.sender)
   )
@@ -290,7 +352,9 @@ export function registerIpc(openSettingsWindow: (owner: BrowserWindow) => void, 
   ipcMain.handle(IPC.ioImport, (event, req: ImportRequest) =>
     importData(req, BrowserWindow.fromWebContents(event.sender), event.sender)
   )
-  ipcMain.handle(IPC.ioImportCancel, (event, taskId: string) => cancelImport(taskId, event.sender.id))
+  ipcMain.handle(IPC.ioImportCancel, (event, taskId: string) =>
+    cancelImport(taskId, event.sender.id)
+  )
 
   // settings
   ipcMain.handle(IPC.appOpenSettings, (event) => {

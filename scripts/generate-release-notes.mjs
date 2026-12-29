@@ -1,45 +1,42 @@
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { resolve, join } from "node:path";
-import { pathToFileURL } from "node:url";
-import { parseArgs } from "node:util";
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { resolve, join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { parseArgs } from 'node:util'
 
-const repositoryUrl = "https://github.com/rrbe/AMDM";
-const tagPattern = /^v\d+\.\d+\.\d+(?:-[\w.-]+)?$/;
+const repositoryUrl = 'https://github.com/rrbe/AMDM'
+const tagPattern = /^v\d+\.\d+\.\d+(?:-[\w.-]+)?$/
 const translations = JSON.parse(
-  readFileSync(
-    new URL("../docs/release-notes/translations.json", import.meta.url),
-    "utf8",
-  ),
-);
+  readFileSync(new URL('../docs/release-notes/translations.json', import.meta.url), 'utf8')
+)
 const labels = {
   en: {
     categories: {
-      新功能: "Features",
-      修复: "Fixes",
-      性能优化: "Performance",
-      其他更新: "Other Updates",
+      新功能: 'Features',
+      修复: 'Fixes',
+      性能优化: 'Performance',
+      其他更新: 'Other Updates'
     },
-    empty: "No additional updates.",
-    title: "Changelog",
-    file: "CHANGELOG.md",
-    full: "Full changelog",
-    other: "[中文](CHANGELOG_CN.md)",
+    empty: 'No additional updates.',
+    title: 'Changelog',
+    file: 'CHANGELOG.md',
+    full: 'Full changelog',
+    other: '[中文](CHANGELOG_CN.md)'
   },
   zh: {
     categories: {
-      新功能: "新功能",
-      修复: "修复",
-      性能优化: "性能优化",
-      其他更新: "其他更新",
+      新功能: '新功能',
+      修复: '修复',
+      性能优化: '性能优化',
+      其他更新: '其他更新'
     },
-    empty: "无额外更新条目。",
-    title: "更新日志",
-    file: "CHANGELOG_CN.md",
-    full: "完整更新记录",
-    other: "[English](CHANGELOG.md)",
-  },
-};
+    empty: '无额外更新条目。',
+    title: '更新日志',
+    file: 'CHANGELOG_CN.md',
+    full: '完整更新记录',
+    other: '[English](CHANGELOG.md)'
+  }
+}
 
 export function localizeHistory(history, language, catalog = translations) {
   return history.map((release) => ({
@@ -47,142 +44,118 @@ export function localizeHistory(history, language, catalog = translations) {
     groups: release.groups.map(([category, entries]) => [
       labels[language].categories[category],
       entries.map((entry) => {
-        const text = catalog[entry]?.[language];
-        if (typeof text !== "string" || !text.trim())
-          throw new Error(
-            `Missing ${language} release-note translation: ${entry}`,
-          );
-        return text;
-      }),
-    ]),
-  }));
+        const text = catalog[entry]?.[language]
+        if (typeof text !== 'string' || !text.trim())
+          throw new Error(`Missing ${language} release-note translation: ${entry}`)
+        return text
+      })
+    ])
+  }))
 }
 
-const categories = ["新功能", "修复", "性能优化", "其他更新"];
-const categoryByType = { feat: "新功能", fix: "修复", perf: "性能优化" };
+const categories = ['新功能', '修复', '性能优化', '其他更新']
+const categoryByType = { feat: '新功能', fix: '修复', perf: '性能优化' }
 
 export function groupCommits(subjects) {
-  const groups = Object.fromEntries(
-    categories.map((category) => [category, []]),
-  );
+  const groups = Object.fromEntries(categories.map((category) => [category, []]))
   for (const subject of subjects) {
     if (
       /^(?:chore(?:\(release\))?: (?:bump version to|release) v?\d+\.\d+\.\d+(?:-[\w.-]+)?|docs: update changelog for v\d+\.\d+\.\d+(?:-[\w.-]+)?)$/.test(
-        subject,
+        subject
       )
     )
-      continue;
-    const match = /^(\w+)(?:\(([^)]+)\))?(!)?: (.+)$/.exec(subject);
-    const category = categoryByType[match?.[1]] ?? "其他更新";
+      continue
+    const match = /^(\w+)(?:\(([^)]+)\))?(!)?: (.+)$/.exec(subject)
+    const category = categoryByType[match?.[1]] ?? '其他更新'
     const summary = match
-      ? `${match[2] ? `${match[2]}: ` : ""}${match[3] ? "Breaking: " : ""}${match[4]}`
-      : subject;
-    groups[category].push(summary);
+      ? `${match[2] ? `${match[2]}: ` : ''}${match[3] ? 'Breaking: ' : ''}${match[4]}`
+      : subject
+    groups[category].push(summary)
   }
-  return Object.entries(groups).filter(([, entries]) => entries.length);
+  return Object.entries(groups).filter(([, entries]) => entries.length)
 }
 
 function git(cwd, ...args) {
-  return execFileSync("git", args, {
+  return execFileSync('git', args, {
     cwd,
-    encoding: "utf8",
+    encoding: 'utf8',
     timeout: 30_000,
     maxBuffer: 16 * 1024 * 1024,
-    stdio: ["ignore", "pipe", "pipe"],
-  }).trim();
+    stdio: ['ignore', 'pipe', 'pipe']
+  }).trim()
 }
 
 // Published releases define the boundaries; tags alone may represent failed builds.
 export function releaseHistory({ cwd, releases, tag }) {
-  if (tag && !tagPattern.test(tag))
-    throw new Error(`Invalid release tag: ${tag}`);
+  if (tag && !tagPattern.test(tag)) throw new Error(`Invalid release tag: ${tag}`)
   const published = releases.filter(
-    (release) => !release.draft && tagPattern.test(release.tag_name),
-  );
-  const tags = new Set(published.map((release) => release.tag_name));
-  if (tag) tags.add(tag);
-  for (const name of tags)
-    git(cwd, "rev-parse", "--verify", `refs/tags/${name}^{commit}`);
-  const ordered = git(
-    cwd,
-    "-c",
-    "versionsort.suffix=-",
-    "tag",
-    "--sort=-version:refname",
+    (release) => !release.draft && tagPattern.test(release.tag_name)
   )
-    .split("\n")
-    .filter((name) => tags.has(name));
+  const tags = new Set(published.map((release) => release.tag_name))
+  if (tag) tags.add(tag)
+  for (const name of tags) git(cwd, 'rev-parse', '--verify', `refs/tags/${name}^{commit}`)
+  const ordered = git(cwd, '-c', 'versionsort.suffix=-', 'tag', '--sort=-version:refname')
+    .split('\n')
+    .filter((name) => tags.has(name))
   const isAncestor = (older, newer) => {
     try {
-      git(
-        cwd,
-        "merge-base",
-        "--is-ancestor",
-        `refs/tags/${older}`,
-        `refs/tags/${newer}`,
-      );
-      return true;
+      git(cwd, 'merge-base', '--is-ancestor', `refs/tags/${older}`, `refs/tags/${newer}`)
+      return true
     } catch (error) {
-      if (error.status === 1) return false;
-      throw error;
+      if (error.status === 1) return false
+      throw error
     }
-  };
+  }
   return ordered.map((name, index) => {
     // A stable release includes changes already shipped in a prerelease.
     const previous = ordered
       .slice(index + 1)
       .find(
         (candidate) =>
-          (name.includes("-") || !candidate.includes("-")) &&
-          isAncestor(candidate, name),
-      );
-    const range = previous
-      ? `refs/tags/${previous}..refs/tags/${name}`
-      : `refs/tags/${name}`;
-    const subjects = git(cwd, "log", "--no-merges", "--format=%s", range)
-      .split("\n")
-      .filter(Boolean);
+          (name.includes('-') || !candidate.includes('-')) && isAncestor(candidate, name)
+      )
+    const range = previous ? `refs/tags/${previous}..refs/tags/${name}` : `refs/tags/${name}`
+    const subjects = git(cwd, 'log', '--no-merges', '--format=%s', range)
+      .split('\n')
+      .filter(Boolean)
     return {
       tag: name,
-      date: git(cwd, "log", "-1", "--format=%cs", `refs/tags/${name}`),
-      groups: groupCommits(subjects),
-    };
-  });
+      date: git(cwd, 'log', '-1', '--format=%cs', `refs/tags/${name}`),
+      groups: groupCommits(subjects)
+    }
+  })
 }
 
 const escapeHtml = (value) =>
   value.replace(
     /[&<>"']/g,
     (character) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        character
-      ],
-  );
-const escapeMarkdown = (value) =>
-  escapeHtml(value).replace(/[\\`*_[\]{}()#+.!|~-]/g, "\\$&");
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]
+  )
+const escapeMarkdown = (value) => escapeHtml(value).replace(/[\\`*_[\]{}()#+.!|~-]/g, '\\$&')
 
-export function renderMarkdown(release, language = "en") {
+export function renderMarkdown(release, language = 'en') {
   const groups = release.groups
     .map(
       ([category, entries]) =>
-        `### ${category}\n\n${entries.map((entry) => `- ${escapeMarkdown(entry)}`).join("\n")}`,
+        `### ${category}\n\n${entries.map((entry) => `- ${escapeMarkdown(entry)}`).join('\n')}`
     )
-    .join("\n\n");
-  return `## [${release.tag}](${repositoryUrl}/releases/tag/${release.tag}) — ${release.date}\n\n${groups || labels[language].empty}`;
+    .join('\n\n')
+  return `## [${release.tag}](${repositoryUrl}/releases/tag/${release.tag}) — ${release.date}\n\n${groups || labels[language].empty}`
 }
 
-export function renderChangelog(history, language = "en") {
-  const locale = labels[language];
-  return `# ${locale.title}\n\n${locale.other}\n\n<!-- Generated from published release tags and translated commit entries. Dates follow the tagged commits. -->\n\n${history.map((release) => renderMarkdown(release, language)).join("\n\n")}\n`;
+export function renderChangelog(history, language = 'en') {
+  const locale = labels[language]
+  return `# ${locale.title}\n\n${locale.other}\n\n<!-- Generated from published release tags and translated commit entries. Dates follow the tagged commits. -->\n\n${history.map((release) => renderMarkdown(release, language)).join('\n\n')}\n`
 }
 
-export function renderSparkleNotes(history, tag, language = "en") {
-  const index = history.findIndex((release) => release.tag === tag);
-  if (index < 0) throw new Error(`Missing release: ${tag}`);
+export function renderSparkleNotes(history, tag, language = 'en') {
+  const index = history.findIndex((release) => release.tag === tag)
+  if (index < 0) throw new Error(`Missing release: ${tag}`)
   const recent = history
     .slice(index)
-    .filter((release) => tag.includes("-") || !release.tag.includes("-"))
-    .slice(0, 3);
+    .filter((release) => tag.includes('-') || !release.tag.includes('-'))
+    .slice(0, 3)
   // An HTML fragment is embedded by generate_appcast, without a separate download.
   return (
     recent
@@ -192,14 +165,14 @@ export function renderSparkleNotes(history, tag, language = "en") {
             release.groups
               .map(
                 ([category, entries]) =>
-                  `<h3>${category}</h3><ul>${entries.map((entry) => `<li>${escapeHtml(entry)}</li>`).join("")}</ul>`,
+                  `<h3>${category}</h3><ul>${entries.map((entry) => `<li>${escapeHtml(entry)}</li>`).join('')}</ul>`
               )
-              .join("") || `<p>${labels[language].empty}</p>`
-          }</section>`,
+              .join('') || `<p>${labels[language].empty}</p>`
+          }</section>`
       )
-      .join("\n") +
+      .join('\n') +
     `\n<p><a href="${repositoryUrl}/blob/master/${labels[language].file}">${labels[language].full}</a></p>\n`
-  );
+  )
 }
 
 const macInstructions = `## macOS 首次打开
@@ -213,52 +186,46 @@ const macInstructions = `## macOS 首次打开
 \`\`\`bash
 xattr -dr com.apple.quarantine /Applications/AMDM.app
 \`\`\`
-`;
+`
 
-if (
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(resolve(process.argv[1])).href
-) {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const { values } = parseArgs({
     options: {
-      releases: { type: "string" },
-      tag: { type: "string" },
-      output: { type: "string" },
-      changelog: { type: "string" },
-      "changelog-cn": { type: "string" },
-    },
-  });
-  if (!values.releases)
-    throw new Error("--releases is required (GitHub releases API JSON array)");
-  const releases = JSON.parse(readFileSync(values.releases, "utf8")).flat();
+      releases: { type: 'string' },
+      tag: { type: 'string' },
+      output: { type: 'string' },
+      changelog: { type: 'string' },
+      'changelog-cn': { type: 'string' }
+    }
+  })
+  if (!values.releases) throw new Error('--releases is required (GitHub releases API JSON array)')
+  const releases = JSON.parse(readFileSync(values.releases, 'utf8')).flat()
   const history = releaseHistory({
     cwd: process.cwd(),
     releases,
-    tag: values.tag,
-  });
-  const english = localizeHistory(history, "en");
-  const chinese = localizeHistory(history, "zh");
-  if (values.changelog)
-    writeFileSync(values.changelog, renderChangelog(english, "en"));
-  if (values["changelog-cn"])
-    writeFileSync(values["changelog-cn"], renderChangelog(chinese, "zh"));
+    tag: values.tag
+  })
+  const english = localizeHistory(history, 'en')
+  const chinese = localizeHistory(history, 'zh')
+  if (values.changelog) writeFileSync(values.changelog, renderChangelog(english, 'en'))
+  if (values['changelog-cn']) writeFileSync(values['changelog-cn'], renderChangelog(chinese, 'zh'))
   if (values.output) {
-    if (!values.tag) throw new Error("--tag is required with --output");
-    mkdirSync(values.output, { recursive: true });
+    if (!values.tag) throw new Error('--tag is required with --output')
+    mkdirSync(values.output, { recursive: true })
     writeFileSync(
-      join(values.output, "release-notes.md"),
+      join(values.output, 'release-notes.md'),
       `${renderMarkdown(
         chinese.find((release) => release.tag === values.tag),
-        "zh",
-      )}\n\n${macInstructions}`,
-    );
+        'zh'
+      )}\n\n${macInstructions}`
+    )
     writeFileSync(
-      join(values.output, "sparkle-notes.html"),
-      renderSparkleNotes(english, values.tag, "en"),
-    );
+      join(values.output, 'sparkle-notes.html'),
+      renderSparkleNotes(english, values.tag, 'en')
+    )
     writeFileSync(
-      join(values.output, "sparkle-notes-cn.html"),
-      renderSparkleNotes(chinese, values.tag, "zh"),
-    );
+      join(values.output, 'sparkle-notes-cn.html'),
+      renderSparkleNotes(chinese, values.tag, 'zh')
+    )
   }
 }
