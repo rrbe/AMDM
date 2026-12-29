@@ -114,7 +114,7 @@ try {
     mongoVersion: (await mongo.db('admin').command({ buildInfo: 1 })).version,
   }
   const sample =
-    host === 'nsh' ? await runWebView(home, desktopScenario, iterations) : await runElectron(profile)
+    host === 'nsh' ? await runWebView(home, desktopScenario, { iterations }) : await runElectron(profile)
   const summary = {
     warmQuery: statistics(sample.queries.slice(1)),
     ...Object.fromEntries(

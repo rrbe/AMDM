@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { isolatedEnv, nodeName, target } from "./platform.mjs";
 import { packagedRuntime, stageHost, nshEnv } from "./host.mjs";
 
-export async function runWebView(home, scenario, iterations) {
+export async function runWebView(home, scenario, { iterations, backup }) {
   const stage = join(home, "host");
   const runtime = join(home, "runtime");
   await mkdir(stage);
@@ -22,7 +22,20 @@ export async function runWebView(home, scenario, iterations) {
   // Report via the test host only. The installed app has no test endpoint or
   // script evaluation capability. Mark completion after receiving the result.
   const host = join(stage, "App.tsx");
-  const entry = await readFile(host, "utf8");
+  let entry = await readFile(host, "utf8");
+  if (backup) {
+    // Supply the synthetic encrypted backup and a disposable key only in this copy.
+    await writeFile(
+      join(runtime, "credential-key.cjs"),
+      "module.exports = async () => Buffer.alloc(32, 1);",
+    );
+    const picker = "return FileDialog.openFile(options);";
+    assert.ok(entry.includes(picker));
+    entry = entry.replace(
+      picker,
+      () => "return " + JSON.stringify(backup) + ";",
+    );
+  }
   const handler = "onMessage={titleBar}";
   assert.ok(entry.includes(handler));
   await writeFile(
@@ -47,7 +60,7 @@ export async function runWebView(home, scenario, iterations) {
   const errors = []
   addEventListener('error',e=>errors.push(e.message))
   addEventListener('unhandledrejection',e=>errors.push(String(e.reason)))
-  ;(${scenario})(${iterations}).then(value=>finish({value,errors}),e=>finish({error:String(e),stack:e.stack,errors}))
+  ;(${scenario})(${iterations ?? Boolean(backup)}).then(value=>finish({value,errors}),e=>finish({error:String(e),stack:e.stack,errors}))
 })()
 `,
   );
@@ -62,7 +75,7 @@ export async function runWebView(home, scenario, iterations) {
   const line = (stdout + "\n" + stderr)
     .split("\n")
     .find((s) => s.includes("AMDM_RESULT "));
-  assert.ok(line, "Missing WKWebView result");
+  assert.ok(line, "Missing WebView result");
   const result = JSON.parse(line.split("AMDM_RESULT ")[1]);
   assert.ok(!result.error, result.error + "\n" + result.stack);
   assert.deepEqual(result.errors, []);
