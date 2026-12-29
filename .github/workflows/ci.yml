@@ -47,7 +47,7 @@ jobs:
       # mongodb-memory-server's postinstall is intentionally not allowed
       # (allowBuilds); it would otherwise try to download mongod.
       - name: Install
-        run: pnpm install --frozen-lockfile
+        run: pnpm install -r --frozen-lockfile
 
       - name: Lint
         run: pnpm lint
@@ -56,7 +56,7 @@ jobs:
         run: pnpm format:check
 
       - name: Typecheck
-        run: pnpm typecheck
+        run: pnpm typecheck && pnpm typecheck:electron
 
       - name: Unit + contract tests
         run: pnpm test:unit
@@ -65,7 +65,7 @@ jobs:
         run: pnpm test:integration
 
       - name: Production build
-        run: pnpm build
+        run: pnpm build:electron
 
       - name: Web production build
         run: pnpm build:web
@@ -89,4 +89,95 @@ jobs:
         with:
           name: e2e-smoke-${{ runner.os }}-${{ runner.arch }}
           path: dist/e2e-validation/smoke-shell/
+          if-no-files-found: ignore
+
+  nsh:
+    name: NSH desktop (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      MONGOMS_VERSION: 8.2.1
+      MONGOMS_DOWNLOAD_DIR: ${{ github.workspace }}/.cache/mongodb-binaries
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/cache@v6
+        with:
+          path: ${{ env.MONGOMS_DOWNLOAD_DIR }}
+          key: mongodb-${{ runner.os }}-${{ runner.arch }}-8.2.1
+      - name: Install WebKitGTK
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-4-1 libwebkitgtk-6.0-4 xvfb dbus-x11
+          # Allow WebKitGTK's bubblewrap launcher to create its sandbox on Ubuntu 24.04.
+          sudo apparmor_parser -r <<'EOF'
+          abi <abi/4.0>,
+          profile nsh-bwrap /usr/bin/bwrap flags=(unconfined) {
+            userns,
+          }
+          EOF
+      - uses: ./.github/actions/setup-nsh
+      - name: Create disposable update keys
+        working-directory: ${{ runner.temp }}
+        run: |
+          nsh keygen test-update
+          echo "NSH_UPDATE_PUBLIC_KEY=$(cat test-update.pub)" >> "$GITHUB_ENV"
+      - run: pnpm install --frozen-lockfile
+      - name: Build and verify NSH
+        run: |
+          for package in electron electron-builder electron-updater electron-vite; do
+            test ! -e "node_modules/$package"
+          done
+          # Use the release's prebuilt host independently of the runner's Rust toolchain.
+          PATH="$(dirname "$(command -v node)"):$(dirname "$(command -v nsh)"):/usr/bin:/bin:/usr/sbin:/sbin" node prototypes/nsh-webview/build.mjs
+          pnpm exec tsc -p out/nsh
+          if [[ "$RUNNER_OS" == macOS ]]; then codesign --verify --deep --strict "dist/nsh/AMDM Desktop Preview.app"; fi
+      - name: Verify signed update manifest
+        run: node prototypes/nsh-webview/sign-updates.mjs --test
+      - name: Test packaged Node runtime and native WebView
+        run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            xvfb-run -a dbus-run-session -- pnpm test:nsh
+          else
+            pnpm test:nsh
+          fi
+      - name: Package Electron for comparison
+        if: runner.os == 'macOS'
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+        run: |
+          pnpm install -r --frozen-lockfile
+          pnpm exec install-electron
+          pnpm prepare:sparkle
+          pnpm build:electron
+          pnpm package:dir
+      - name: Verify Electron and NSH profile compatibility
+        if: runner.os == 'macOS'
+        run: pnpm test:packaged --nsh
+      - name: Measure desktop interactions
+        if: runner.os == 'macOS'
+        run: |
+          pnpm bench:desktop --host nsh
+          pnpm bench:desktop --host electron
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: desktop-${{ runner.os }}-${{ runner.arch }}
+          path: |
+            dist/e2e-validation/nsh/
+            dist/benchmarks/desktop-*/
           if-no-files-found: ignore

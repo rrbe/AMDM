@@ -1,7 +1,7 @@
 import { writeJson } from './writeJson'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { app } from 'electron'
+import { app } from '#desktop'
 import type { MongoJsonSchema, SchemaAnalysis, SchemaModel, SchemaTarget } from '../../shared/types'
 import { modelWithAnalysis, modelWithDraft, schemaTargetKey } from '../../shared/schemaStoreCore'
 

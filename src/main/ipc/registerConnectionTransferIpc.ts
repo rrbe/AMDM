@@ -1,4 +1,4 @@
-import { BrowserWindow, clipboard, dialog, ipcMain, type WebContents } from 'electron'
+import { BrowserWindow, clipboard, dialog, ipcMain, type WebContents } from '#desktop'
 import { randomUUID } from 'node:crypto'
 import { open, rename, rm, writeFile } from 'node:fs/promises'
 import { basename } from 'node:path'
@@ -351,7 +351,7 @@ async function exportConnections(
       if (owner.isDestroyed()) return { cancelled: true }
       await rename(temporary, path)
     } else {
-      clipboard.writeText(output)
+      await clipboard.writeText(output)
     }
     return { count: inputs.length }
   } catch (error) {

@@ -2,7 +2,7 @@
 
 [English](./README.md) | [中文](./README_CN.md)
 
-A lean, performance-first MongoDB desktop GUI, powered by Electron.
+A lean MongoDB desktop client built with NSH, the system WebView and Node.js.
 
 ![AMDM light theme with an aggregation query, table results, and collection schema](./docs/screenshots/table-light.png)
 
@@ -25,15 +25,15 @@ A lean, performance-first MongoDB desktop GUI, powered by Electron.
 
 ## Run
 
+Follow the [NSH build instructions](prototypes/nsh-webview/README.md) to install the CLI and standalone Node.js. The desktop preview keeps its own profile. Writes to connected databases take effect immediately.
+
 ```bash
-pnpm install                         # install dependencies
-pnpm dev                             # launch the app with hot reload
-pnpm typecheck                       # type-check main and renderer
-pnpm test:unit                       # unit + contract tests
-pnpm build                           # production build into ./out
-pnpm dist:dir --mac --arm64          # package an unpacked Apple Silicon app
-pnpm install:mac                     # package, replace /Applications/AMDM.app, then launch
-pnpm clean                           # remove generated build files
+pnpm install --frozen-lockfile
+pnpm dev                             # start NSH, restart after source edits
+pnpm typecheck                       # check shared code and renderer types
+pnpm test:unit                       # unit and contract tests
+pnpm build                           # package the desktop in dist/nsh
+pnpm test:nsh                        # run packaged and desktop interaction tests
 ```
 
 ## Features

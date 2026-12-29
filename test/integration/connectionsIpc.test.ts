@@ -33,8 +33,6 @@ vi.mock('electron', async () => ({
   dialog: {}
 }))
 
-vi.mock('../../src/main/ipc/registerUpdatesIpc', () => ({ registerUpdatesIpc: vi.fn() }))
-
 import '../../src/preload/index'
 import { registerIpc } from '../../src/main/ipc/registerIpc'
 import { connectionStore } from '../../src/main/store/connectionStore'

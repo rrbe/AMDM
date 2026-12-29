@@ -37,16 +37,6 @@ if (!__WEB__ && navigator.platform.toLowerCase().includes('mac')) {
   document.body.classList.add('is-mac')
 }
 
-// Paint the resolved theme before React mounts so there's no flash. The default
-// preference is 'system', so resolve it from the OS here; App.tsx re-syncs to
-// the persisted preference (and keeps following the OS) once settings load.
-const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
-document.documentElement.setAttribute('data-theme', prefersDark ? 'dark' : 'light')
-
-// Resolve the UI language from the OS locale for first paint (default pref is
-// 'system'); App.tsx re-syncs to the persisted preference once settings load.
-setLanguage('system')
-
 const container = document.getElementById('root')
 if (!container) {
   throw new Error('Root element #root not found')
@@ -113,12 +103,24 @@ function WebRoot(): React.JSX.Element {
 
 const Root = __WEB__ ? WebRoot : window.location.hash === '#settings' ? SettingsWindow : App
 
-createRoot(container).render(
-  <React.StrictMode>
-    <ErrorBoundary>
-      <Suspense fallback={null}>
-        <Root />
-      </Suspense>
-    </ErrorBoundary>
-  </React.StrictMode>
-)
+// Desktop preferences are local. Resolve them before mounting either window
+// so the first editor and navigation labels use the saved theme and language.
+async function mount(root: HTMLElement): Promise<void> {
+  if (!__WEB__) await useAppStore.getState().loadSettings()
+  const { theme, language } = useAppStore.getState().settings
+  const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  document.documentElement.setAttribute('data-theme', theme === 'system' ? systemTheme : theme)
+  setLanguage(language)
+
+  createRoot(root).render(
+    <React.StrictMode>
+      <ErrorBoundary>
+        <Suspense fallback={null}>
+          <Root />
+        </Suspense>
+      </ErrorBoundary>
+    </React.StrictMode>
+  )
+}
+
+void mount(container)

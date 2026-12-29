@@ -48,10 +48,10 @@ jobs:
       # mongodb-memory-server's postinstall is intentionally not allowed
       # (allowBuilds); it would otherwise try to download mongod.
       - name: Install
-        run: pnpm install --frozen-lockfile
+        run: pnpm install -r --frozen-lockfile
 
       - name: Typecheck
-        run: pnpm typecheck
+        run: pnpm typecheck && pnpm typecheck:electron
 
       - name: Unit + contract tests
         run: pnpm test:unit

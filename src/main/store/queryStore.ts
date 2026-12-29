@@ -2,7 +2,7 @@ import { writeJson } from './writeJson'
 import { randomUUID } from 'node:crypto'
 import { readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { app } from 'electron'
+import { app } from '#desktop'
 import { deleteQueries, undoQueryDeletion } from './queryDeletion'
 import type {
   HistoryEntry,

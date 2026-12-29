@@ -29,7 +29,7 @@ await writeReport(
 )
 for (let iteration = 0; iteration < iterations; iteration++) {
   const started = performance.now()
-  const child = spawn(process.execPath, [process.env.npm_execpath, 'build'], {
+  const child = spawn(process.execPath, [process.env.npm_execpath, 'build:electron'], {
     cwd: root,
     stdio: ['ignore', 'pipe', 'pipe'],
     timeout: 120_000,

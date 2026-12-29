@@ -7,7 +7,11 @@ variable at a time. ESM/CJS is one possible comparison, not a built-in scenario.
 ## Commands
 
 ```bash
-# Production build: five complete pnpm build runs.
+# Install the optional Electron comparison tools.
+pnpm install -r --frozen-lockfile
+pnpm exec install-electron
+
+# Production build with five complete pnpm build:electron runs.
 pnpm bench:build
 pnpm bench:build --iterations 10 --output /tmp/amdm-before-build
 
@@ -42,9 +46,42 @@ Xvfb. MongoDB uses `mongodb-memory-server` with version 8.2.1 by default for run
 benchmarks; `MONGOMS_VERSION`, `MONGOMS_DOWNLOAD_DIR`, and `MONGOMS_SYSTEM_BINARY`
 can select the version/cache/local binary. Replica sets run as local processes.
 
+### Desktop comparison
+
+On macOS arm64, prepare both apps before measuring. See the
+[NSH build prerequisites](../prototypes/nsh-webview/README.md#build-and-run).
+Keep the windows visible on the same display and check the reported viewport
+and device scale before comparing results.
+
+```bash
+pnpm install -r --frozen-lockfile
+pnpm exec install-electron
+pnpm prepare:sparkle
+pnpm build:electron
+CSC_IDENTITY_AUTO_DISCOVERY=false pnpm package:dir --mac --arm64
+pnpm build:nsh
+pnpm bench:desktop --host nsh --iterations 10
+pnpm bench:desktop --host electron --iterations 10
+```
+
+The command accepts 1–25 iterations and writes raw samples and a summary to
+`dist/benchmarks/desktop-<host>` or `--output`. Electron uses its packaged
+executable. NSH runs a temporary test host with a copy of the packaged Node
+runtime and web assets. Each run uses an isolated profile and a local replica
+set with 200 documents containing nested data and 40 string fields.
+
+The first query is a single sample. Warm queries measure the time to receive
+50 documents through the desktop API. The shared scenario also enters a query
+in the editor, clicks Run and cycles through Tree, JSON and Table. It scrolls
+to the last cell and back on each cycle, recording mounted cells. View and
+scroll samples exclude the first cycle and end one animation frame after
+the expected content appears in the DOM. Synthetic DOM input measures
+interaction timing, excluding device latency. Use separate measurements
+for physical display frames, startup and memory.
+
 ## Measurements and reports
 
-- **Build:** elapsed time of the complete `pnpm build` command, including pnpm
+- **Build:** elapsed time of the complete `pnpm build:electron` command, including pnpm
   startup and both Electron Vite and mongosh bundling. Output JS/CSS byte sizes
   and one log per build are recorded. It does not measure packaging/compression.
 - **Startup:** process creation until the initial Renderer UI and preload bridge

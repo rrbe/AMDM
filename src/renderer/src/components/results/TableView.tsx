@@ -306,7 +306,7 @@ export function TableView({
     count: docs.length,
     getScrollElement: () => parentRef.current,
     estimateSize: () => fontSize + 11,
-    overscan: 12
+    overscan: 5
   })
 
   const columnLayout = useMemo(
@@ -329,7 +329,7 @@ export function TableView({
     estimateSize: (index) => columnLayout[index].width,
     getItemKey: (index) => columns[index].id,
     paddingStart: INDEX_COL_WIDTH,
-    overscan: 2,
+    overscan: 1,
     rangeExtractor: useCallback(
       (range) => {
         const indexes = new Set(defaultRangeExtractor(range))
@@ -531,6 +531,17 @@ export function TableView({
     return <div className="center-msg muted">{t('table.noDocuments')}</div>
   }
 
+  const openPreviewHint = t('table.doubleClickForFullInfo')
+  const selectRowTip = t('table.selectRowTip')
+  const bodyColumns = visibleColumns.map((item) => {
+    const { column, groupIndex } = columnLayout[item.index]
+    const style = groupStyle(item.size, groupIndex)
+    if (!hasPinnedId || item.index !== 0) {
+      style.position = 'absolute'
+      style.left = item.start
+    }
+    return { column, style }
+  })
   const totalWidth = INDEX_COL_WIDTH + columns.reduce((sum, c) => sum + widthOf(c), 0)
 
   const editDoc = editIndex !== null ? docs.at(editIndex) : undefined
@@ -642,7 +653,7 @@ export function TableView({
               className={`tbl-row${selectedRows.has(sourceIndex) ? ' selected' : ''}`}
               style={{ transform: `translateY(${vi.start + headerHeight}px)`, width: totalWidth }}
             >
-              <Tooltip content={t('table.selectRowTip')}>
+              <Tooltip content={selectRowTip}>
                 <div
                   className="tbl-td idx idx-select"
                   style={{ width: INDEX_COL_WIDTH }}
@@ -652,47 +663,35 @@ export function TableView({
                   {vi.index + 1}
                 </div>
               </Tooltip>
-              {visibleColumns.map((item) => {
-                const { column: col, groupIndex } = columnLayout[item.index]
-                const style = groupStyle(item.size, groupIndex)
-                return (
-                  <Cell
-                    key={col.id}
-                    doc={doc}
-                    column={col}
-                    style={
-                      hasPinnedId && item.index === 0
-                        ? style
-                        : { ...style, position: 'absolute', left: item.start }
-                    }
-                    selected={selectedCell?.row === sourceIndex && selectedCell?.col.id === col.id}
-                    editing={editing?.row === sourceIndex && editing?.col.id === col.id}
-                    editError={editError}
-                    openPreviewHint={t('table.doubleClickForFullInfo')}
-                    onClick={(e) => clickCell(vi.index, sourceIndex, col, e)}
-                    onOpen={(value) =>
-                      setPreview({
-                        title: col.path.join('.'),
-                        value,
-                        documentId: docHasId(doc) ? doc._id : undefined,
-                        source: docCtx
-                          ? {
-                              ...docCtx,
-                              ...(docHasId(doc) ? { id: doc._id } : {}),
-                              field: col.path
-                            }
-                          : undefined
-                      })
-                    }
-                    onCommit={(text) => void commitCell(sourceIndex, col, text)}
-                    onCancel={() => {
-                      setEditing(null)
-                      setEditError(null)
-                    }}
-                    onContextMenu={(e) => openMenu(e, sourceIndex, col)}
-                  />
-                )
-              })}
+              {bodyColumns.map(({ column: col, style }) => (
+                <Cell
+                  key={col.id}
+                  doc={doc}
+                  column={col}
+                  style={style}
+                  selected={selectedCell?.row === sourceIndex && selectedCell?.col.id === col.id}
+                  editing={editing?.row === sourceIndex && editing?.col.id === col.id}
+                  editError={editError}
+                  openPreviewHint={openPreviewHint}
+                  onClick={(e) => clickCell(vi.index, sourceIndex, col, e)}
+                  onOpen={(value) =>
+                    setPreview({
+                      title: col.path.join('.'),
+                      value,
+                      documentId: docHasId(doc) ? doc._id : undefined,
+                      source: docCtx
+                        ? { ...docCtx, ...(docHasId(doc) ? { id: doc._id } : {}), field: col.path }
+                        : undefined
+                    })
+                  }
+                  onCommit={(text) => void commitCell(sourceIndex, col, text)}
+                  onCancel={() => {
+                    setEditing(null)
+                    setEditError(null)
+                  }}
+                  onContextMenu={(e) => openMenu(e, sourceIndex, col)}
+                />
+              ))}
             </div>
           )
         })}

@@ -237,7 +237,7 @@ export function SettingsWindow({ onClose }: { onClose?: () => void }): React.JSX
   const displayedSectionId = displayedSection?.id
 
   useEffect(() => {
-    void loadSettings()
+    if (IS_WEB) void loadSettings()
     void loadUpdateState()
   }, [loadSettings, loadUpdateState])
 

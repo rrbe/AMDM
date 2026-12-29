@@ -11,8 +11,9 @@ import {
   shell,
   type BrowserWindow,
   type MessageBoxOptions,
+  type OpenDialogOptions,
   type WebContents
-} from 'electron'
+} from '#desktop'
 import { EJSON } from 'bson'
 import ExcelJS from 'exceljs'
 import type { Document } from 'mongodb'
@@ -177,7 +178,7 @@ export async function chooseExportDirectory(
     exportDirectories.set(owner, selection)
     return selection
   }
-  const options: Electron.OpenDialogOptions = {
+  const options: OpenDialogOptions = {
     title: directoryDialogTitle(),
     defaultPath,
     properties: ['openDirectory', 'createDirectory']

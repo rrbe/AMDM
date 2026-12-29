@@ -13,12 +13,16 @@ import {
   waitForUi
 } from '../test/helpers/packagedElectron.mjs'
 
+import { isolatedEnv, profilePath } from '../prototypes/nsh-webview/platform.mjs'
+
 const root = resolve(import.meta.dirname, '..')
 const diagnostics = join(root, 'dist', 'runtime-validation')
 assert.equal(JSON.parse(await readFile(join(root, 'package.json'), 'utf8')).type, 'module')
 await mkdir(diagnostics, { recursive: true })
 
-const profile = await mkdtemp(join(tmpdir(), 'amdm-esm-ci-'))
+const verifyNsh = process.argv.includes('--nsh')
+const home = await mkdtemp(join(tmpdir(), 'amdm-esm-ci-'))
+const profile = verifyNsh ? profilePath(home, isolatedEnv(home)) : home
 let replicaSet, mongo, application
 const debuggers = []
 const report = { platform: process.platform, arch: process.arch }
@@ -205,6 +209,54 @@ try {
     .filter((event) => event.method === 'Runtime.exceptionThrown')
   assert.deepEqual(report.exceptions, [])
   assertRuntimeHealthy(debuggers, application)
+  if (verifyNsh) {
+    const { runWebView } = await import('../prototypes/nsh-webview/run-ui.mjs')
+    // Use exactly the same disposable profile, with only one writer at a time.
+    const saved = await renderer.evaluate(`(async () => {
+      const target = { connectionId: 'esm-ci', database: 'esm_ci', collection: 'items' }
+      await window.api.settings.update({ theme: 'dark', language: 'en' })
+      await window.api.queries.save({ ...target, name: 'Items', code: 'db.items.find()' })
+      await window.api.schemas.analyze(target)
+      await window.api.schemas.saveDraft(target, { bsonType: 'object', required: ['n'] })
+      return (${readProfile})()
+    })()`)
+    assert.ok(saved.history.length && saved.queries.length && saved.connections.length)
+    assert.deepEqual(saved.schema.draft.required, ['n'])
+    const backup = join(home, 'desktop-credentials.json')
+    await main.evaluate(`(() => {
+      const { dialog } = process.getBuiltinModule('module').createRequire(${JSON.stringify(join(root, 'package.json'))})('electron')
+      dialog.showSaveDialog = async () => ({ canceled: false, filePath: ${JSON.stringify(backup)} })
+      return true
+    })()`)
+    const exported = await renderer.evaluate(`(async () => {
+      const fixture = await window.api.connections.save({
+        id: '', name: 'Transfer', host: '127.0.0.1:27017', useSrv: false,
+        auth: { type: 'scram', username: 'fixture' }, password: 'fixture-db-password',
+        tls: { enabled: false }, ssh: { enabled: false }
+      })
+      const result = await window.api.connectionTransfer.export({
+        ids: [fixture.id], format: 'amdm', destination: 'file', includeSecrets: true,
+        passphrase: 'fixture-transfer-passphrase'
+      })
+      await window.api.connections.delete(fixture.id)
+      return result
+    })()`)
+    assert.equal(exported.count, 1, JSON.stringify(exported))
+    assert.doesNotMatch(
+      await readFile(backup, 'utf8'),
+      /fixture-db-password|fixture-transfer-passphrase/
+    )
+    for (const client of debuggers) client.close()
+    await application.stop()
+    const reopened = await runWebView(home, readProfile, { backup })
+    assert.deepEqual(reopened, saved)
+    assert.doesNotMatch(
+      await readFile(join(profile, 'connections.json'), 'utf8'),
+      /fixture-db-password|plain:/
+    )
+    report.nshCredentialTransfer = true
+    report.nshProfile = true
+  }
   console.log(JSON.stringify(report, null, 2))
 } finally {
   for (const client of debuggers) client.close()
@@ -213,5 +265,42 @@ try {
   await writeFile(join(diagnostics, 'report.json'), JSON.stringify(report, null, 2))
   await mongo?.close()
   await replicaSet?.stop()
-  await rm(profile, { recursive: true, force: true })
+  await rm(home, { recursive: true, force: true })
+}
+
+// Executed in both renderers, using the shared public desktop contract.
+async function readProfile(transfer) {
+  const { api } = window
+  const target = { connectionId: 'esm-ci', database: 'esm_ci', collection: 'items' }
+  const snapshot = {
+    settings: await api.settings.get(),
+    connections: await api.connections.list(),
+    history: await api.history.list(),
+    queries: await api.queries.list(),
+    schema: await api.schemas.get(target)
+  }
+  if (transfer) {
+    const locked = await api.connectionTransfer.preview({})
+    if (!locked.needsPassword || locked.rows.length) throw new Error('Expected an encrypted backup')
+    const preview = await api.connectionTransfer.preview({
+      token: locked.token,
+      passphrase: 'fixture-transfer-passphrase'
+    })
+    if (
+      !preview.rows[0]?.config?.hasPassword ||
+      JSON.stringify(preview).includes('fixture-db-password')
+    )
+      throw new Error('Expected a redacted connection preview')
+    const imported = await api.connectionTransfer.apply({
+      token: preview.token,
+      entries: [{ index: 0 }]
+    })
+    const connection = imported.connections?.find((c) => c.name === 'Transfer')
+    if (!connection?.hasPassword || connection.password)
+      throw new Error('Expected protected credentials')
+    const uri = await api.connections.buildUri(connection, { includePassword: true })
+    if (new URL(uri).password !== 'fixture-db-password')
+      throw new Error('Transferred password mismatch')
+  }
+  return snapshot
 }

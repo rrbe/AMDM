@@ -1,4 +1,4 @@
-import { BrowserWindow, dialog, ipcMain } from 'electron'
+import { BrowserWindow, dialog, ipcMain, type OpenDialogOptions, type WebContents } from '#desktop'
 import { homedir } from 'node:os'
 import { recordShellHistory } from '../../shared/shellHistory'
 import { IPC } from '../../shared/ipc'
@@ -58,12 +58,10 @@ import {
   revealExportedFile
 } from '../io/exporter'
 import { cancelImport, importData } from '../io/importer'
-import { registerUpdatesIpc } from './registerUpdatesIpc'
-import { updateSparkleLanguage } from '../sparkle'
 import { registerConnectionTransferIpc } from './registerConnectionTransferIpc'
 
 async function withRenderer<T>(
-  owner: Electron.WebContents,
+  owner: WebContents,
   run: (signal: AbortSignal) => Promise<T>
 ): Promise<T> {
   const controller = new AbortController()
@@ -155,7 +153,10 @@ function buildConnectionUri(input: ConnectionInput, includePassword: boolean): s
   })
 }
 
-export function registerIpc(openSettingsWindow: (owner: BrowserWindow) => void): void {
+export function registerIpc(
+  openSettingsWindow: (owner: BrowserWindow) => void,
+  onLanguageChange?: () => void
+): void {
   registerConnectionTransferIpc()
   sessionManager.onStatusChanged((status) => {
     for (const window of BrowserWindow.getAllWindows()) {
@@ -194,7 +195,7 @@ export function registerIpc(openSettingsWindow: (owner: BrowserWindow) => void):
   // dialog does not expand it).
   ipcMain.handle(IPC.dialogOpenFile, async (_e, opts?: OpenFileOptions) => {
     const defaultPath = opts?.defaultPath?.replace(/^~(?=$|[/\\])/, homedir())
-    const o: Electron.OpenDialogOptions = {
+    const o: OpenDialogOptions = {
       properties: ['openFile'],
       title: opts?.title,
       defaultPath,
@@ -266,7 +267,7 @@ export function registerIpc(openSettingsWindow: (owner: BrowserWindow) => void):
   )
 
   // shell — run, then record an automatic history entry
-  const shellOwners = new WeakSet<Electron.WebContents>()
+  const shellOwners = new WeakSet<WebContents>()
   ipcMain.handle(IPC.shellExecute, async (event, req: ShellRequest) => {
     if (!shellOwners.has(event.sender)) {
       shellOwners.add(event.sender)
@@ -363,10 +364,8 @@ export function registerIpc(openSettingsWindow: (owner: BrowserWindow) => void):
   ipcMain.handle(IPC.settingsGet, () => settingsStore.get())
   ipcMain.handle(IPC.settingsUpdate, (_e, patch: Partial<AppSettings>) => {
     const settings = settingsStore.update(patch)
-    if (patch.language !== undefined) updateSparkleLanguage()
+    if (patch.language !== undefined) onLanguageChange?.()
     if (patch.historyLimit !== undefined) queryStore.trimHistory(settings.historyLimit)
     return settings
   })
-
-  registerUpdatesIpc()
 }

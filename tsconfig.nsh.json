@@ -1,0 +1,18 @@
+{
+  "extends": "./tsconfig.node.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "customConditions": ["nsh"]
+  },
+  "include": [
+    "prototypes/nsh-webview/server.mjs",
+    "prototypes/nsh-webview/browser.mjs",
+    "src/main/workers/**/*.ts",
+    "src/preload/desktopApi.ts",
+    "src/shared/**/*",
+    "src/web/**/*",
+    "vite.desktop.config.ts",
+    "vite.web.config.mts",
+    "vite.web-server.config.mts"
+  ]
+}

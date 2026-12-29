@@ -8,24 +8,50 @@ const SAMPLE_ROWS = 50
 const SAMPLE_CELLS = 2_000
 export const MAX_AUTO_WIDTH = 360
 
+// Result snapshots are immutable. Retain only the latest measurement per live
+// snapshot so switching views doesn't reformat and measure the same cells.
+const measurements = new WeakMap<
+  ResultRows,
+  {
+    headerFont: string
+    bodyFont: string
+    timeZone?: string
+    widths: ReadonlyMap<string, number>
+  }
+>()
+
 export function measureTableColumnWidths(
   columns: TableColumn[],
   docs: ResultRows,
   fontSize: number,
   timeZone?: string
-): Map<string, number> {
+): ReadonlyMap<string, number> {
   const widths = new Map<string, number>()
   if (!columns.length) return widths
 
-  const context = document.createElement('canvas').getContext('2d')!
   const style = getComputedStyle(document.documentElement)
-  context.font = `500 ${style.getPropertyValue('--fs-sm')} ${style.getPropertyValue('--font-ui')}`
+  const headerFont = `500 ${style.getPropertyValue('--fs-sm')} ${style.getPropertyValue('--font-ui')}`
+  const bodyFont = `${fontSize}px ${style.getPropertyValue('--font-mono')}`
+  const cached = measurements.get(docs)
+  // Column IDs encode the full path, including the label. Order doesn't affect sampling.
+  if (
+    cached &&
+    cached.headerFont === headerFont &&
+    cached.bodyFont === bodyFont &&
+    cached.timeZone === timeZone &&
+    cached.widths.size === columns.length &&
+    columns.every((column) => cached.widths.has(column.id))
+  )
+    return cached.widths
+
+  const context = document.createElement('canvas').getContext('2d')!
+  context.font = headerFont
   for (const column of columns) {
     // The header reserves 28px padding, a 13px sort icon, a 6px gap and a 1px border.
     widths.set(column.id, Math.ceil(context.measureText(inlineText(column.label)).width) + 48)
   }
 
-  context.font = `${fontSize}px ${style.getPropertyValue('--font-mono')}`
+  context.font = bodyFont
   const sampleSize = Math.min(
     docs.length,
     SAMPLE_ROWS,
@@ -61,5 +87,7 @@ export function measureTableColumnWidths(
     const typicalWidth = samples[Math.ceil(samples.length * 0.9) - 1] ?? 0
     widths.set(column.id, Math.max(widths.get(column.id)!, typicalWidth))
   }
+  if (document.fonts.status === 'loaded')
+    measurements.set(docs, { headerFont, bodyFont, timeZone, widths })
   return widths
 }
