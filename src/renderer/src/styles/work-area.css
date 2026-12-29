@@ -413,7 +413,15 @@
   height: 100%;
   position: relative;
   overflow: hidden;
-  background: var(--surface-inset);
+}
+/* Paint the saved palette from the first frame, while CodeMirror attaches its theme. */
+.editor-wrap,
+.editor-wrap .cm-editor,
+.editor-wrap .cm-gutters {
+  background-color: var(--editor-background);
+}
+.editor-wrap .cm-editor {
+  color: var(--editor-foreground);
 }
 /* CodeMirror (height="100%") fills the resizable wrap and scrolls internally.
    The react-codemirror container div is auto-height by default, so 100% would
