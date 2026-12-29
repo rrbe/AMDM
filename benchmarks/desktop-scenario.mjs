@@ -29,8 +29,15 @@ export async function desktopScenario(iterations) {
     scroll: [],
   }
   check(typeof window.require === 'undefined' && typeof window.process === 'undefined', 'Node exposed to UI')
-  const dark = () => getComputedStyle($('.cm-editor')).backgroundColor === 'rgb(27, 27, 30)'
-  check(document.documentElement.dataset.theme === 'dark' && dark(), 'Expected Pine dark editor')
+  function checkDarkEditor() {
+    const theme = document.documentElement.dataset.theme
+    const style = getComputedStyle($('.cm-editor'))
+    const background = style.backgroundColor
+    const palette = style.getPropertyValue('--editor-background').trim()
+    check(theme === 'dark' && background === 'rgb(27, 27, 30)',
+      'Expected Pine dark editor, got ' + JSON.stringify({ theme, background, palette, userAgent: navigator.userAgent }))
+  }
+  checkDarkEditor()
   for (const view of ['Saved', 'History', 'Data']) {
     const button = $('.explorer-nav [aria-label="' + view + '"]')
     button.click()
@@ -124,6 +131,6 @@ export async function desktopScenario(iterations) {
     () =>
       $('.result-range')?.textContent.endsWith('100') && $('.tbl-row')?.textContent.includes('value-50-0'),
   )
-  check(dark(), 'Editor changed theme')
+  checkDarkEditor()
   return report
 }
