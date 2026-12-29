@@ -15,6 +15,7 @@ type InputProps = ComponentPropsWithRef<typeof BaseInput>
 export function Input({ className, ...props }: InputProps): React.JSX.Element {
   return (
     <BaseInput
+      autoCorrect="off"
       {...props}
       className={cn(
         'flex h-[38px] w-full rounded-[var(--radius-control)] border border-transparent bg-[var(--surface-control)] px-3 text-[13px] text-foreground outline-none transition-[border-color,background-color,box-shadow] placeholder:text-[var(--text-muted)] hover:bg-[var(--surface-chrome)] focus-visible:border-[var(--separator-strong)] focus-visible:bg-[var(--surface-elevated)] focus-visible:[outline:3px_solid_var(--focus-soft)] focus-visible:shadow-none disabled:cursor-default disabled:opacity-55',

@@ -58,6 +58,7 @@ export function FieldSelect(props: FieldSelectProps): React.JSX.Element {
   const content = (
     <div className={cn('flex min-h-0 flex-col gap-2', className)}>
       <Combobox.Input
+        autoCorrect="off"
         ref={inputRef}
         render={<Input className="h-7 text-xs" />}
         aria-label={t('result.searchFields')}

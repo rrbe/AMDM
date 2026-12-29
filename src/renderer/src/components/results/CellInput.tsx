@@ -35,6 +35,7 @@ export function CellInput({ initial, error, onCommit, onCancel }: CellInputProps
   return (
     <Tooltip content={error ?? undefined}>
       <input
+        autoCorrect="off"
         ref={ref}
         className={error ? 'cell-edit-input invalid' : 'cell-edit-input'}
         defaultValue={initial}

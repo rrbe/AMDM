@@ -92,6 +92,7 @@ export function DocEditor({ connectionId, database, collection, id, onClose }: D
       }
     >
       <textarea
+        autoCorrect="off"
         className="doc-edit-area"
         spellCheck={false}
         value={text ?? ''}

@@ -547,6 +547,7 @@ export function ExportModal({ source, onClose }: ExportModalProps): React.JSX.El
           <div className="form-row">
             <label htmlFor="export-query">{t('io.queryFilter')}</label>
             <textarea
+              autoCorrect="off"
               disabled={running}
               id="export-query"
               className="io-query"

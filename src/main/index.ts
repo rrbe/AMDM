@@ -40,6 +40,7 @@ function openSettingsWindow(owner: BrowserWindow): void {
       preload: join(import.meta.dirname, '../preload/index.mjs'),
       contextIsolation: true,
       nodeIntegration: false,
+      spellcheck: false,
       sandbox: false
     }
   })
@@ -85,6 +86,7 @@ function createWindow(): void {
       preload: join(import.meta.dirname, '../preload/index.mjs'),
       contextIsolation: true,
       nodeIntegration: false,
+      spellcheck: false,
       sandbox: false
     }
   })
