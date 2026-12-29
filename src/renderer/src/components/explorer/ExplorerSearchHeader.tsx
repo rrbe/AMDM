@@ -48,6 +48,7 @@ export function ExplorerSearchHeader({
         <div className="explorer-search" inert={!searchOpen} aria-hidden={!searchOpen}>
           <Search size={14} aria-hidden />
           <input
+            autoCorrect="off"
             ref={searchInputRef}
             value={search}
             onChange={(event) => onSearch(event.target.value)}
