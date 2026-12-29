@@ -207,12 +207,6 @@ describe('explorer catalog rows', () => {
       expanded: new Set(),
       loading: new Set()
     }
-    const actions = {
-      toggleNode: vi.fn(),
-      setActiveConnection: vi.fn(),
-      browseCollection: vi.fn(),
-      inspectIndex: vi.fn()
-    }
     expect(flattenCatalog('c1', catalog, 'alphaDesc', true).map((row) => row.label)).toEqual([
       'z',
       'a',

@@ -121,7 +121,7 @@ describe('tabular export streaming core', () => {
     await workbook.xlsx.readFile(file)
     const worksheet = workbook.worksheets[0]
     expect(worksheet.name).toBe('sales 2026')
-    expect(worksheet.getRow(1).values).toEqual([, 'count', 'createdAt'])
+    expect(worksheet.getRow(1).values).toEqual([undefined, 'count', 'createdAt'])
     expect(worksheet.getCell('A2').value).toBe(3)
     expect(worksheet.getCell('B2').value).toEqual(new Date('2026-08-14T00:00:00.000Z'))
   })

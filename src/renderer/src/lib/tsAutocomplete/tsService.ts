@@ -106,7 +106,8 @@ export function diagnose(code: string, context: TsDiagnosticContext): TsDiagnost
     const argument = match[2]
     if (
       match[1] === 'use'
-        ? /[/\\. "\u0000]/u.test(argument)
+        ? // oxlint-disable-next-line no-control-regex -- Database names cannot contain NUL.
+          /[/\\. "\u0000]/u.test(argument)
         : !/^(dbs|databases|collections|tables|users|roles|profile|logs|log\s+\S+)$/.test(argument)
     )
       continue

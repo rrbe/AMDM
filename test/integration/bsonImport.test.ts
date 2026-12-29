@@ -5,7 +5,7 @@
  * docOps. Exercises the real file round-trip (writeFileSync → readFileSync →
  * decodeBsonFile → insertMany), which is what importBson does after the dialog.
  */
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { assert, afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -66,14 +66,15 @@ describe('native BSON import', () => {
     const back = await db
       .collection('c')
       .findOne({ _id: oid }, { promoteValues: false, promoteLongs: false, promoteBuffers: false })
-    expect(back?.s).toBe('hello')
-    expect((back?.i as Int32)._bsontype).toBe('Int32')
-    expect((back?.l as Long).toString()).toBe('9007199254740993')
-    expect((back?.dec as Decimal128).toString()).toBe('3.14')
-    expect(Buffer.from((back?.bin as Binary).buffer).toString()).toBe('xyz')
-    expect(back?.d).toBeInstanceOf(Date)
-    expect((back?.arr as unknown[]).map(Number)).toEqual([1, 2, 3])
-    expect(back?.nested).toEqual({ a: { b: 'c' } })
+    assert.isNotNull(back)
+    expect(back.s).toBe('hello')
+    expect((back.i as Int32)._bsontype).toBe('Int32')
+    expect((back.l as Long).toString()).toBe('9007199254740993')
+    expect((back.dec as Decimal128).toString()).toBe('3.14')
+    expect(Buffer.from((back.bin as Binary).buffer).toString()).toBe('xyz')
+    expect(back.d).toBeInstanceOf(Date)
+    expect((back.arr as unknown[]).map(Number)).toEqual([1, 2, 3])
+    expect(back.nested).toEqual({ a: { b: 'c' } })
     expect(await db.collection('c').findOne({ _id: 'string-id' })).toMatchObject({ n: 0 })
   })
 

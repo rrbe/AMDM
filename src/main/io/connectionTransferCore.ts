@@ -188,6 +188,7 @@ function obj(value: unknown): Obj {
 }
 function string(value: unknown, fallback = '', max = 8192): string {
   if (value === undefined) return fallback
+  // oxlint-disable-next-line no-control-regex -- Reject control characters in imported connection fields.
   if (typeof value !== 'string' || value.length > max || /[\x00-\x1f\x7f]/.test(value))
     fail('invalidConnection')
   return value
@@ -517,6 +518,7 @@ export function mongoUriForTransfer(input: ConnectionInput, includeSecrets: bool
 }
 
 function fromUri(value: unknown, warnings: string[]): ConnectionInput {
+  // oxlint-disable-next-line no-control-regex -- Reject control characters in imported URIs.
   if (typeof value !== 'string' || /[\x00-\x20\x7f#]/.test(value)) fail('invalidUri')
   try {
     const parsed = parseMongoUri(value)

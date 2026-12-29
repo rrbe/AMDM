@@ -100,7 +100,7 @@ export class WebStore implements ConnectionSource {
         queries: parsed.queries ?? [],
         history: parsed.history ?? [],
         schemas: parsed.schemas ?? {},
-        settings: { ...DEFAULT_SETTINGS, ...(parsed.settings ?? {}) }
+        settings: { ...DEFAULT_SETTINGS, ...parsed.settings }
       }
     }
     if (this.users.size >= 100) this.users.delete(this.users.keys().next().value!)

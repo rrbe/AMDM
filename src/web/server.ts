@@ -139,6 +139,7 @@ function userFrom(req: IncomingMessage): string {
   const raw = req.headers['x-forwarded-user']
   if (typeof raw !== 'string') throw new Error('Authentication required.')
   const user = raw.trim()
+  // oxlint-disable-next-line no-control-regex -- Reject control characters in authenticated user IDs.
   if (!user || user.length > 256 || /[\u0000-\u001f\u007f]/.test(user)) {
     throw new Error('Invalid authenticated user.')
   }

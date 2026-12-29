@@ -106,7 +106,7 @@ test(
       assert.deepEqual(initialWorkers, [])
       assert.ok(!initial.some((resource) => /SettingsWindow|SavedQueriesPanel/.test(resource.url)))
       assert.equal(initial.find((resource) => /\/index-.*\.js$/.test(resource.url))?.encoding, 'br')
-      assert.equal(initial.find((resource) => /\.css$/.test(resource.url))?.encoding, 'br')
+      assert.equal(initial.find((resource) => resource.url.endsWith('.css'))?.encoding, 'br')
       await main.evaluate(
         'setTimeout(()=>{globalThis.loadingWindow.show();globalThis.loadingWindow.focus();globalThis.loadingWindow.webContents.focus()},0);true'
       )

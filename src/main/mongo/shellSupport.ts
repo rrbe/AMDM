@@ -129,7 +129,7 @@ function withReadOptions(
   if (!signal && !timeoutMS) return options
   return {
     ...(timeoutMS ? { maxTimeMS: timeoutMS } : {}),
-    ...(options ?? {}),
+    ...options,
     ...(signal ? { signal } : {})
   }
 }

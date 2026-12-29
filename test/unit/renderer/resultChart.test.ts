@@ -337,7 +337,7 @@ describe('result chart data', () => {
       ],
       config
     )
-    expect(result.points[0].values[0].value).toBeCloseTo(3.2345678901234567)
+    expect(result.points[0].values[0].value).toBeCloseTo(3.234567890123457)
     expect(result.approximate).toBe(1)
     expect(
       prepareChart(

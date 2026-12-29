@@ -724,7 +724,7 @@ describe('console output capture (print / printjson / console.*)', () => {
           l.kind === 'json' && l.source === 'db.nums.find({}).sort({ n: 1 }).forEach(printjson)'
       )
     ).toBe(true)
-    expect((r.output?.[0].data as { n: unknown }).n).toEqual({ $numberInt: '1' })
+    expect(r.output?.[0].data).toMatchObject({ n: { $numberInt: '1' } })
   })
 
   it('documents results carry output alongside the docs', async () => {

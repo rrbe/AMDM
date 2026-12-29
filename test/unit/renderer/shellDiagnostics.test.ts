@@ -61,7 +61,7 @@ describe('Query syntax and method diagnostics', () => {
     'db.users.insertOne({ name: "Ada" })',
     'const value = { n: 1, n: 2 }; db.users.find({ n: 1, n: 2 })',
     'const source = "db.users.fidn()"; // db.users.fidn()\n/* db.users.fidn() */',
-    'const pattern = /db\.users\.fidn/; const text = `db.users.fidn()`'
+    'const pattern = /db\\.users\\.fidn/; const text = `db.users.fidn()`'
   ])('accepts valid JavaScript and Mongosh: %s', (code) => {
     expect(errors(code)).toEqual([])
   })
