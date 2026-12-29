@@ -7,7 +7,11 @@ variable at a time. ESM/CJS is one possible comparison, not a built-in scenario.
 ## Commands
 
 ```bash
-# Production build: five complete pnpm build runs.
+# Install the optional Electron comparison tools.
+pnpm install -r --frozen-lockfile
+pnpm exec install-electron
+
+# Production build with five complete pnpm build:electron runs.
 pnpm bench:build
 pnpm bench:build --iterations 10 --output /tmp/amdm-before-build
 
@@ -50,7 +54,10 @@ Keep the windows visible on the same display and check the reported viewport
 and device scale before comparing results.
 
 ```bash
-pnpm build
+pnpm install -r --frozen-lockfile
+pnpm exec install-electron
+pnpm prepare:sparkle
+pnpm build:electron
 CSC_IDENTITY_AUTO_DISCOVERY=false pnpm package:dir --mac --arm64
 pnpm build:nsh
 pnpm bench:desktop --host nsh --iterations 10
@@ -74,7 +81,7 @@ for physical display frames, startup and memory.
 
 ## Measurements and reports
 
-- **Build:** elapsed time of the complete `pnpm build` command, including pnpm
+- **Build:** elapsed time of the complete `pnpm build:electron` command, including pnpm
   startup and both Electron Vite and mongosh bundling. Output JS/CSS byte sizes
   and one log per build are recorded. It does not measure packaging/compression.
 - **Startup:** process creation until the initial Renderer UI and preload bridge
