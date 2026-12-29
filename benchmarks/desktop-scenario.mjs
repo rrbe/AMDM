@@ -29,15 +29,27 @@ export async function desktopScenario(iterations) {
     scroll: [],
   }
   check(typeof window.require === 'undefined' && typeof window.process === 'undefined', 'Node exposed to UI')
-  function checkDarkEditor() {
-    const theme = document.documentElement.dataset.theme
-    const style = getComputedStyle($('.cm-editor'))
-    const background = style.backgroundColor
-    const palette = style.getPropertyValue('--editor-background').trim()
-    check(theme === 'dark' && background === 'rgb(27, 27, 30)',
-      'Expected Pine dark editor, got ' + JSON.stringify({ theme, background, palette, userAgent: navigator.userAgent }))
+  function editorSample() {
+    // A transparent CodeMirror layer shows its parent. Check the surface
+    // behind the text, including the gutter, from the first visible frame.
+    const editor = $('.editor-wrap .cm-editor')
+    const layers = []
+    for (let node = editor; node; node = node.parentElement) {
+      const style = getComputedStyle(node)
+      layers.push({ element: node.className, background: style.backgroundColor })
+      if (style.backgroundColor !== 'rgba(0, 0, 0, 0)') break
+    }
+    return {
+      theme: document.documentElement.dataset.theme,
+      palette: getComputedStyle(editor).getPropertyValue('--editor-background').trim(),
+      gutter: getComputedStyle(editor.querySelector('.cm-gutters')).backgroundColor,
+      layers,
+      forcedColors: matchMedia('(forced-colors: active)').matches,
+    }
   }
-  checkDarkEditor()
+  const samples = [editorSample()]
+  await frame()
+  samples.push(editorSample())
   for (const view of ['Saved', 'History', 'Data']) {
     const button = $('.explorer-nav [aria-label="' + view + '"]')
     button.click()
@@ -131,6 +143,11 @@ export async function desktopScenario(iterations) {
     () =>
       $('.result-range')?.textContent.endsWith('100') && $('.tbl-row')?.textContent.includes('value-50-0'),
   )
-  checkDarkEditor()
+  samples.push(editorSample())
+  const expected = 'rgb(27, 27, 30)'
+  check(samples.every((s) => s.theme === 'dark' && s.layers.at(-1).background === expected &&
+    [expected, 'rgba(0, 0, 0, 0)'].includes(s.gutter)),
+    'Expected Pine dark editor and gutter, got ' + JSON.stringify(samples))
+  report.editor = samples
   return report
 }
