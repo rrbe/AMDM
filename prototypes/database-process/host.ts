@@ -14,7 +14,11 @@ export async function launchDatabaseProcess() {
         child: resolve('prototypes/database-process/child.ts'),
         'serializer.worker': resolve('src/main/workers/serializer.worker.ts')
       },
-      bundle: true, platform: 'node', format: 'esm', packages: 'external', outdir: directory
+      bundle: true,
+      platform: 'node',
+      format: 'esm',
+      packages: 'external',
+      outdir: directory
     })
   } catch (error) {
     await cleanup()
@@ -22,7 +26,8 @@ export async function launchDatabaseProcess() {
   }
 
   const child = fork(join(directory, 'child.js'), [], {
-    serialization: 'advanced', execArgv: [],
+    serialization: 'advanced',
+    execArgv: [],
     env: { ...process.env, TMPDIR: directory, TEMP: directory, TMP: directory }
   })
   const pending = new Map<number, { resolve(value: unknown): void; reject(error: Error): void }>()
@@ -46,7 +51,8 @@ export async function launchDatabaseProcess() {
   }).then(cleanup)
 
   function call<K extends keyof Commands>(
-    method: K, ...args: Parameters<Commands[K]>
+    method: K,
+    ...args: Parameters<Commands[K]>
   ): Promise<Awaited<ReturnType<Commands[K]>>> {
     if (!child.connected) return Promise.reject(new Error('Database process exited'))
     const id = ++sequence
@@ -54,7 +60,10 @@ export async function launchDatabaseProcess() {
     // of its calls together, so never replay a potentially committed write.
     const deadline = setTimeout(() => child.kill('SIGKILL'), 15_000)
     return new Promise<Awaited<ReturnType<Commands[K]>>>((resolve, reject) => {
-      pending.set(id, { resolve: (value) => resolve(value as Awaited<ReturnType<Commands[K]>>), reject })
+      pending.set(id, {
+        resolve: (value) => resolve(value as Awaited<ReturnType<Commands[K]>>),
+        reject
+      })
       child.send({ id, method, args }, (error) => {
         if (error) {
           pending.delete(id)

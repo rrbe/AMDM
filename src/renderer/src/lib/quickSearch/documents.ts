@@ -64,7 +64,10 @@ export function catalogSearchDocuments(
   return { documents, destinations }
 }
 
-export function tabSearchDocuments(tabs: QueryTab[], connections: ConnectionConfig[]): SearchDocument[] {
+export function tabSearchDocuments(
+  tabs: QueryTab[],
+  connections: ConnectionConfig[]
+): SearchDocument[] {
   const names = new Map(connections.map((connection) => [connection.id, connection.name]))
   return tabs.flatMap((tab, index) => {
     const label = tabLabel(tab, index)
@@ -83,7 +86,9 @@ export function tabSearchDocuments(tabs: QueryTab[], connections: ConnectionConf
     for (const result of tab.results) {
       const connectionId = result.query?.connectionId ?? tab.connectionId ?? undefined
       const consoleOnly =
-        result.result.kind === 'value' && result.result.data == null && !!result.result.output?.length
+        result.result.kind === 'value' &&
+        result.result.data == null &&
+        !!result.result.output?.length
       const kind = consoleOnly
         ? i18n.t('result.view.console')
         : i18n.t(
@@ -134,7 +139,11 @@ export function storedSearchDocuments(
     id: searchId('saved', query.id),
     group: 'saved',
     label: query.name,
-    detail: [query.folder, names.get(query.connectionId ?? '') ?? query.connectionId, query.database]
+    detail: [
+      query.folder,
+      names.get(query.connectionId ?? '') ?? query.connectionId,
+      query.database
+    ]
       .filter(Boolean)
       .join(' / '),
     code: query.code,
@@ -142,7 +151,10 @@ export function storedSearchDocuments(
     updatedAt: query.updatedAt
   }))
   // Code strings remain keys; no normalized-code equivalence is introduced.
-  const grouped = new Map<string, Map<string, Map<string, { newest: HistoryEntry; visits: string[] }>>>()
+  const grouped = new Map<
+    string,
+    Map<string, Map<string, { newest: HistoryEntry; visits: string[] }>>
+  >()
   for (const entry of history) {
     let databases = grouped.get(entry.connectionId)
     if (!databases) grouped.set(entry.connectionId, (databases = new Map()))

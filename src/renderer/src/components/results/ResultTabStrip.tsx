@@ -4,7 +4,11 @@ import { useTranslation } from 'react-i18next'
 import { useAppStore } from '@renderer/store/useAppStore'
 import { resultTabLabel, type ResultTab } from '@renderer/lib/tabs'
 import { formatRelativeQueryTime } from '@renderer/lib/queryTime'
-import { isAppShortcutEnabled, isMacPlatform, tabShortcutLabel } from '@renderer/lib/keyboardShortcuts'
+import {
+  isAppShortcutEnabled,
+  isMacPlatform,
+  tabShortcutLabel
+} from '@renderer/lib/keyboardShortcuts'
 import { ContextMenu } from '@renderer/components/ContextMenu'
 import { DocumentTabStrip } from '@renderer/components/common/DocumentTabStrip'
 import { DocumentTab } from '@renderer/components/common/DocumentTab'
@@ -29,7 +33,11 @@ export function ResultTabStrip({
   const closeResultTab = useAppStore((s) => s.closeResultTab)
   const setResultTabPinned = useAppStore((s) => s.setResultTabPinned)
   const tabShortcutsEnabled = useAppStore((s) =>
-    isAppShortcutEnabled(s.settings.keyboardShortcutsEnabled, s.settings.disabledKeyboardShortcuts, 'contextualTabs')
+    isAppShortcutEnabled(
+      s.settings.keyboardShortcutsEnabled,
+      s.settings.disabledKeyboardShortcuts,
+      'contextualTabs'
+    )
   )
   const stripRef = useRef<HTMLDivElement>(null)
   const [menu, setMenu] = useState<{ x: number; y: number; tabId: string } | null>(null)
@@ -54,7 +62,9 @@ export function ResultTabStrip({
                 <span className="result-tab-compact-label">{r.seq}</span>
               </>
             }
-            tooltip={query ? () => <span data-result-tab-query="">{query.code}</span> : resultTabLabel(r)}
+            tooltip={
+              query ? () => <span data-result-tab-query="">{query.code}</span> : resultTabLabel(r)
+            }
             tooltipFooter={() => (
               <div className="flex flex-col gap-1">
                 <span data-result-tab-time="">
@@ -67,15 +77,23 @@ export function ResultTabStrip({
             onSelect={() => setActiveResultTab(r.id)}
             onClose={r.pinned ? undefined : () => closeResultTab(r.id)}
             status={r.pinned ? <Pin size={12} /> : undefined}
-            statusAction={r.pinned ? {
-              label: t('result.unpinTab'),
-              onClick: () => setResultTabPinned(r.id, false)
-            } : undefined}
+            statusAction={
+              r.pinned
+                ? {
+                    label: t('result.unpinTab'),
+                    onClick: () => setResultTabPinned(r.id, false)
+                  }
+                : undefined
+            }
             onContextMenu={(event) => {
               event.preventDefault()
               setMenu({ x: event.clientX, y: event.clientY, tabId: r.id })
             }}
-            shortcut={tabShortcutsEnabled ? tabShortcutLabel(index, results.length, true, isMacPlatform()) : undefined}
+            shortcut={
+              tabShortcutsEnabled
+                ? tabShortcutLabel(index, results.length, true, isMacPlatform())
+                : undefined
+            }
             showShortcutHint={showShortcutHints}
           />
         )
@@ -100,7 +118,8 @@ export function ResultTabStrip({
             {
               label: t('shell.closeTabsToRight'),
               disabled: !results.slice(menuIndex + 1).some((result) => !result.pinned),
-              onClick: () => results.slice(menuIndex + 1).forEach((result) => closeResultTab(result.id))
+              onClick: () =>
+                results.slice(menuIndex + 1).forEach((result) => closeResultTab(result.id))
             },
             {
               label: t('shell.closeAllTabs'),

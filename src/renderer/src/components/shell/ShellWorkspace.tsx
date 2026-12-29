@@ -52,7 +52,12 @@ const ShellEditor = lazy(async () => ({ default: (await import('./ShellEditor'))
  * Run), the lazy CodeMirror editor, and the result panel below. Each tab owns
  * its own code/result/db/run state (see the store's `tabs`).
  */
-export function ShellWorkspace({ shortcutHints, onSearch, onQuickSearch, onExport }: {
+export function ShellWorkspace({
+  shortcutHints,
+  onSearch,
+  onQuickSearch,
+  onExport
+}: {
   shortcutHints: ShortcutHintModifier | null
   onSearch: () => void
   onQuickSearch: () => void
@@ -115,7 +120,13 @@ export function ShellWorkspace({ shortcutHints, onSearch, onQuickSearch, onExpor
       const dataIndex = dataTabDigitIndex(event, isMac)
       const queryDirection = queryTabDirection(event)
       const dataDirection = dataTabDirection(event, isMac)
-      if (queryIndex == null && dataIndex == null && queryDirection == null && dataDirection == null) return
+      if (
+        queryIndex == null &&
+        dataIndex == null &&
+        queryDirection == null &&
+        dataDirection == null
+      )
+        return
       const resultShortcut = dataIndex != null || dataDirection != null
       const tabs = resultShortcut ? getActiveTab(state).results : state.tabs
       const activeId = resultShortcut ? getActiveTab(state).activeResultId : state.activeTabId
@@ -125,7 +136,8 @@ export function ShellWorkspace({ shortcutHints, onSearch, onQuickSearch, onExpor
       const index =
         digit === 8
           ? tabs.length - 1
-          : (digit ?? (tabs.findIndex((tab) => tab.id === activeId) + direction! + tabs.length) % tabs.length)
+          : (digit ??
+            (tabs.findIndex((tab) => tab.id === activeId) + direction! + tabs.length) % tabs.length)
       const tab = tabs[index]
       if (!tab) return
       event.preventDefault()
@@ -168,7 +180,9 @@ export function ShellWorkspace({ shortcutHints, onSearch, onQuickSearch, onExpor
                   {t(stopping ? 'shell.stopping' : 'shell.stopTip')}
                 </Button>
               ) : (
-                <Tooltip content={`${t('shell.runTip')} · ${isMacPlatform() ? '⌘Enter' : 'Ctrl+Enter'}`}>
+                <Tooltip
+                  content={`${t('shell.runTip')} · ${isMacPlatform() ? '⌘Enter' : 'Ctrl+Enter'}`}
+                >
                   <Button
                     variant="primary"
                     aria-disabled={busy}
@@ -183,7 +197,9 @@ export function ShellWorkspace({ shortcutHints, onSearch, onQuickSearch, onExpor
                   </Button>
                 </Tooltip>
               )}
-              <Tooltip content={`${t('shell.explainBtn')} · ${isMacPlatform() ? '⌘⇧E' : 'Ctrl+Shift+E'}`}>
+              <Tooltip
+                content={`${t('shell.explainBtn')} · ${isMacPlatform() ? '⌘⇧E' : 'Ctrl+Shift+E'}`}
+              >
                 <button
                   className="work-icon-btn"
                   aria-disabled={busy}
@@ -197,7 +213,9 @@ export function ShellWorkspace({ shortcutHints, onSearch, onQuickSearch, onExpor
                   </ShortcutHint>
                 </button>
               </Tooltip>
-              <Tooltip content={`${t('shell.menu.format')} · ${isMacPlatform() ? '⌘⇧F' : 'Ctrl+Shift+F'}`}>
+              <Tooltip
+                content={`${t('shell.menu.format')} · ${isMacPlatform() ? '⌘⇧F' : 'Ctrl+Shift+F'}`}
+              >
                 <button
                   className="work-icon-btn"
                   aria-disabled={!code.trim()}
@@ -209,7 +227,9 @@ export function ShellWorkspace({ shortcutHints, onSearch, onQuickSearch, onExpor
                   </ShortcutHint>
                 </button>
               </Tooltip>
-              <Tooltip content={`${t('shell.saveQueryTip')} · ${isMacPlatform() ? '⌘S' : 'Ctrl+S'}`}>
+              <Tooltip
+                content={`${t('shell.saveQueryTip')} · ${isMacPlatform() ? '⌘S' : 'Ctrl+S'}`}
+              >
                 <button
                   className="work-icon-btn"
                   aria-disabled={contentBusy}
@@ -228,7 +248,9 @@ export function ShellWorkspace({ shortcutHints, onSearch, onQuickSearch, onExpor
                   className={`work-icon-btn${queryExpanded ? ' is-active' : ''}`}
                   aria-label={t(queryExpanded ? 'shell.restoreQuery' : 'shell.expandQuery')}
                   aria-pressed={queryExpanded}
-                  onClick={() => setExpandedRegion((current) => (current === 'query' ? null : 'query'))}
+                  onClick={() =>
+                    setExpandedRegion((current) => (current === 'query' ? null : 'query'))
+                  }
                 >
                   {queryExpanded ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
                 </button>
@@ -239,11 +261,13 @@ export function ShellWorkspace({ shortcutHints, onSearch, onQuickSearch, onExpor
           {/* Key the editor by tab id so each tab gets its own CodeMirror
               instance (isolated undo history / selection). */}
           <div className="editor-row">
-            <Suspense fallback={
-              <div className="editor-wrap">
-                <div className="editor-loading">{t('shell.loadingEditor')}</div>
-              </div>
-            }>
+            <Suspense
+              fallback={
+                <div className="editor-wrap">
+                  <div className="editor-loading">{t('shell.loadingEditor')}</div>
+                </div>
+              }
+            >
               <ShellEditor
                 ref={editorRef}
                 key={activeTabId}
@@ -342,7 +366,11 @@ function TabBar({
   const connect = useAppStore((s) => s.connect)
   const keyboardShortcutsEnabled = useAppStore((s) => s.settings.keyboardShortcutsEnabled)
   const disabledKeyboardShortcuts = useAppStore((s) => s.settings.disabledKeyboardShortcuts)
-  const quickSearchShortcut = isAppShortcutEnabled(keyboardShortcutsEnabled, disabledKeyboardShortcuts, 'quickSearch')
+  const quickSearchShortcut = isAppShortcutEnabled(
+    keyboardShortcutsEnabled,
+    disabledKeyboardShortcuts,
+    'quickSearch'
+  )
     ? `${isMacPlatform() ? '⌘' : 'Ctrl+'}K`
     : undefined
   const tabShortcutsEnabled = isAppShortcutEnabled(
@@ -385,7 +413,12 @@ function TabBar({
         if (e.repeat || hasOpenShortcutLayer()) return
         const state = useAppStore.getState()
         const tab = getActiveTab(state)
-        if (state.tabs.length === 1 && !tab.code.trim() && tab.results.length === 0 && !tab.running) {
+        if (
+          state.tabs.length === 1 &&
+          !tab.code.trim() &&
+          tab.results.length === 0 &&
+          !tab.running
+        ) {
           window.close()
         } else {
           state.closeTab(tab.id)
@@ -420,7 +453,9 @@ function TabBar({
       <DocumentTabStrip stripRef={stripRef} count={tabs.length} activeId={activeTabId} kind="query">
         {tabs.map((tab, i) => {
           const connectionStatus = tab.connectionId ? statuses[tab.connectionId] : undefined
-          const connectionName = connections.find((connection) => connection.id === tab.connectionId)?.name
+          const connectionName = connections.find(
+            (connection) => connection.id === tab.connectionId
+          )?.name
           const reconnect = reconnectAction(tab)
           const connectionStyle = { color: connectionTextColor(tab.connectionId) }
           const collection = tabCollection(tab)
@@ -438,7 +473,9 @@ function TabBar({
                   className="m-0 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-1"
                 >
                   <dt className="text-primary-foreground/65">{t('context.connection')}</dt>
-                  <dd className="m-0 min-w-0 break-words">{connectionName ?? tab.connectionId ?? '—'}</dd>
+                  <dd className="m-0 min-w-0 break-words">
+                    {connectionName ?? tab.connectionId ?? '—'}
+                  </dd>
                   <dt className="text-primary-foreground/65">{t('context.database')}</dt>
                   <dd className="m-0 min-w-0 break-words">{tab.activeDatabase || '—'}</dd>
                   <dt className="text-primary-foreground/65">{t('context.collection')}</dt>
@@ -489,7 +526,11 @@ function TabBar({
           onClick={onQuickSearch}
         >
           <Search size={16} aria-hidden />
-          {quickSearchShortcut && <span className="text-[11px] leading-none" aria-hidden>{quickSearchShortcut}</span>}
+          {quickSearchShortcut && (
+            <span className="text-[11px] leading-none" aria-hidden>
+              {quickSearchShortcut}
+            </span>
+          )}
         </button>
       </Tooltip>
       <button
@@ -507,7 +548,10 @@ function TabBar({
           onClose={() => setMenu(null)}
           items={[
             ...(menuReconnect
-              ? [{ label: t('shell.reconnectMenu'), onClick: menuReconnect.onClick }, 'separator' as const]
+              ? [
+                  { label: t('shell.reconnectMenu'), onClick: menuReconnect.onClick },
+                  'separator' as const
+                ]
               : []),
             { label: t('shell.newTabMenu'), onClick: () => newTab(menu.tabId) },
             { label: t('shell.duplicateTab'), onClick: () => duplicateTab(menu.tabId) },
@@ -518,14 +562,20 @@ function TabBar({
               disabled: !menuTab?.connectionId,
               onClick: () => {
                 const connectionId = menuTab?.connectionId
-                closeTabs(tabs.filter((tab) => tab.connectionId === connectionId).map((tab) => tab.id))
+                closeTabs(
+                  tabs.filter((tab) => tab.connectionId === connectionId).map((tab) => tab.id)
+                )
               }
             },
             {
               label: t('shell.closeTabsToRight'),
               disabled: tabs.findIndex((tab) => tab.id === menu.tabId) === tabs.length - 1,
               onClick: () =>
-                closeTabs(tabs.slice(tabs.findIndex((tab) => tab.id === menu.tabId) + 1).map((tab) => tab.id))
+                closeTabs(
+                  tabs
+                    .slice(tabs.findIndex((tab) => tab.id === menu.tabId) + 1)
+                    .map((tab) => tab.id)
+                )
             },
             { label: t('shell.closeAllTabs'), onClick: () => closeTabs(tabs.map((tab) => tab.id)) }
           ]}

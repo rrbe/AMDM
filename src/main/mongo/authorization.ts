@@ -4,10 +4,12 @@ import type { AuthorizationResult, ConnectionAuthorization } from '../../shared/
 /** Read only the current connection's authorization, without credentials or BSON metadata. */
 export async function readAuthorization(client: MongoClient): Promise<AuthorizationResult> {
   try {
-    const { authInfo } = (await client.db('admin').command(
-      { connectionStatus: 1, showPrivileges: true },
-      { signal: AbortSignal.timeout(5_000) }
-    )) as {
+    const { authInfo } = (await client
+      .db('admin')
+      .command(
+        { connectionStatus: 1, showPrivileges: true },
+        { signal: AbortSignal.timeout(5_000) }
+      )) as {
       authInfo: {
         authenticatedUsers: ConnectionAuthorization['users']
         authenticatedUserRoles: ConnectionAuthorization['roles']

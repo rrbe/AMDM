@@ -40,7 +40,8 @@ function directDatabaseCall(node: Expression): boolean {
     const receiver = node.callee.object
     return receiver.type !== 'Super' && directDatabaseCall(receiver)
   }
-  if (node.type === 'MemberExpression' && node.object.type !== 'Super') return directDatabaseCall(node.object)
+  if (node.type === 'MemberExpression' && node.object.type !== 'Super')
+    return directDatabaseCall(node.object)
   return node.type === 'Identifier' && (node.name === 'db' || node.name === 'driverDb')
 }
 
@@ -55,28 +56,35 @@ export function prepareShellInput(
   try {
     ast = parseJs(code, { sourceType: 'script' })
   } catch (error) {
-    if (!(error instanceof SyntaxError && /'await' is only allowed/.test(error.message))) return { code }
+    if (!(error instanceof SyntaxError && /'await' is only allowed/.test(error.message)))
+      return { code }
     ast = parseJs(code, { sourceType: 'script', allowAwaitOutsideFunction: true })
     wrapAwait = true
   }
   const source = documentSource(ast.program, database)
-  const statements = ast.program.body.filter(statement => statement.type !== 'EmptyStatement')
+  const statements = ast.program.body.filter((statement) => statement.type !== 'EmptyStatement')
   const last = statements.at(-1)
-  const results = captureResult && outputContext
-    ? statements.slice(0, -1).filter(statement => statement.type === 'ExpressionStatement')
-    : []
-  const completionSource = results.length && last?.type === 'ExpressionStatement'
-    ? consoleSourceExcerpt(code.slice(last.start!, last.end!))
-    : undefined
+  const results =
+    captureResult && outputContext
+      ? statements.slice(0, -1).filter((statement) => statement.type === 'ExpressionStatement')
+      : []
+  const completionSource =
+    results.length && last?.type === 'ExpressionStatement'
+      ? consoleSourceExcerpt(code.slice(last.start!, last.end!))
+      : undefined
   if (wrapAwait) {
     if (last?.type === 'ExpressionStatement') {
-      code = code.slice(0, last.start!) + 'return (' + code.slice(last.expression.start!, last.expression.end!) +
-        ');' + code.slice(last.end!)
+      code =
+        code.slice(0, last.start!) +
+        'return (' +
+        code.slice(last.expression.start!, last.expression.end!) +
+        ');' +
+        code.slice(last.end!)
     }
   }
   if (results.length && captureResult && outputContext) {
     const helper = '__amdmResult_' + randomUUID().replaceAll('-', '')
-    const sources = results.map(statement => ({
+    const sources = results.map((statement) => ({
       source: consoleSourceExcerpt(code.slice(statement.start!, statement.end!)),
       direct: directDatabaseCall(statement.expression)
     }))
@@ -86,8 +94,11 @@ export function prepareShellInput(
         const { source, direct } = sources[index]
         // Mongosh implicitly awaits its marked promises. Preserve the value
         // and await the capture before running the following statement.
-        return Object.defineProperty(captureResult(value, source, direct).then(() => value),
-          Symbol.for('@@mongosh.syntheticPromise'), { value: true })
+        return Object.defineProperty(
+          captureResult(value, source, direct).then(() => value),
+          Symbol.for('@@mongosh.syntheticPromise'),
+          { value: true }
+        )
       }
     })
     const parts: string[] = []
@@ -101,7 +112,11 @@ export function prepareShellInput(
   }
   if (wrapAwait) code = `(async () => { ${code}\n})()`
   if (outputContext && /print|console/.test(code)) {
-    code = annotateConsoleCalls(code, wrapAwait || results.length ? parseJs(code).program : ast.program, outputContext)
+    code = annotateConsoleCalls(
+      code,
+      wrapAwait || results.length ? parseJs(code).program : ast.program,
+      outputContext
+    )
   }
   return { code, documentSource: source, completionSource }
 }
@@ -119,7 +134,11 @@ function withReadOptions(
   }
 }
 
-function makeDriverCollProxy(coll: Collection, signal?: AbortSignal, timeoutMS?: number): Collection {
+function makeDriverCollProxy(
+  coll: Collection,
+  signal?: AbortSignal,
+  timeoutMS?: number
+): Collection {
   return new Proxy(coll, {
     get(target, prop, receiver) {
       if (typeof prop !== 'string') return Reflect.get(target, prop, receiver)
@@ -138,12 +157,18 @@ function makeDriverCollProxy(coll: Collection, signal?: AbortSignal, timeoutMS?:
             target.countDocuments(filter ?? {}, withReadOptions(options, signal, timeoutMS))
         case 'distinct':
           return (key: string, filter?: Document, options?: Document) =>
-            target.distinct(key, filter ?? {}, withReadOptions(options, signal, timeoutMS) as DistinctOptions)
+            target.distinct(
+              key,
+              filter ?? {},
+              withReadOptions(options, signal, timeoutMS) as DistinctOptions
+            )
         case 'indexes':
           return (options?: Document) => target.indexes(withReadOptions(options, signal, timeoutMS))
       }
       const value = (target as unknown as Record<string, unknown>)[prop]
-      return typeof value === 'function' ? (value as (...args: unknown[]) => unknown).bind(target) : value
+      return typeof value === 'function'
+        ? (value as (...args: unknown[]) => unknown).bind(target)
+        : value
     }
   })
 }
@@ -166,14 +191,21 @@ export function makeDriverDbProxy(db: Db, signal?: AbortSignal, timeoutMS?: numb
             target.listCollections(filter ?? {}, withReadOptions(options, signal, timeoutMS))
       }
       const value = (target as unknown as Record<string, unknown>)[prop]
-      return typeof value === 'function' ? (value as (...args: unknown[]) => unknown).bind(target) : value
+      return typeof value === 'function'
+        ? (value as (...args: unknown[]) => unknown).bind(target)
+        : value
     }
   })
 }
 
 export class OutputCollector {
   private entries: (
-    | { kind: 'print' | 'printjson'; values: unknown[]; source: string; level: 'log' | 'warn' | 'error' }
+    | {
+        kind: 'print' | 'printjson'
+        values: unknown[]
+        source: string
+        level: 'log' | 'warn' | 'error'
+      }
     | { kind: 'result'; data: unknown; source: string; truncated: boolean }
   )[] = []
   truncated = false
@@ -187,8 +219,14 @@ export class OutputCollector {
     return true
   }
 
-  push(kind: 'print' | 'printjson', values: unknown[], level: 'log' | 'warn' | 'error' = 'log', source = String(kind)): void {
-    if (this.hasCapacity()) this.entries.push({ kind, values, level, source: currentConsoleSource() ?? source })
+  push(
+    kind: 'print' | 'printjson',
+    values: unknown[],
+    level: 'log' | 'warn' | 'error' = 'log',
+    source = String(kind)
+  ): void {
+    if (this.hasCapacity())
+      this.entries.push({ kind, values, level, source: currentConsoleSource() ?? source })
   }
 
   pushResult(data: unknown, source: string, truncated = false): void {
@@ -205,11 +243,22 @@ export class OutputCollector {
     const lines: ShellOutputLine[] = []
     for (const e of this.entries) {
       if (e.kind === 'result') {
-        lines.push({ kind: 'json', data: e.data, level: 'log', source: e.source, ...(e.truncated && { truncated: true }) })
+        lines.push({
+          kind: 'json',
+          data: e.data,
+          level: 'log',
+          source: e.source,
+          ...(e.truncated && { truncated: true })
+        })
         continue
       }
       if (e.kind === 'printjson') {
-        lines.push({ kind: 'json', data: await serializerPool.serializeOne(e.values[0] ?? null), level: e.level, source: e.source })
+        lines.push({
+          kind: 'json',
+          data: await serializerPool.serializeOne(e.values[0] ?? null),
+          level: e.level,
+          source: e.source
+        })
         continue
       }
       // print/console: primitives via String(); objects (likely BSON) as a

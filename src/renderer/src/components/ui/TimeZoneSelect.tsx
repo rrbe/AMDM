@@ -11,10 +11,18 @@ interface TimeZoneSelectProps {
   variant?: 'field' | 'menu'
 }
 
-export function TimeZoneSelect({ value, onChange, variant = 'field' }: TimeZoneSelectProps): React.JSX.Element {
+export function TimeZoneSelect({
+  value,
+  onChange,
+  variant = 'field'
+}: TimeZoneSelectProps): React.JSX.Element {
   const { t, i18n } = useTranslation()
   const choices = useMemo(() => {
-    const entries = createTimeZoneChoices(new Date(), i18n.resolvedLanguage ?? 'en', getSystemTimeZone())
+    const entries = createTimeZoneChoices(
+      new Date(),
+      i18n.resolvedLanguage ?? 'en',
+      getSystemTimeZone()
+    )
     entries[0].searchText = `${t('settings.timeZoneSystem')} ${entries[0].searchText}`
     return new Map(entries.map((entry) => [entry.value, entry]))
   }, [t, i18n.resolvedLanguage])
@@ -23,11 +31,17 @@ export function TimeZoneSelect({ value, onChange, variant = 'field' }: TimeZoneS
       value: choice.value,
       filterText: choice.searchText,
       pinned: choice.value === 'system',
-      label: choice.value === 'system' ? `${t('settings.timeZoneSystem')} · ${choice.label}` : choice.label
+      label:
+        choice.value === 'system'
+          ? `${t('settings.timeZoneSystem')} · ${choice.label}`
+          : choice.label
     }))
   }, [choices, t])
-  const matches = useCallback((option: SearchableSelectOption<string>, query: string): boolean =>
-    matchesTimeZoneSearch(choices.get(option.value)!, query), [choices])
+  const matches = useCallback(
+    (option: SearchableSelectOption<string>, query: string): boolean =>
+      matchesTimeZoneSearch(choices.get(option.value)!, query),
+    [choices]
+  )
   const selectedLabel = options.find((option) => option.value === value)?.label ?? value
 
   return (
@@ -37,14 +51,22 @@ export function TimeZoneSelect({ value, onChange, variant = 'field' }: TimeZoneS
       side={variant === 'menu' ? 'right' : 'bottom'}
       options={options}
       matches={matches}
-      triggerContent={variant === 'menu' ? <>
-        <span className="shrink-0">{t('settings.timeZone')}</span>
-        <span className="ml-auto truncate text-muted-foreground">{value === 'system' ? t('settings.timeZoneSystem') : value}</span>
-        <ChevronRight size={14} className="shrink-0 text-muted-foreground" aria-hidden="true" />
-      </> : <>
-        <span className="truncate">{selectedLabel}</span>
-        <ChevronDown size={14} className="shrink-0 text-muted-foreground" aria-hidden="true" />
-      </>}
+      triggerContent={
+        variant === 'menu' ? (
+          <>
+            <span className="shrink-0">{t('settings.timeZone')}</span>
+            <span className="ml-auto truncate text-muted-foreground">
+              {value === 'system' ? t('settings.timeZoneSystem') : value}
+            </span>
+            <ChevronRight size={14} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+          </>
+        ) : (
+          <>
+            <span className="truncate">{selectedLabel}</span>
+            <ChevronDown size={14} className="shrink-0 text-muted-foreground" aria-hidden="true" />
+          </>
+        )
+      }
       placeholder={t('settings.timeZoneSearchPlaceholder')}
       emptyMessage={t('settings.timeZoneEmpty')}
       aria-label={t('settings.timeZone')}

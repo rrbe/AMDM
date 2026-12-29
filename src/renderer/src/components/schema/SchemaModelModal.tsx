@@ -2,7 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { AlertTriangle, Plus, RefreshCw, RotateCcw, Save, Trash2, Undo2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import type { MongoJsonSchema, SchemaFieldStat, SchemaModel, SchemaTarget, SchemaTypeStat } from '@shared/types'
+import type {
+  MongoJsonSchema,
+  SchemaFieldStat,
+  SchemaModel,
+  SchemaTarget,
+  SchemaTypeStat
+} from '@shared/types'
 import { Button } from '@renderer/components/common/Button'
 import { ResizableModal } from '@renderer/components/common/Modal'
 import { Checkbox } from '@renderer/components/ui/Checkbox'
@@ -80,7 +86,9 @@ function AnalysisView({ model }: { model: SchemaModel }): React.JSX.Element {
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[12px] text-muted-foreground">
         <span>{t('schema.fieldCount', { count: rows.length })}</span>
-        <span>{t('schema.analyzedAt', { time: new Date(model.analysis.analyzedAt).toLocaleString() })}</span>
+        <span>
+          {t('schema.analyzedAt', { time: new Date(model.analysis.analyzedAt).toLocaleString() })}
+        </span>
       </div>
       <div className="grid grid-cols-[minmax(180px,1fr)_minmax(180px,0.8fr)_90px_90px] border-b border-[var(--separator)] px-3 pb-2 text-[11px] font-medium text-muted-foreground">
         <span>{t('schema.field')}</span>
@@ -103,7 +111,11 @@ function AnalysisView({ model }: { model: SchemaModel }): React.JSX.Element {
                   className="absolute left-0 top-0 grid w-full grid-cols-[minmax(180px,1fr)_minmax(180px,0.8fr)_90px_90px] items-center border-b border-[var(--separator)]/60 px-3 text-[12px]"
                   style={{ height: item.size, transform: `translateY(${item.start}px)` }}
                 >
-                  <span className="truncate font-mono" style={{ paddingLeft: row.depth * 16 }} title={row.name}>
+                  <span
+                    className="truncate font-mono"
+                    style={{ paddingLeft: row.depth * 16 }}
+                    title={row.name}
+                  >
                     {row.name}
                   </span>
                   <span className="truncate font-mono text-muted-foreground" title={row.types}>
@@ -180,7 +192,9 @@ function SchemaRow({
         placeholder={t('schema.typePlaceholder')}
         aria-label={t('schema.bsonType')}
         onBlur={(event) =>
-          safeChange((schema) => setSchemaTypes(schema, row.path, event.currentTarget.value.split(',')))
+          safeChange((schema) =>
+            setSchemaTypes(schema, row.path, event.currentTarget.value.split(','))
+          )
         }
       />
       {row.kind === 'property' ? (
@@ -200,7 +214,9 @@ function SchemaRow({
         defaultValue={typeof row.schema.description === 'string' ? row.schema.description : ''}
         placeholder={t('schema.description')}
         aria-label={t('schema.description')}
-        onBlur={(event) => safeChange((schema) => setSchemaDescription(schema, row.path, event.currentTarget.value))}
+        onBlur={(event) =>
+          safeChange((schema) => setSchemaDescription(schema, row.path, event.currentTarget.value))
+        }
       />
       <div className="flex justify-end gap-0.5">
         {canAddChild && (
@@ -268,7 +284,11 @@ function StructuredEditor({
                 className="absolute left-0 top-0 w-full"
                 style={{ height: item.size, transform: `translateY(${item.start}px)` }}
               >
-                <SchemaRow row={row} onError={onError} onChange={(change) => onChange(change(schema))} />
+                <SchemaRow
+                  row={row}
+                  onError={onError}
+                  onChange={(change) => onChange(change(schema))}
+                />
               </div>
             )
           })}
@@ -286,7 +306,9 @@ function parseDraft(text: string): MongoJsonSchema {
 
 export function SchemaModelModal({ target, onClose }: Props): React.JSX.Element {
   const { t } = useTranslation()
-  const connected = useAppStore((state) => state.statuses[target.connectionId]?.state === 'connected')
+  const connected = useAppStore(
+    (state) => state.statuses[target.connectionId]?.state === 'connected'
+  )
   const key = schemaPanelKey(target)
   const cachedModel = useAppStore((state) => state.schemaPanels[key]?.model)
   const analysisBusy = useAppStore((state) => state.schemaPanels[key]?.analyzing ?? false)
@@ -400,14 +422,23 @@ export function SchemaModelModal({ target, onClose }: Props): React.JSX.Element 
       bodyClassName="flex flex-col gap-3"
       onClose={close}
       headerActions={
-        <Button size="sm" variant="ghost" busy={analysisBusy} disabled={loading || !connected} onClick={updateAnalysis}>
+        <Button
+          size="sm"
+          variant="ghost"
+          busy={analysisBusy}
+          disabled={loading || !connected}
+          onClick={updateAnalysis}
+        >
           <RefreshCw /> {t('schema.updateAnalysis')}
         </Button>
       }
       footer={
         <>
           {displayedError && (
-            <span className="max-w-[60%] truncate text-[12px] text-destructive" title={displayedError}>
+            <span
+              className="max-w-[60%] truncate text-[12px] text-destructive"
+              title={displayedError}
+            >
               {displayedError}
             </span>
           )}
@@ -422,7 +453,9 @@ export function SchemaModelModal({ target, onClose }: Props): React.JSX.Element 
       }
     >
       {loading ? (
-        <div className="grid h-full place-items-center text-[13px] text-muted-foreground">{t('schema.loading')}</div>
+        <div className="grid h-full place-items-center text-[13px] text-muted-foreground">
+          {t('schema.loading')}
+        </div>
       ) : cachedModel ? (
         <>
           <Tabs
@@ -436,45 +469,56 @@ export function SchemaModelModal({ target, onClose }: Props): React.JSX.Element 
           />
           {section === 'analysis' ? (
             <AnalysisView model={cachedModel} />
-          ) : draft && (
-            <div className="flex min-h-0 flex-1 flex-col gap-3">
-              <div className="flex items-center gap-3">
-                <Tabs
-                  value={editMode}
-                  onChange={switchEditMode}
-                  items={[
-                    { value: 'structured', label: t('schema.structuredTab') },
-                    { value: 'json', label: 'JSON' }
-                  ]}
-                />
-                <span className="flex-1" />
-                <Button size="sm" variant="ghost" disabled={!dirty || saving} onClick={resetDraft}>
-                  <Undo2 /> {t('schema.resetDraft')}
-                </Button>
-                <Button size="sm" variant="ghost" onClick={restoreDefaults}>
-                  <RotateCcw /> {t('schema.restoreDefaults')}
-                </Button>
+          ) : (
+            draft && (
+              <div className="flex min-h-0 flex-1 flex-col gap-3">
+                <div className="flex items-center gap-3">
+                  <Tabs
+                    value={editMode}
+                    onChange={switchEditMode}
+                    items={[
+                      { value: 'structured', label: t('schema.structuredTab') },
+                      { value: 'json', label: 'JSON' }
+                    ]}
+                  />
+                  <span className="flex-1" />
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={!dirty || saving}
+                    onClick={resetDraft}
+                  >
+                    <Undo2 /> {t('schema.resetDraft')}
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={restoreDefaults}>
+                    <RotateCcw /> {t('schema.restoreDefaults')}
+                  </Button>
+                </div>
+                {editMode === 'structured' ? (
+                  <StructuredEditor schema={draft} onChange={applyDraft} onError={setError} />
+                ) : (
+                  <textarea
+                    autoCorrect="off"
+                    className="min-h-0 flex-1 resize-none rounded-[var(--radius-control)] border border-[var(--separator)] bg-[var(--surface-control)] p-3 font-mono text-[12px] leading-5 text-foreground outline-none focus:border-[var(--separator-strong)] focus:[outline:3px_solid_var(--focus-soft)]"
+                    spellCheck={false}
+                    value={jsonText}
+                    onChange={(event) => {
+                      setJsonText(event.target.value)
+                      setDirty(true)
+                      setError(null)
+                    }}
+                  />
+                )}
               </div>
-              {editMode === 'structured' ? (
-                <StructuredEditor schema={draft} onChange={applyDraft} onError={setError} />
-              ) : (
-                <textarea
-                  autoCorrect="off"
-                  className="min-h-0 flex-1 resize-none rounded-[var(--radius-control)] border border-[var(--separator)] bg-[var(--surface-control)] p-3 font-mono text-[12px] leading-5 text-foreground outline-none focus:border-[var(--separator-strong)] focus:[outline:3px_solid_var(--focus-soft)]"
-                  spellCheck={false}
-                  value={jsonText}
-                  onChange={(event) => {
-                    setJsonText(event.target.value)
-                    setDirty(true)
-                    setError(null)
-                  }}
-                />
-              )}
-            </div>
+            )
           )}
         </>
-      ) : !analysisBusy && (
-        <div className="grid h-full place-items-center text-[13px] text-muted-foreground">{t('schema.loadFailed')}</div>
+      ) : (
+        !analysisBusy && (
+          <div className="grid h-full place-items-center text-[13px] text-muted-foreground">
+            {t('schema.loadFailed')}
+          </div>
+        )
       )}
     </ResizableModal>
   )

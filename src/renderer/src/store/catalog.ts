@@ -40,7 +40,12 @@ export interface NodePayload {
 }
 
 /** Helper to flip a node's loading flag immutably. */
-function withLoading(s: AppState, connId: string, nodeId: string, on: boolean): Pick<AppState, 'catalogs'> {
+function withLoading(
+  s: AppState,
+  connId: string,
+  nodeId: string,
+  on: boolean
+): Pick<AppState, 'catalogs'> {
   const c = s.catalogs[connId] ?? emptyCatalog()
   const loading = new Set(c.loading)
   if (on) loading.add(nodeId)
@@ -100,7 +105,10 @@ export const createCatalogSlice: StoreSlice<CatalogSlice> = (set, get) => ({
       if (!catalog) return { expandedConnections }
       const expanded = new Set(catalog.expanded)
       for (const id of ancestors) expanded.add(id)
-      return { expandedConnections, catalogs: { ...s.catalogs, [connId]: { ...catalog, expanded } } }
+      return {
+        expandedConnections,
+        catalogs: { ...s.catalogs, [connId]: { ...catalog, expanded } }
+      }
     })
   },
 
@@ -231,7 +239,9 @@ export const createCatalogSlice: StoreSlice<CatalogSlice> = (set, get) => ({
         const fieldCache = { ...s.fieldCache }
         delete fieldCache[`${connId}:${db}.${coll}`]
         const schemaPanels = { ...s.schemaPanels }
-        delete schemaPanels[schemaPanelKey({ connectionId: connId, database: db, collection: coll })]
+        delete schemaPanels[
+          schemaPanelKey({ connectionId: connId, database: db, collection: coll })
+        ]
         const catalog = s.catalogs[connId]
         const indexes = { ...catalog.indexes }
         delete indexes[`${db}/${coll}`]
@@ -293,7 +303,9 @@ export const createCatalogSlice: StoreSlice<CatalogSlice> = (set, get) => ({
               ...c,
               collections: {
                 ...c.collections,
-                [db]: collections.map((item) => (item.name === coll ? { ...item, estimatedCount } : item))
+                [db]: collections.map((item) =>
+                  item.name === coll ? { ...item, estimatedCount } : item
+                )
               },
               indexes: { ...c.indexes, [`${db}/${coll}`]: indexes }
             }
@@ -383,8 +395,11 @@ export const createCatalogSlice: StoreSlice<CatalogSlice> = (set, get) => ({
       const fields = await window.api.catalog.sampleFields(connId, db, coll)
       const current = get().catalogs[connId]
       if (current?.owner !== catalog.owner) return []
-      if (catalog.collections[db]?.some((item) => item.name === coll) &&
-        !current.collections[db]?.some((item) => item.name === coll)) return []
+      if (
+        catalog.collections[db]?.some((item) => item.name === coll) &&
+        !current.collections[db]?.some((item) => item.name === coll)
+      )
+        return []
       set((s) => ({ fieldCache: { ...s.fieldCache, [key]: fields } }))
       return fields
     } catch {

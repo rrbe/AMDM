@@ -9,13 +9,21 @@ import {
 
 function classified(code: string): Array<[string, ShellSemanticKind]> {
   const state = EditorState.create({ doc: code, extensions: [javascript()] })
-  return shellSemanticTokens(state).map((token) => [state.sliceDoc(token.from, token.to), token.kind])
+  return shellSemanticTokens(state).map((token) => [
+    state.sliceDoc(token.from, token.to),
+    token.kind
+  ])
 }
 
 describe('shellSemanticTokens', () => {
   it('recognizes Shell objects and preserves ordinary JavaScript objects', () => {
     expect(classified('driverDb.collection("items").find(); rs.status(); sh.status()')).toEqual(
-      expect.arrayContaining([['driverDb', 'db'], ['rs', 'db'], ['sh', 'db'], ['status', 'method']])
+      expect.arrayContaining([
+        ['driverDb', 'db'],
+        ['rs', 'db'],
+        ['sh', 'db'],
+        ['status', 'method']
+      ])
     )
     expect(classified('ordinary.find({ $gte: 1 }); const value = { field: 1 }')).toEqual([])
   })
@@ -24,19 +32,31 @@ describe('shellSemanticTokens', () => {
     expect(classified('function f(db, ObjectId) { db.items.find(); ObjectId() }')).toEqual([])
     expect(classified('{ const { db } = source; db.items.find() }')).toEqual([])
     expect(classified('const db = other; db.items.find()')).toEqual([])
-    expect(classified('function f(db) { db.items.find() } db.items.find()')).toEqual(
-      [['db', 'db'], ['items', 'collection'], ['find', 'method']]
-    )
+    expect(classified('function f(db) { db.items.find() } db.items.find()')).toEqual([
+      ['db', 'db'],
+      ['items', 'collection'],
+      ['find', 'method']
+    ])
   })
 
   it('does not mistake official database methods for collection names', () => {
-    expect(classified('db.getMongo; db.getCollectionNames; db.help').filter(([, kind]) => kind === 'collection')).toEqual([])
+    expect(
+      classified('db.getMongo; db.getCollectionNames; db.help').filter(
+        ([, kind]) => kind === 'collection'
+      )
+    ).toEqual([])
   })
 
   it('colors standalone REPL commands but not strings, comments, or nested code', () => {
     expect(classified('use reporting')).toContainEqual(['use', 'command'])
     expect(classified('show collections')).toContainEqual(['show', 'command'])
-    for (const code of ['// show collections', '/*\nuse reporting\n*/', '`\nshow collections\n`', 'function f() {\nshow collections\n}', 'show + other']) {
+    for (const code of [
+      '// show collections',
+      '/*\nuse reporting\n*/',
+      '`\nshow collections\n`',
+      'function f() {\nshow collections\n}',
+      'show + other'
+    ]) {
       expect(classified(code).filter(([, kind]) => kind === 'command')).toEqual([])
     }
   })

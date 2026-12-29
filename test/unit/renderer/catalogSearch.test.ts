@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { catalogSearchSnapshot, createCatalogSearch } from '../../../src/renderer/src/lib/catalogSearch'
+import {
+  catalogSearchSnapshot,
+  createCatalogSearch
+} from '../../../src/renderer/src/lib/catalogSearch'
 
 describe('catalog matching and highlights', () => {
   const search = createCatalogSearch([
@@ -25,7 +28,11 @@ describe('catalog matching and highlights', () => {
       [0, 3],
       [5, 8]
     ])
-    expect(search('27017').get('host')).toEqual({ text: [], detail: [[18, 22]], approximate: false })
+    expect(search('27017').get('host')).toEqual({
+      text: [],
+      detail: [[18, 22]],
+      approximate: false
+    })
   })
 
   it('tolerates misspellings and transpositions on longer searches', () => {
@@ -39,7 +46,10 @@ describe('catalog matching and highlights', () => {
   it('snapshots only namespace names and collection types', () => {
     const snapshot = catalogSearchSnapshot({
       databases: [{ name: 'shop', sizeOnDisk: 999 }],
-      collections: { shop: [{ name: 'orders', type: 'collection', estimatedCount: 42 }], pending: undefined },
+      collections: {
+        shop: [{ name: 'orders', type: 'collection', estimatedCount: 42 }],
+        pending: undefined
+      },
       indexes: { 'shop/orders': [{ name: '_id_', key: { _id: 1 } }] },
       users: {},
       expanded: new Set(['c1:db:shop']),

@@ -34,7 +34,8 @@ export function handleSelectAllShortcut(event: KeyboardEvent<HTMLElement>): bool
     !(target instanceof Element) ||
     !event.currentTarget.contains(target) ||
     target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')
-  ) return false
+  )
+    return false
 
   event.preventDefault()
   event.currentTarget.ownerDocument.getSelection()?.removeAllRanges()
@@ -42,7 +43,11 @@ export function handleSelectAllShortcut(event: KeyboardEvent<HTMLElement>): bool
 }
 
 /** Cmd+Shift on macOS, Ctrl+Shift elsewhere. */
-export function isPrimaryShiftShortcut(event: ShortcutKeyEvent, key: string, isMac: boolean): boolean {
+export function isPrimaryShiftShortcut(
+  event: ShortcutKeyEvent,
+  key: string,
+  isMac: boolean
+): boolean {
   const hasModifiers = isMac
     ? event.metaKey && event.shiftKey && !event.ctrlKey && !event.altKey
     : event.ctrlKey && event.shiftKey && !event.metaKey && !event.altKey
@@ -72,7 +77,10 @@ export function dataTabDigitIndex(event: ShortcutKeyEvent, isMac: boolean): numb
 export type ShortcutHintModifier = 'primary' | 'query-tabs' | 'result-tabs'
 
 /** Match the modifier families used by the active platform's shortcuts. */
-export function shortcutHintModifier(event: ShortcutKeyEvent, isMac: boolean): ShortcutHintModifier | null {
+export function shortcutHintModifier(
+  event: ShortcutKeyEvent,
+  isMac: boolean
+): ShortcutHintModifier | null {
   if (hasPrimaryModifier(event, isMac)) return 'primary'
   if (event.shiftKey) return null
   if (isMac) {
@@ -97,7 +105,12 @@ export function dataTabDirection(event: ShortcutKeyEvent, isMac: boolean): numbe
 }
 
 /** Digits 1–8 select by position; 9 always selects the last tab. */
-export function tabShortcutLabel(index: number, count: number, resultTab: boolean, isMac: boolean): string | undefined {
+export function tabShortcutLabel(
+  index: number,
+  count: number,
+  resultTab: boolean,
+  isMac: boolean
+): string | undefined {
   if (resultTab && !isMac) return undefined
   const number = index < 8 ? index + 1 : index === count - 1 ? 9 : null
   if (number == null) return undefined
@@ -107,9 +120,11 @@ export function tabShortcutLabel(index: number, count: number, resultTab: boolea
 
 /** Non-modal dialogs own shortcuts while focused. Modal dialogs and popovers own them while open. */
 export function hasOpenShortcutLayer(root: ParentNode = document): boolean {
-  return Array.from(root.querySelectorAll(
-    '[role="dialog"]:not([aria-modal="false"]), [role="dialog"]:focus-within, [role="menu"], [role="listbox"]'
-  )).some((layer) => layer.checkVisibility())
+  return Array.from(
+    root.querySelectorAll(
+      '[role="dialog"]:not([aria-modal="false"]), [role="dialog"]:focus-within, [role="menu"], [role="listbox"]'
+    )
+  ).some((layer) => layer.checkVisibility())
 }
 
 export function isAppShortcutEnabled(

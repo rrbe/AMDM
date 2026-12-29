@@ -64,7 +64,8 @@ export function computeVisibleSelection(
   sourceIndexesInDisplayOrder: number[] | null,
   mods: SelectionMods
 ): SelectionState {
-  if (!sourceIndexesInDisplayOrder) return computeSelection(prev, clickedVisibleIndex, anchorSourceIndex, mods)
+  if (!sourceIndexesInDisplayOrder)
+    return computeSelection(prev, clickedVisibleIndex, anchorSourceIndex, mods)
   const sourceToVisible = new Map<number, number>()
   sourceIndexesInDisplayOrder.forEach((sourceIndex, visibleIndex) => {
     sourceToVisible.set(sourceIndex, visibleIndex)
@@ -74,7 +75,8 @@ export function computeVisibleSelection(
     const visibleIndex = sourceToVisible.get(sourceIndex)
     if (visibleIndex !== undefined) visibleSelection.add(visibleIndex)
   }
-  const visibleAnchor = anchorSourceIndex === null ? null : (sourceToVisible.get(anchorSourceIndex) ?? null)
+  const visibleAnchor =
+    anchorSourceIndex === null ? null : (sourceToVisible.get(anchorSourceIndex) ?? null)
   const next = computeSelection(visibleSelection, clickedVisibleIndex, visibleAnchor, mods)
   return {
     selection: new Set(

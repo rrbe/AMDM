@@ -20,8 +20,10 @@ const buttonVariants = cva(
       variant: {
         default:
           'border border-transparent bg-[var(--interaction-selected)] text-foreground hover:bg-[var(--interaction-pressed)]',
-        primary: 'border border-[var(--primary)] bg-primary text-primary-foreground hover:bg-[var(--primary-hover)]',
-        ghost: 'border border-transparent bg-transparent text-foreground hover:bg-[var(--interaction-hover)]',
+        primary:
+          'border border-[var(--primary)] bg-primary text-primary-foreground hover:bg-[var(--primary-hover)]',
+        ghost:
+          'border border-transparent bg-transparent text-foreground hover:bg-[var(--interaction-hover)]',
         danger: 'border border-transparent bg-transparent text-destructive hover:bg-destructive/10'
       },
       size: {

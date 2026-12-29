@@ -40,7 +40,10 @@ export async function guardClosed<T>(op: () => Promise<T>, fallback: T): Promise
   }
 }
 
-export async function listDatabases(connectionId: string, sessions: SessionManager): Promise<DatabaseInfo[]> {
+export async function listDatabases(
+  connectionId: string,
+  sessions: SessionManager
+): Promise<DatabaseInfo[]> {
   return guardClosed(async () => {
     const client = sessions.getClient(connectionId)
     // Two independent admin commands — fire them concurrently so the
@@ -94,10 +97,7 @@ export async function listCollections(
   database: string,
   sessions: SessionManager
 ): Promise<CollectionInfo[]> {
-  return guardClosed(
-    () => listCollectionsOnDb(sessions.getClient(connectionId).db(database)),
-    []
-  )
+  return guardClosed(() => listCollectionsOnDb(sessions.getClient(connectionId).db(database)), [])
 }
 
 export async function estimateCollectionCount(
@@ -171,7 +171,11 @@ export async function sampleFields(
   }, [])
 }
 
-export async function listUsers(connectionId: string, database: string, sessions: SessionManager): Promise<UserInfo[]> {
+export async function listUsers(
+  connectionId: string,
+  database: string,
+  sessions: SessionManager
+): Promise<UserInfo[]> {
   // Insufficient privileges / unsupported (inner catch) and disconnect races
   // (guardClosed) both surface as an empty list rather than an error.
   return guardClosed(async () => {

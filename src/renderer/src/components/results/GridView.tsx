@@ -1,7 +1,19 @@
 import type { GridViewState, FieldFocus } from '@renderer/lib/gridLayout'
 import { type ResultRows } from '@renderer/lib/resultRows'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
-import { defaultRangeExtractor, observeElementOffset, useVirtualizer } from '@tanstack/react-virtual'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent
+} from 'react'
+import {
+  defaultRangeExtractor,
+  observeElementOffset,
+  useVirtualizer
+} from '@tanstack/react-virtual'
 import { Eye, Loader2 } from 'lucide-react'
 import type { GridHeightMode } from '@shared/types'
 import { useTranslation } from 'react-i18next'
@@ -25,14 +37,25 @@ import { allDocumentIndexes, computeSelection } from '@renderer/lib/selection'
 import { handleSelectAllShortcut } from '@renderer/lib/keyboardShortcuts'
 import { confirmDeleteDoc, docHasId, type DocActionContext } from '@renderer/lib/docActions'
 import { claimCopyFocus, useCopyHotkey } from '@renderer/lib/useCopyHotkey'
-import { copyText, plainScalarText, toCsv, toPlainJson, toPlainKeyValue, toTsv } from '@renderer/lib/resultCopy'
+import {
+  copyText,
+  plainScalarText,
+  toCsv,
+  toPlainJson,
+  toPlainKeyValue,
+  toTsv
+} from '@renderer/lib/resultCopy'
 import { resourcePreview } from '@renderer/lib/resourcePreview'
 import { ContextMenu, type ContextMenuEntry } from '@renderer/components/ContextMenu'
 import { Tooltip } from '@renderer/components/ui/Tooltip'
 import { AdvancedJsonCopyModal } from './AdvancedJsonCopyModal'
 import { DocEditor } from './DocEditor'
 import { JsonPreviewModal, type JsonPreviewSource } from './JsonPreviewModal'
-import { jsonCopyMenuItems, resultExportMenuItem, type ExportDocuments } from './documentFormatMenus'
+import {
+  jsonCopyMenuItems,
+  resultExportMenuItem,
+  type ExportDocuments
+} from './documentFormatMenus'
 import { ResourcePreview, useResourcePreviewSettings } from './ResourcePreview'
 import { useResultTimeZone } from './ResultTimeZone'
 import styles from './GridView.module.css'
@@ -78,7 +101,11 @@ export function GridView({
   } | null>(null)
   const [advancedCopy, setAdvancedCopy] = useState<unknown[] | null>(null)
   const [menu, setMenu] = useState<{ x: number; y: number; items: ContextMenuEntry[] } | null>(null)
-  const [prepared, setPrepared] = useState<{ viewState: GridViewState; fields: string[] | null; counts: number[] }>()
+  const [prepared, setPrepared] = useState<{
+    viewState: GridViewState
+    fields: string[] | null
+    counts: number[]
+  }>()
   useEffect(() => {
     if (heightMode !== 'expanded') {
       setPrepared(undefined)
@@ -86,12 +113,16 @@ export function GridView({
     }
     const controller = new AbortController()
     void gridDocumentFieldCounts(docs, visibleFields, controller.signal).then((counts) => {
-      if (counts && !controller.signal.aborted) setPrepared({ viewState, fields: visibleFields, counts })
+      if (counts && !controller.signal.aborted)
+        setPrepared({ viewState, fields: visibleFields, counts })
     })
     return () => controller.abort()
   }, [docs, visibleFields, heightMode, viewState])
   const expanded = heightMode === 'expanded'
-  const counts = expanded && prepared?.viewState === viewState && prepared.fields === visibleFields ? prepared.counts : undefined
+  const counts =
+    expanded && prepared?.viewState === viewState && prepared.fields === visibleFields
+      ? prepared.counts
+      : undefined
   const loading = expanded && !counts
   const rows = useMemo(
     () => gridRows(docs.length, columns, fontSize, counts && gridRowFieldCounts(counts, columns)),
@@ -101,9 +132,12 @@ export function GridView({
     (index: number) => `${columns}:${rows[index].size}:${index}`,
     [columns, rows]
   )
-  const anchorOffset = () => gridAnchorOffset(
-    rows, Math.floor(viewState.firstDocIndex / columns), viewState.heightMode === heightMode ? viewState.rowOffset : 0
-  )
+  const anchorOffset = () =>
+    gridAnchorOffset(
+      rows,
+      Math.floor(viewState.firstDocIndex / columns),
+      viewState.heightMode === heightMode ? viewState.rowOffset : 0
+    )
   const reportOffset = useRef<((offset: number, scrolling: boolean) => void) | null>(null)
   const virtualizer = useVirtualizer({
     count: loading ? 0 : rows.length,
@@ -126,7 +160,10 @@ export function GridView({
     observeElementOffset: (instance, callback) => {
       reportOffset.current = callback
       return observeElementOffset(instance, (top, scrolling) => {
-        const { scale } = gridScrollGeometry(instance.getTotalSize(), instance.scrollRect?.height ?? 0)
+        const { scale } = gridScrollGeometry(
+          instance.getTotalSize(),
+          instance.scrollRect?.height ?? 0
+        )
         callback(top * scale, scrolling)
       })
     }
@@ -185,7 +222,9 @@ export function GridView({
   }
 
   const fieldValue = (target: FieldFocus): unknown =>
-    target.field === null ? docs.at(target.docIndex) : (docs.at(target.docIndex) as Record<string, unknown>)[target.field]
+    target.field === null
+      ? docs.at(target.docIndex)
+      : (docs.at(target.docIndex) as Record<string, unknown>)[target.field]
 
   useCopyHotkey(() => {
     if (preview || editIndex !== null || advancedCopy) return null
@@ -205,7 +244,11 @@ export function GridView({
       title: field ?? t('result.documentPreviewTitle'),
       documentView: field === null,
       source: docCtx
-        ? { ...docCtx, ...(docHasId(doc) ? { id: doc._id } : {}), ...(field === null ? {} : { field: [field] }) }
+        ? {
+            ...docCtx,
+            ...(docHasId(doc) ? { id: doc._id } : {}),
+            ...(field === null ? {} : { field: [field] })
+          }
         : undefined
     })
   }
@@ -214,8 +257,10 @@ export function GridView({
     event.preventDefault()
     const doc = docs.at(docIndex)
     const fieldTarget = field === undefined ? null : { docIndex, field }
-    const indexes = fieldTarget || !selectedDocIndexes.has(docIndex)
-      ? [docIndex] : [...selectedDocIndexes].sort((a, b) => a - b)
+    const indexes =
+      fieldTarget || !selectedDocIndexes.has(docIndex)
+        ? [docIndex]
+        : [...selectedDocIndexes].sort((a, b) => a - b)
     const selected = indexes.map((index) => docs.at(index))
     if (fieldTarget) selectField(docIndex, fieldTarget.field)
     else if (!selectedDocIndexes.has(docIndex)) {
@@ -227,12 +272,15 @@ export function GridView({
       { label: t('result.dataMenu.view'), onClick: () => openPreview(docIndex, field ?? null) },
       { label: t('result.selectFields'), onClick: onSelectFields }
     ]
-    if (docCtx && docHasId(doc)) items.push({ label: t('tree.editDoc'), onClick: () => setEditIndex(docIndex) })
+    if (docCtx && docHasId(doc))
+      items.push({ label: t('tree.editDoc'), onClick: () => setEditIndex(docIndex) })
     items.push({
       label: t('result.dataMenu.copy'),
       children: fieldTarget
         ? [
-            ...(field == null ? [] : [{ label: t('result.dataMenu.copyKey'), onClick: () => void copyText(field) }]),
+            ...(field == null
+              ? []
+              : [{ label: t('result.dataMenu.copyKey'), onClick: () => void copyText(field) }]),
             {
               label: t('result.dataMenu.copyValue'),
               onClick: () => {
@@ -253,11 +301,13 @@ export function GridView({
             ...jsonCopyMenuItems(selected, (text) => void copyText(text), setAdvancedCopy),
             {
               label: t('result.copy.csv'),
-              onClick: () => void copyText(toCsv(selected, useAppStore.getState().settings.resultFieldSort))
+              onClick: () =>
+                void copyText(toCsv(selected, useAppStore.getState().settings.resultFieldSort))
             },
             {
               label: t('result.copy.tsv'),
-              onClick: () => void copyText(toTsv(selected, useAppStore.getState().settings.resultFieldSort))
+              onClick: () =>
+                void copyText(toTsv(selected, useAppStore.getState().settings.resultFieldSort))
             }
           ]
     })
@@ -282,7 +332,9 @@ export function GridView({
       tabIndex={-1}
       onMouseDown={(event) => {
         if (!event.currentTarget.contains(event.target as Node)) return
-        claimCopyFocus((event.target as Element).closest<HTMLButtonElement>('button') ?? parentRef.current)
+        claimCopyFocus(
+          (event.target as Element).closest<HTMLButtonElement>('button') ?? parentRef.current
+        )
       }}
       onKeyDown={(event) => {
         if (loading || !docs.length || !handleSelectAllShortcut(event)) return
@@ -333,30 +385,37 @@ export function GridView({
                 gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`
               }}
             >
-              {Array.from({ length: Math.min(columns, docs.length - row.index * columns) }, (_, column) => {
-                const index = row.index * columns + column
-                return (
-                  <GridCard
-                    key={index}
-                    doc={docs.at(index)}
-                    index={index}
-                    visibleFields={visibleFields}
-                    selected={selectedDocIndexes.has(index)}
-                    focused={selectedDocIndexes.size === 0 && focused?.docIndex === index ? focused : null}
-                    expanded={expanded}
-                    rowStart={row.start}
-                    scrollTop={logicalTop}
-                    clipped={clipped}
-                    viewportHeight={viewport.height}
-                    lineHeight={fontSize + 11}
-                    activeFieldIndex={activeDocIndex === index ? activeFieldIndex : null}
-                    onSelect={(event) => selectDocument(index, event)}
-                    onFieldSelect={(field) => selectField(index, field)}
-                    onPreview={(field) => openPreview(index, field)}
-                    onMenu={(event, field) => openMenu(event, index, field)}
-                  />
-                )
-              })}
+              {Array.from(
+                { length: Math.min(columns, docs.length - row.index * columns) },
+                (_, column) => {
+                  const index = row.index * columns + column
+                  return (
+                    <GridCard
+                      key={index}
+                      doc={docs.at(index)}
+                      index={index}
+                      visibleFields={visibleFields}
+                      selected={selectedDocIndexes.has(index)}
+                      focused={
+                        selectedDocIndexes.size === 0 && focused?.docIndex === index
+                          ? focused
+                          : null
+                      }
+                      expanded={expanded}
+                      rowStart={row.start}
+                      scrollTop={logicalTop}
+                      clipped={clipped}
+                      viewportHeight={viewport.height}
+                      lineHeight={fontSize + 11}
+                      activeFieldIndex={activeDocIndex === index ? activeFieldIndex : null}
+                      onSelect={(event) => selectDocument(index, event)}
+                      onFieldSelect={(field) => selectField(index, field)}
+                      onPreview={(field) => openPreview(index, field)}
+                      onMenu={(event, field) => openMenu(event, index, field)}
+                    />
+                  )
+                }
+              )}
             </div>
           )
         })}
@@ -365,14 +424,18 @@ export function GridView({
         <JsonPreviewModal
           {...preview}
           fontSize={fontSize}
-          onValueChange={(value) => setPreview((current) => (current ? { ...current, value } : current))}
+          onValueChange={(value) =>
+            setPreview((current) => (current ? { ...current, value } : current))
+          }
           onClose={() => setPreview(null)}
         />
       )}
       {docCtx && docHasId(editDoc) && (
         <DocEditor {...docCtx} id={editDoc._id} onClose={() => setEditIndex(null)} />
       )}
-      {advancedCopy && <AdvancedJsonCopyModal documents={advancedCopy} onClose={() => setAdvancedCopy(null)} />}
+      {advancedCopy && (
+        <AdvancedJsonCopyModal documents={advancedCopy} onClose={() => setAdvancedCopy(null)} />
+      )}
       {menu && <ContextMenu {...menu} onClose={() => setMenu(null)} />}
     </div>
   )
@@ -418,10 +481,20 @@ function GridCard({
   const { t } = useTranslation()
   const sort = useAppStore((state) => state.settings.resultFieldSort)
   const idFirst = useAppStore((state) => state.settings.resultIdFirst)
-  const fields = useMemo(() => gridFields(doc, visibleFields, sort, idFirst), [doc, visibleFields, sort, idFirst])
+  const fields = useMemo(
+    () => gridFields(doc, visibleFields, sort, idFirst),
+    [doc, visibleFields, sort, idFirst]
+  )
   const fieldCount = fields === null ? 1 : fields.length
   const fieldIndexes = expanded
-    ? gridVisibleFieldIndexes(fieldCount, rowStart + 41, scrollTop, viewportHeight, lineHeight, activeFieldIndex)
+    ? gridVisibleFieldIndexes(
+        fieldCount,
+        rowStart + 41,
+        scrollTop,
+        viewportHeight,
+        lineHeight,
+        activeFieldIndex
+      )
     : Array.from({ length: Math.min(fieldCount, GRID_FIELD_LIMIT) }, (_, index) => index)
   return (
     <article
@@ -462,7 +535,9 @@ function GridCard({
           )
         })}
         {fields?.length === 0 && (
-          <span className={styles.empty}>{Object.keys(doc as object).length === 0 ? '{}' : '—'}</span>
+          <span className={styles.empty}>
+            {Object.keys(doc as object).length === 0 ? '{}' : '—'}
+          </span>
         )}
       </div>
       <div className={styles.footer}>
@@ -531,14 +606,21 @@ function GridField({
           </span>
         )}
         <Tooltip
-          content={resource ? () => <ResourcePreview key={resource.url} resource={resource} /> : text}
+          content={
+            resource ? () => <ResourcePreview key={resource.url} resource={resource} /> : text
+          }
           variant={resource ? 'image' : 'compact'}
         >
           <span className={`${styles.value} v-${display.type}`}>{text}</span>
         </Tooltip>
       </button>
       {isExpandable(value) && (
-        <button type="button" className={styles.expand} aria-label={keyText ?? text} onClick={onPreview}>
+        <button
+          type="button"
+          className={styles.expand}
+          aria-label={keyText ?? text}
+          onClick={onPreview}
+        >
           ›
         </button>
       )}

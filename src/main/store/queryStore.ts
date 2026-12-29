@@ -4,7 +4,13 @@ import { readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { app } from 'electron'
 import { deleteQueries, undoQueryDeletion } from './queryDeletion'
-import type { HistoryEntry, QueryDeletion, QuerySource, SavedQuery, SavedQueryInput } from '../../shared/types'
+import type {
+  HistoryEntry,
+  QueryDeletion,
+  QuerySource,
+  SavedQuery,
+  SavedQueryInput
+} from '../../shared/types'
 
 interface QueryFile {
   version: 1

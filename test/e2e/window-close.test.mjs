@@ -12,39 +12,55 @@ import {
   launchPackaged,
   waitForExpression,
   waitForTarget,
-  waitForUi,
+  waitForUi
 } from '../helpers/packagedElectron.mjs'
 
 const root = resolve(import.meta.dirname, '../..')
 
-test('macOS Quit exits the process with confirmation disabled', {
-  skip: process.platform !== 'darwin',
-  timeout: 30_000,
-}, async () => {
-  const profile = await mkdtemp(join(tmpdir(), 'amdm-quit-'))
-  let application, main
-  try {
-    await writeFile(
-      join(profile, 'settings.json'),
-      JSON.stringify({ version: 1, settings: { confirmBeforeQuit: false } }),
-    )
-    application = await launchPackaged(root, profile)
-    await waitForTarget(application.rendererPort, (target) => target.type === 'page' && target.url.startsWith('file:'))
-    main = await DebuggerClient.connect((await waitForTarget(application.mainPort, () => true)).webSocketDebuggerUrl)
-    const pid = await main.evaluate('process.pid')
-    main.close()
+test(
+  'macOS Quit exits the process with confirmation disabled',
+  {
+    skip: process.platform !== 'darwin',
+    timeout: 30_000
+  },
+  async () => {
+    const profile = await mkdtemp(join(tmpdir(), 'amdm-quit-'))
+    let application, main
+    try {
+      await writeFile(
+        join(profile, 'settings.json'),
+        JSON.stringify({ version: 1, settings: { confirmBeforeQuit: false } })
+      )
+      application = await launchPackaged(root, profile)
+      await waitForTarget(
+        application.rendererPort,
+        (target) => target.type === 'page' && target.url.startsWith('file:')
+      )
+      main = await DebuggerClient.connect(
+        (await waitForTarget(application.mainPort, () => true)).webSocketDebuggerUrl
+      )
+      const pid = await main.evaluate('process.pid')
+      main.close()
 
-    // Send the Dock's native Quit event to this test instance only.
-    execFileSync('osascript', ['-l', 'JavaScript', '-e',
-      `ObjC.import('AppKit'); $.NSRunningApplication.runningApplicationWithProcessIdentifier(${pid}).terminate`,
-    ], { timeout: 5000 })
-    assert.deepEqual(await application.waitForExit(5000), { code: 0, signal: null })
-  } finally {
-    main?.close()
-    await application?.stop()
-    await rm(profile, { recursive: true, force: true })
+      // Send the Dock's native Quit event to this test instance only.
+      execFileSync(
+        'osascript',
+        [
+          '-l',
+          'JavaScript',
+          '-e',
+          `ObjC.import('AppKit'); $.NSRunningApplication.runningApplicationWithProcessIdentifier(${pid}).terminate`
+        ],
+        { timeout: 5000 }
+      )
+      assert.deepEqual(await application.waitForExit(5000), { code: 0, signal: null })
+    } finally {
+      main?.close()
+      await application?.stop()
+      await rm(profile, { recursive: true, force: true })
+    }
   }
-})
+)
 
 test(
   'last workspace close confirms, preserves cancellation, and awaits disconnect before exiting',
@@ -73,22 +89,22 @@ test(
               replicaSet: uri.searchParams.get('replicaSet'),
               auth: { type: 'none' },
               ssh: { enabled: false },
-              tls: { enabled: false },
-            },
-          ],
-        }),
+              tls: { enabled: false }
+            }
+          ]
+        })
       )
       await writeFile(
         join(profile, 'settings.json'),
-        JSON.stringify({ version: 1, settings: { language: 'en', automaticUpdateChecks: false } }),
+        JSON.stringify({ version: 1, settings: { language: 'en', automaticUpdateChecks: false } })
       )
       application = await launchPackaged(root, profile)
       renderer = await DebuggerClient.connect(
         (await waitForTarget(application.rendererPort, (target) => target.type === 'page'))
-          .webSocketDebuggerUrl,
+          .webSocketDebuggerUrl
       )
       const main = await DebuggerClient.connect(
-        (await waitForTarget(application.mainPort, () => true)).webSocketDebuggerUrl,
+        (await waitForTarget(application.mainPort, () => true)).webSocketDebuggerUrl
       )
       clients.push(renderer, main)
       await waitForUi(renderer)
@@ -130,27 +146,27 @@ test(
       await clickElement(renderer, 'document.querySelector(".conn-item")', 2)
       await waitForExpression(
         renderer,
-        '!!document.querySelector(".conn-status[aria-label=Connected]")',
+        '!!document.querySelector(".conn-status[aria-label=Connected]")'
       )
       await clickElement(renderer, 'document.querySelector(".cm-content[contenteditable=true]")')
       await renderer.call('Input.insertText', { text: 'db.items.find({keep: "my query"})' })
       await waitForExpression(
         renderer,
-        'document.querySelector(".cm-content")?.textContent.includes("my query")',
+        'document.querySelector(".cm-content")?.textContent.includes("my query")'
       )
       await main.evaluate('workspace.close(); true')
       await waitForExpression(main, 'closeTrace.filter(entry => entry.prompt).length === 1')
       assert.equal(
         await renderer.evaluate('document.querySelector(".cm-content").textContent'),
-        'db.items.find({keep: "my query"})',
+        'db.items.find({keep: "my query"})'
       )
       assert.equal(
         (await renderer.evaluate('window.api.session.status("close-test")')).state,
-        'connected',
+        'connected'
       )
       assert.deepEqual(
         await main.evaluate('closeTrace.filter(entry => typeof entry === "string")'),
-        [],
+        []
       )
       report.steps.push('cancelled workspace close preserved query text and the live connection')
 
@@ -164,7 +180,7 @@ test(
       const screenshot = await renderer.call('Page.captureScreenshot')
       await writeFile(
         join(diagnostics, 'preserved-workspace.png'),
-        Buffer.from(screenshot.data, 'base64'),
+        Buffer.from(screenshot.data, 'base64')
       )
       assertRuntimeHealthy(clients, application)
       // Keep Settings open: only workspace windows determine whether closing exits.
@@ -181,10 +197,10 @@ test(
       assert.ok(
         trace
           .filter((entry) => entry.prompt)
-          .every((entry) => entry.defaultId === 0 && entry.detail.includes('will not be restored')),
+          .every((entry) => entry.defaultId === 0 && entry.detail.includes('will not be restored'))
       )
       report.steps.push(
-        'confirmed last-window close awaited MongoClient.close(), then exited with Settings open',
+        'confirmed last-window close awaited MongoClient.close(), then exited with Settings open'
       )
       report.trace = trace
       report.passed = true
@@ -199,5 +215,5 @@ test(
       await replicaSet?.stop()
       await rm(profile, { recursive: true, force: true })
     }
-  },
+  }
 )

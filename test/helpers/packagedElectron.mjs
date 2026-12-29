@@ -11,7 +11,7 @@ export function packagedExecutable(root) {
   const executable = {
     darwin: join(root, 'dist', `mac${suffix}`, 'AMDM.app', 'Contents', 'MacOS', 'AMDM'),
     win32: join(root, 'dist', `win${suffix}-unpacked`, 'AMDM.exe'),
-    linux: join(root, 'dist', `linux${suffix}-unpacked`, 'amdm'),
+    linux: join(root, 'dist', `linux${suffix}-unpacked`, 'amdm')
   }[process.platform]
   assert.ok(executable, `Unsupported platform: ${process.platform}`)
   return executable
@@ -63,7 +63,7 @@ export class DebuggerClient {
     const result = await this.call('Runtime.evaluate', {
       expression,
       awaitPromise: true,
-      returnByValue: true,
+      returnByValue: true
     })
     assert.equal(result.exceptionDetails, undefined, JSON.stringify(result.exceptionDetails))
     return result.result.value
@@ -101,7 +101,7 @@ export async function launchPackaged(root, profile, executable = packagedExecuta
     'ELECTRON_RUN_AS_NODE',
     'ELECTRON_RENDERER_URL',
     'NODE_COMPILE_CACHE',
-    'NODE_DISABLE_COMPILE_CACHE',
+    'NODE_DISABLE_COMPILE_CACHE'
   ]) {
     delete environment[name]
   }
@@ -114,9 +114,9 @@ export async function launchPackaged(root, profile, executable = packagedExecuta
       `--inspect=${mainPort}`,
       // Ad-hoc test builds must not block on the desktop Keychain access prompt.
       ...(process.platform === 'darwin' ? ['--use-mock-keychain'] : []),
-      ...(process.platform === 'linux' ? ['--no-sandbox'] : []),
+      ...(process.platform === 'linux' ? ['--no-sandbox'] : [])
     ],
-    { cwd: root, env: environment, stdio: ['ignore', 'pipe', 'pipe'] },
+    { cwd: root, env: environment, stdio: ['ignore', 'pipe', 'pipe'] }
   )
   let logs = ''
   application.stdout.on('data', (data) => {
@@ -157,7 +157,7 @@ export async function launchPackaged(root, profile, executable = packagedExecuta
         application.kill('SIGKILL')
         assert.ok(await waitForExit(5000), 'Packaged Electron did not stop')
       }
-    },
+    }
   }
 }
 
@@ -168,7 +168,7 @@ export async function waitForTarget(port, predicate) {
     try {
       targets = await (
         await fetch(`http://127.0.0.1:${port}/json/list`, {
-          signal: AbortSignal.timeout(1000),
+          signal: AbortSignal.timeout(1000)
         })
       ).json()
     } catch {
@@ -226,20 +226,20 @@ export async function clickElement(client, expression, clickCount = 1, settleFra
     const r = target.getBoundingClientRect();
     const point = {x:r.x+r.width/2, y:r.y+r.height/2};
     return r.width && r.height && target.contains(document.elementFromPoint(point.x, point.y)) ? point : null;
-  })()`,
+  })()`
     )
     await client.call('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point })
     await client.call('Input.dispatchMouseEvent', {
       type: 'mousePressed',
       button: 'left',
       clickCount: count,
-      ...point,
+      ...point
     })
     await client.call('Input.dispatchMouseEvent', {
       type: 'mouseReleased',
       button: 'left',
       clickCount: count,
-      ...point,
+      ...point
     })
   }
 }
@@ -249,11 +249,11 @@ export function assertRuntimeHealthy(clients, application) {
     clients
       .flatMap((client) => client.events)
       .filter((event) => event.method === 'Runtime.exceptionThrown'),
-    [],
+    []
   )
   assert.doesNotMatch(
     application.logs,
-    /App threw an error|failed to load updater|failed to start updater|native addon not found/,
+    /App threw an error|failed to load updater|failed to start updater|native addon not found/
   )
 }
 

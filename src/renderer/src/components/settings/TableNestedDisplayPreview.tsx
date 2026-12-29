@@ -7,11 +7,16 @@ const EXAMPLE = {
   address: { city: 'Paris', street: 'Rue A', zip: '75001', country: 'FR' }
 }
 
-export function TableNestedDisplayPreview({ display }: { display: TableNestedDisplay }): React.JSX.Element {
+export function TableNestedDisplayPreview({
+  display
+}: {
+  display: TableNestedDisplay
+}): React.JSX.Element {
   const { t } = useTranslation()
   const groups = deriveTableColumnGroups([EXAMPLE], display, 'natural')
   const hasGroups = groups.some((group) => group.columns[0].path.length > 1)
-  const cellClass = 'border border-[var(--separator)] px-2 py-1.5 text-left font-normal whitespace-nowrap'
+  const cellClass =
+    'border border-[var(--separator)] px-2 py-1.5 text-left font-normal whitespace-nowrap'
 
   return (
     <figure className="m-0 mt-2 min-w-0" aria-label={t('settings.tableNestedExample')}>

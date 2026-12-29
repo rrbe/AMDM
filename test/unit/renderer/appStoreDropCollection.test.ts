@@ -49,7 +49,9 @@ describe('drop collection', () => {
     finish()
     await operation
     const after = useAppStore.getState()
-    expect(after.catalogs.target.collections.shop?.map((collection) => collection.name)).toEqual(['keep'])
+    expect(after.catalogs.target.collections.shop?.map((collection) => collection.name)).toEqual([
+      'keep'
+    ])
     expect(after.catalogs.target.indexes).toEqual({ 'shop/keep': [] })
     expect(after.catalogs.target.expanded).toEqual(new Set(['target:db:shop']))
     expect(after.catalogs.target.loading.size).toBe(0)

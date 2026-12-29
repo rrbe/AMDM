@@ -24,13 +24,19 @@ describe('detectCollection', () => {
 describe('prepareShellInput', () => {
   it('preserves ordinary scripts and wraps explicit await with its completion value', () => {
     expect(prepareShellInput('db.items.find()', 'test').code).toBe('db.items.find()')
-    expect(prepareShellInput('await Promise.resolve(42)', 'test').code).toContain('return (await Promise.resolve(42))')
+    expect(prepareShellInput('await Promise.resolve(42)', 'test').code).toContain(
+      'return (await Promise.resolve(42))'
+    )
   })
 
   it.each([
     ["db.getCollection('a.b').find({}).sort({n:1}).skip(1).limit(2).toArray()", 'test', 'a.b'],
     ["await db.getSiblingDB('other')['records'].findOne({}, { name: 1 })", 'other', 'records'],
-    ["driverDb.collection('items').find({}, { projection: { secret: false } }).next()", 'test', 'items'],
+    [
+      "driverDb.collection('items').find({}, { projection: { secret: false } }).next()",
+      'test',
+      'items'
+    ]
   ])('recognizes a direct document read in %s', (code, database, collection) => {
     expect(prepareShellInput(code, 'test').documentSource).toEqual({ database, collection })
   })

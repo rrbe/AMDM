@@ -22,7 +22,11 @@ let currentFeedURL: string | null = null
 let languageChanged = false
 
 function syncFeedLanguage(addon: SparkleAddon): void {
-  const url = sparkleFeedURL(settingsStore.get().language, app.getPreferredSystemLanguages(), process.arch)
+  const url = sparkleFeedURL(
+    settingsStore.get().language,
+    app.getPreferredSystemLanguages(),
+    process.arch
+  )
   if (url === currentFeedURL) return
   if (currentFeedURL !== null) languageChanged = true
   addon.setFeedURL(url)

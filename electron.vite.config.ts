@@ -9,7 +9,9 @@ import { mongoshEditorPlugin } from './scripts/mongosh-editor-types.mjs'
 const mongoshRuntimePlugin = {
   name: 'build-mongosh-runtime',
   closeBundle(): void {
-    execFileSync(process.execPath, [resolve('scripts/build-mongosh-runtime.mjs')], { stdio: 'inherit' })
+    execFileSync(process.execPath, [resolve('scripts/build-mongosh-runtime.mjs')], {
+      stdio: 'inherit'
+    })
   }
 }
 

@@ -1,5 +1,10 @@
 import type {
-  DocReadRequest, DocReadResult, DocMutateRequest, DocMutateResult, DocSetFieldRequest, DocUpdateRequest
+  DocReadRequest,
+  DocReadResult,
+  DocMutateRequest,
+  DocMutateResult,
+  DocSetFieldRequest,
+  DocUpdateRequest
 } from '@shared/types'
 import { appNotice, errMessage, tr } from './notices'
 import { captureResultTarget } from './execution'
@@ -30,8 +35,14 @@ export const createDocumentsSlice: StoreSlice<DocumentsSlice> = (_set, get) => {
       if (target) await get().refreshResult(target)
     } else {
       const title = action === 'delete' ? 'notify.deleteFailed' : 'notify.updateFailed'
-      get().notify(appNotice('error', tr(title, { error: result.error ?? tr('notify.unknown') }), 'document',
-        `document:${req.connectionId}:${req.database}:${req.collection}:${action}`))
+      get().notify(
+        appNotice(
+          'error',
+          tr(title, { error: result.error ?? tr('notify.unknown') }),
+          'document',
+          `document:${req.connectionId}:${req.database}:${req.collection}:${action}`
+        )
+      )
     }
     return result
   }
@@ -54,7 +65,8 @@ export const createDocumentsSlice: StoreSlice<DocumentsSlice> = (_set, get) => {
     },
 
     updateDocument: (req) => mutate(req, 'update', () => window.api.docs.update(req)),
-    setDocumentField: (req) => mutate(req, `field:${req.path}`, () => window.api.docs.setField(req)),
+    setDocumentField: (req) =>
+      mutate(req, `field:${req.path}`, () => window.api.docs.setField(req)),
     deleteDocument: (req) => mutate(req, 'delete', () => window.api.docs.delete(req))
   }
 }

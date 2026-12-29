@@ -85,21 +85,33 @@ describe('connection duplication through IPC', () => {
   it('saves preview preferences independently for each connection and reloads them over IPC', async () => {
     const api = bridge.api!
     const first = await api.connections.save(input)
-    const second = await api.connections.save({ ...input, id: '', name: 'Second', previewResources: true, cdnPrefix: '' })
+    const second = await api.connections.save({
+      ...input,
+      id: '',
+      name: 'Second',
+      previewResources: true,
+      cdnPrefix: ''
+    })
     connectionStore.init()
     const saved = await api.connections.list()
     expect(saved.find((connection) => connection.id === first.id)).toMatchObject({
-      previewResources: false, cdnPrefix: input.cdnPrefix
+      previewResources: false,
+      cdnPrefix: input.cdnPrefix
     })
     expect(saved.find((connection) => connection.id === second.id)).toMatchObject({
-      previewResources: true, cdnPrefix: ''
+      previewResources: true,
+      cdnPrefix: ''
     })
   })
 
   it('persists an independent copy with all secrets, without exposing secret material over IPC', async () => {
     const api = bridge.api!
     const source = await api.connections.save(input)
-    const copy = await api.connections.save({ ...source, copyFromId: source.id, name: 'Original (copy)' })
+    const copy = await api.connections.save({
+      ...source,
+      copyFromId: source.id,
+      name: 'Original (copy)'
+    })
     expect(copy).toEqual({
       ...source,
       id: expect.any(String),
@@ -116,7 +128,12 @@ describe('connection duplication through IPC', () => {
       jumpSshPassphrase: input.jumpSshPassphrase
     })
     const wire = JSON.stringify(copy)
-    for (const field of ['password', 'sshPassword', 'sshPassphrase', 'jumpSshPassphrase'] as const) {
+    for (const field of [
+      'password',
+      'sshPassword',
+      'sshPassphrase',
+      'jumpSshPassphrase'
+    ] as const) {
       expect(wire).not.toContain(input[field])
       expect(copy).not.toHaveProperty(field)
     }
@@ -126,10 +143,18 @@ describe('connection duplication through IPC', () => {
     const onDisk = readFileSync(join(dir, 'connections.json'), 'utf8')
     expect(onDisk).not.toContain(input.password)
 
-    await api.connections.save({ ...copy, name: 'Modified', host: 'other.example.test', password: 'new-secret' })
+    await api.connections.save({
+      ...copy,
+      name: 'Modified',
+      host: 'other.example.test',
+      password: 'new-secret'
+    })
     connectionStore.init()
     expect(await api.connections.list()).toHaveLength(2)
-    expect(connectionStore.getDecrypted(source.id)).toMatchObject({ config: source, password: input.password })
+    expect(connectionStore.getDecrypted(source.id)).toMatchObject({
+      config: source,
+      password: input.password
+    })
     expect(connectionStore.getDecrypted(copy.id)).toMatchObject({
       config: { name: 'Modified', host: 'other.example.test' },
       password: 'new-secret',
@@ -142,18 +167,28 @@ describe('connection duplication through IPC', () => {
   it('tests and exports a draft using its source credentials while keeping persistence unchanged', async () => {
     const api = bridge.api!
     const source = await api.connections.save(input)
-    const draft = { ...source, id: '', copyFromId: source.id, name: 'Draft', host: 'other.example.test' }
+    const draft = {
+      ...source,
+      id: '',
+      copyFromId: source.id,
+      name: 'Draft',
+      host: 'other.example.test'
+    }
     const onDisk = readFileSync(join(dir, 'connections.json'), 'utf8')
     const test = vi.spyOn(sessionManager, 'test').mockResolvedValue({ ok: true })
     await api.connections.test(draft)
-    expect(test).toHaveBeenCalledWith(expect.objectContaining({
-      config: expect.objectContaining({ host: draft.host }),
-      password: input.password,
-      sshPassword: input.sshPassword,
-      sshPassphrase: input.sshPassphrase,
-      jumpSshPassphrase: input.jumpSshPassphrase
-    }))
-    expect(await api.connections.buildUri(draft, { includePassword: true })).toContain('mongo-secret@other.example.test')
+    expect(test).toHaveBeenCalledWith(
+      expect.objectContaining({
+        config: expect.objectContaining({ host: draft.host }),
+        password: input.password,
+        sshPassword: input.sshPassword,
+        sshPassphrase: input.sshPassphrase,
+        jumpSshPassphrase: input.jumpSshPassphrase
+      })
+    )
+    expect(await api.connections.buildUri(draft, { includePassword: true })).toContain(
+      'mongo-secret@other.example.test'
+    )
     expect(await api.connections.list()).toEqual([source])
     expect(readFileSync(join(dir, 'connections.json'), 'utf8')).toBe(onDisk)
   })
@@ -192,15 +227,23 @@ describe('connection duplication through IPC', () => {
     const harness = await startMongo()
     try {
       await harness.client.db('ezze').command({
-        createUser: 'ezze', pwd: 'test-password', roles: [{ role: 'readWrite', db: 'ezze' }]
+        createUser: 'ezze',
+        pwd: 'test-password',
+        roles: [{ role: 'readWrite', db: 'ezze' }]
       })
       const api = bridge.api!
       const uri = new URL(harness.server.getUri())
       const onDisk = readFileSync(join(dir, 'connections.json'), 'utf8')
       const testInput: ConnectionInput = {
-        id: '', name: 'Permission test', host: uri.hostname, port: Number(uri.port), useSrv: false,
-        auth: { type: 'scram', username: 'ezze', authSource: 'ezze' }, password: 'test-password',
-        ssh: { enabled: false }, tls: { enabled: false }
+        id: '',
+        name: 'Permission test',
+        host: uri.hostname,
+        port: Number(uri.port),
+        useSrv: false,
+        auth: { type: 'scram', username: 'ezze', authSource: 'ezze' },
+        password: 'test-password',
+        ssh: { enabled: false },
+        tls: { enabled: false }
       }
       const result = await api.connections.test(testInput)
       expect(result.ok).toBe(true)
@@ -208,7 +251,8 @@ describe('connection duplication through IPC', () => {
       expect(result.authorization?.users).toEqual([{ user: 'ezze', db: 'ezze' }])
       expect(result.authorization?.roles).toEqual([{ role: 'readWrite', db: 'ezze' }])
       expect(result.authorization?.privileges).toContainEqual({
-        resource: { db: 'ezze', collection: '' }, actions: expect.arrayContaining(['find', 'insert', 'update', 'remove'])
+        resource: { db: 'ezze', collection: '' },
+        actions: expect.arrayContaining(['find', 'insert', 'update', 'remove'])
       })
       const wire = JSON.stringify(result)
       expect(wire).not.toContain('test-password')
@@ -216,34 +260,60 @@ describe('connection duplication through IPC', () => {
       expect(wire).not.toContain('credentials')
       expect(readFileSync(join(dir, 'connections.json'), 'utf8')).toBe(onDisk)
 
-      expect(await api.connections.cachedAuthorization({ ...testInput, name: 'Renamed' })).toEqual({ authorization: result.authorization })
-      expect(await api.connections.cachedAuthorization({ ...testInput, password: 'other-password' })).toBeNull()
-      expect(await api.connections.cachedAuthorization({ ...testInput, auth: { ...testInput.auth, username: 'other' } })).toBeNull()
+      expect(await api.connections.cachedAuthorization({ ...testInput, name: 'Renamed' })).toEqual({
+        authorization: result.authorization
+      })
+      expect(
+        await api.connections.cachedAuthorization({ ...testInput, password: 'other-password' })
+      ).toBeNull()
+      expect(
+        await api.connections.cachedAuthorization({
+          ...testInput,
+          auth: { ...testInput.auth, username: 'other' }
+        })
+      ).toBeNull()
       expect(await api.connections.list()).toEqual([])
 
       const saved = await api.connections.save(testInput)
-      expect(await api.connections.cachedAuthorization(saved)).toEqual({ authorization: { ...result.authorization, privileges: expect.arrayContaining(result.authorization!.privileges) } })
+      expect(await api.connections.cachedAuthorization(saved)).toEqual({
+        authorization: {
+          ...result.authorization,
+          privileges: expect.arrayContaining(result.authorization!.privileges)
+        }
+      })
       const now = Date.now()
       const clock = vi.spyOn(Date, 'now').mockReturnValue(now + 5 * 60 * 1000)
       expect(await api.connections.cachedAuthorization(saved)).toBeNull()
       clock.mockRestore()
       try {
         await api.session.connect(saved.id)
-        expect(await api.session.authorization(saved.id, saved)).toEqual({ authorization: {
-          ...result.authorization,
-          privileges: expect.arrayContaining(result.authorization!.privileges)
-        } })
+        expect(await api.session.authorization(saved.id, saved)).toEqual({
+          authorization: {
+            ...result.authorization,
+            privileges: expect.arrayContaining(result.authorization!.privileges)
+          }
+        })
         const db = vi.spyOn(sessionManager.getClient(saved.id), 'db')
-        expect(await api.session.authorization(saved.id, saved)).toEqual({ authorization: {
-          ...result.authorization,
-          privileges: expect.arrayContaining(result.authorization!.privileges)
-        } })
-        expect(await api.session.authorization(saved.id, {
-          ...saved, auth: { ...saved.auth, username: 'different-user' }
-        })).toEqual({})
+        expect(await api.session.authorization(saved.id, saved)).toEqual({
+          authorization: {
+            ...result.authorization,
+            privileges: expect.arrayContaining(result.authorization!.privileges)
+          }
+        })
+        expect(
+          await api.session.authorization(saved.id, {
+            ...saved,
+            auth: { ...saved.auth, username: 'different-user' }
+          })
+        ).toEqual({})
         expect(db).not.toHaveBeenCalled()
         await api.session.disconnect(saved.id)
-        expect(await api.connections.cachedAuthorization(saved)).toEqual({ authorization: { ...result.authorization, privileges: expect.arrayContaining(result.authorization!.privileges) } })
+        expect(await api.connections.cachedAuthorization(saved)).toEqual({
+          authorization: {
+            ...result.authorization,
+            privileges: expect.arrayContaining(result.authorization!.privileges)
+          }
+        })
       } finally {
         await api.session.disconnect(saved.id)
       }
@@ -253,7 +323,9 @@ describe('connection duplication through IPC', () => {
   })
 
   it('rejects a missing source without creating a connection', async () => {
-    await expect(bridge.api!.connections.save({ ...input, copyFromId: 'missing' })).rejects.toThrow('Source connection not found')
+    await expect(bridge.api!.connections.save({ ...input, copyFromId: 'missing' })).rejects.toThrow(
+      'Source connection not found'
+    )
     expect(await bridge.api!.connections.list()).toEqual([])
   })
 })

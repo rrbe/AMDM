@@ -31,7 +31,8 @@ function classifyFailure(error: unknown, seen: Set<unknown>): FailureKind {
 
   const value = (error ?? {}) as ErrorShape
   const name = typeof value.name === 'string' ? value.name : ''
-  const code = typeof value.code === 'string' || typeof value.code === 'number' ? value.code : undefined
+  const code =
+    typeof value.code === 'string' || typeof value.code === 'number' ? value.code : undefined
   const codeName = typeof value.codeName === 'string' ? value.codeName : ''
   const message = typeof value.message === 'string' ? value.message : String(error)
 
@@ -49,7 +50,11 @@ function classifyFailure(error: unknown, seen: Set<unknown>): FailureKind {
   if (code === 'ENOTFOUND' || code === 'EAI_AGAIN' || /\b(?:ENOTFOUND|EAI_AGAIN)\b/.test(message)) {
     return 'dns'
   }
-  if (code === 18 || codeName === 'AuthenticationFailed' || /authentication (?:failed|rejected)/i.test(message)) {
+  if (
+    code === 18 ||
+    codeName === 'AuthenticationFailed' ||
+    /authentication (?:failed|rejected)/i.test(message)
+  ) {
     return 'auth'
   }
   if (

@@ -28,11 +28,9 @@ describe('extractFieldPaths', () => {
     expect(extractFieldPaths([{ a: { b: { c: { d: 1 } } } }])).toEqual(['a', 'a.b', 'a.b.c'])
   })
   it('does not descend into arrays or BSON-like values', () => {
-    expect(extractFieldPaths([{ tags: [{ x: 1 }], when: new Date(), id: new ObjectId() }])).toEqual([
-      'id',
-      'tags',
-      'when'
-    ])
+    expect(extractFieldPaths([{ tags: [{ x: 1 }], when: new Date(), id: new ObjectId() }])).toEqual(
+      ['id', 'tags', 'when']
+    )
   })
   it('skips non-object documents', () => {
     expect(extractFieldPaths([1, 'x', null, { a: 1 }])).toEqual(['a'])

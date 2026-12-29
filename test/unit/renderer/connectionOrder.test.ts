@@ -5,17 +5,14 @@ import {
   reorderConnectionIds
 } from '../../../src/renderer/src/lib/connectionOrder'
 
-const connection = (id: string): ConnectionConfig =>
-  ({ id, name: id } as ConnectionConfig)
+const connection = (id: string): ConnectionConfig => ({ id, name: id }) as ConnectionConfig
 
 describe('connection ordering', () => {
   it('applies saved ids and appends new connections', () => {
     const connections = ['a', 'b', 'c'].map(connection)
-    expect(applyConnectionOrder(connections, ['b', 'missing', 'a']).map((item) => item.id)).toEqual([
-      'b',
-      'a',
-      'c'
-    ])
+    expect(applyConnectionOrder(connections, ['b', 'missing', 'a']).map((item) => item.id)).toEqual(
+      ['b', 'a', 'c']
+    )
   })
 
   it('accepts settings loaded before connection ordering existed', () => {

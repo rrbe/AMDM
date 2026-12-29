@@ -22,7 +22,12 @@ interface WindowStateFile {
  */
 class WindowStateStore {
   private filePath = ''
-  private data: WindowStateFile = { version: 1, bounds: null, isMaximized: false, isFullScreen: false }
+  private data: WindowStateFile = {
+    version: 1,
+    bounds: null,
+    isMaximized: false,
+    isFullScreen: false
+  }
 
   init(): void {
     this.filePath = join(app.getPath('userData'), 'window-state.json')

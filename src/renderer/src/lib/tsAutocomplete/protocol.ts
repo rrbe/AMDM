@@ -34,5 +34,10 @@ export type TsWorkerRequest =
 
 export type TsWorkerResponse =
   | { type: 'ready' }
-  | { type: 'result'; seq: number; entries: TsCompletionEntry[]; replacementSpan?: { from: number } }
+  | {
+      type: 'result'
+      seq: number
+      entries: TsCompletionEntry[]
+      replacementSpan?: { from: number }
+    }
   | { type: 'diagnostics'; seq: number; diagnostics: TsDiagnostic[] }

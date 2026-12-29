@@ -34,9 +34,12 @@ export async function dropCollectionOnDb(
   options: { timeoutMS: number; signal: AbortSignal }
 ): Promise<void> {
   const { timeoutMS, signal } = options
-  await db.command({ drop: collection }, {
-    signal: timeoutMS > 0 ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMS)]) : signal
-  })
+  await db.command(
+    { drop: collection },
+    {
+      signal: timeoutMS > 0 ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMS)]) : signal
+    }
+  )
 }
 
 export async function listIndexesOnDb(db: Db, collection: string): Promise<IndexInfo[]> {

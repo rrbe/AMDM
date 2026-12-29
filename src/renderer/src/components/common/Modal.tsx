@@ -100,7 +100,8 @@ export function Modal({
   const dragRef = useRef<ModalDrag | null>(null)
   const [openingHalfHeight, setOpeningHalfHeight] = useState<number | null>(null)
   const width = small ? 'sm' : (size ?? 'md')
-  const sheet = !compactHeader && (description != null || headerActions != null || navigation != null)
+  const sheet =
+    !compactHeader && (description != null || headerActions != null || navigation != null)
   const popupRef = useCallback(
     (popup: HTMLDivElement | null) => {
       const previousPopup = popupElementRef.current
@@ -196,7 +197,11 @@ export function Modal({
       open
       nonModal={nonModal}
       onOpenChange={(open, details) => {
-        if (nonModal && details.reason === 'escape-key' && !popupElementRef.current?.contains(document.activeElement)) {
+        if (
+          nonModal &&
+          details.reason === 'escape-key' &&
+          !popupElementRef.current?.contains(document.activeElement)
+        ) {
           details.cancel()
           details.allowPropagation()
           return
@@ -235,15 +240,15 @@ export function Modal({
         onPointerUp={endMove}
         onPointerCancel={endMove}
       >
-        <div className={cn('min-w-0 flex-1', !sheet && titleMeta != null && 'flex flex-col gap-1.5')}>
+        <div
+          className={cn('min-w-0 flex-1', !sheet && titleMeta != null && 'flex flex-col gap-1.5')}
+        >
           <DialogTitle
             id={titleId}
             render={
               <span
                 className={
-                  sheet
-                    ? 'text-[20px] font-semibold tracking-[-0.02em]'
-                    : 'block min-w-0 truncate'
+                  sheet ? 'text-[20px] font-semibold tracking-[-0.02em]' : 'block min-w-0 truncate'
                 }
                 title={title}
               />
@@ -252,7 +257,9 @@ export function Modal({
             {title}
           </DialogTitle>
           {!sheet && titleMeta != null && (
-            <span className="min-w-0 text-[12px] font-normal text-muted-foreground">{titleMeta}</span>
+            <span className="min-w-0 text-[12px] font-normal text-muted-foreground">
+              {titleMeta}
+            </span>
           )}
           {description != null && (
             <div className="mt-1.5 text-[12px] font-normal text-muted-foreground">

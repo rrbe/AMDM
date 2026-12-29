@@ -11,7 +11,10 @@ const electron = vi.hoisted(() => ({
   openPath: vi.fn(async (_path: string) => ''),
   showItemInFolder: vi.fn((_path: string) => undefined),
   showOpenDialog: vi.fn(async () => ({ canceled: false, filePaths: [electron.directoryPath] })),
-  showMessageBox: vi.fn(async () => ({ response: electron.messageBoxResponse, checkboxChecked: false }))
+  showMessageBox: vi.fn(async () => ({
+    response: electron.messageBoxResponse,
+    checkboxChecked: false
+  }))
 }))
 
 vi.mock('electron', () => ({
@@ -64,13 +67,21 @@ describe('open exported file', () => {
     const directory = await chooseExportDirectory(null, exportingOwner, outputDir, true)
     expect(directory?.path).toBe(outputDir)
     expect(electron.showOpenDialog).not.toHaveBeenCalled()
-    const result = await exportData({
-      taskId: 'default-directory', source: 'result', format: 'json',
-      documents: [{ name: 'Ada' }],
-      destination: { directorySelectionId: directory!.selectionId, fileName: 'default-directory' }
-    }, null, exportingOwner)
+    const result = await exportData(
+      {
+        taskId: 'default-directory',
+        source: 'result',
+        format: 'json',
+        documents: [{ name: 'Ada' }],
+        destination: { directorySelectionId: directory!.selectionId, fileName: 'default-directory' }
+      },
+      null,
+      exportingOwner
+    )
     expect(result.ok).toBe(true)
-    expect(JSON.parse(readFileSync(join(outputDir, 'default-directory.json'), 'utf8'))).toEqual([{ name: 'Ada' }])
+    expect(JSON.parse(readFileSync(join(outputDir, 'default-directory.json'), 'utf8'))).toEqual([
+      { name: 'Ada' }
+    ])
   })
 
   it('exports only loaded rows of an owned execution in the requested order without advancing the cursor', async () => {
@@ -78,24 +89,54 @@ describe('open exported file', () => {
     const directory = await chooseExportDirectory(null, sender, outputDir)
     const session = shellResults.create('connection', sender.id, new AbortController(), 5000)
     let n = 0
-    const cursor = { hasNext: async () => true, next: async () => ({ n: n++ }), close: async () => {} }
+    const cursor = {
+      hasNext: async () => true,
+      next: async () => ({ n: n++ }),
+      close: async () => {}
+    }
     try {
       await session.capture(cursor)
       await session.page(0, 110)
       const request = {
-        taskId: 'cached', source: 'cachedResult' as const, format: 'json' as const,
-        resultId: session.id, skip: 48, count: 60,
+        taskId: 'cached',
+        source: 'cachedResult' as const,
+        format: 'json' as const,
+        resultId: session.id,
+        skip: 48,
+        count: 60,
         destination: { directorySelectionId: directory!.selectionId, fileName: 'cached' }
       }
-      await expect(exportData({ ...request, count: 63 }, null, sender)).resolves.toMatchObject({ ok: false })
+      await expect(exportData({ ...request, count: 63 }, null, sender)).resolves.toMatchObject({
+        ok: false
+      })
       const other = owner(2)
       const otherDir = await chooseExportDirectory(null, other, outputDir)
-      await expect(exportData({ ...request, destination: { directorySelectionId: otherDir!.selectionId, fileName: 'other' } }, null, other))
-        .resolves.toMatchObject({ ok: false, error: expect.stringContaining('closed') })
-      await expect(exportData(request, null, sender)).resolves.toMatchObject({ ok: true, count: 60 })
-      expect(JSON.parse(readFileSync(join(outputDir, 'cached.json'), 'utf8'))).toEqual(Array.from({ length: 60 }, (_, i) => ({ n: i + 48 })))
-      await expect(exportData({ ...request, format: 'csv', indexes: [59, 0, 2] }, null, sender)).resolves.toMatchObject({ ok: true, count: 3 })
-      expect(readFileSync(join(outputDir, 'cached.csv'), 'utf8').trim().split(/\r?\n/)).toEqual(['n', '107', '48', '50'])
+      await expect(
+        exportData(
+          {
+            ...request,
+            destination: { directorySelectionId: otherDir!.selectionId, fileName: 'other' }
+          },
+          null,
+          other
+        )
+      ).resolves.toMatchObject({ ok: false, error: expect.stringContaining('closed') })
+      await expect(exportData(request, null, sender)).resolves.toMatchObject({
+        ok: true,
+        count: 60
+      })
+      expect(JSON.parse(readFileSync(join(outputDir, 'cached.json'), 'utf8'))).toEqual(
+        Array.from({ length: 60 }, (_, i) => ({ n: i + 48 }))
+      )
+      await expect(
+        exportData({ ...request, format: 'csv', indexes: [59, 0, 2] }, null, sender)
+      ).resolves.toMatchObject({ ok: true, count: 3 })
+      expect(readFileSync(join(outputDir, 'cached.csv'), 'utf8').trim().split(/\r?\n/)).toEqual([
+        'n',
+        '107',
+        '48',
+        '50'
+      ])
       expect(n).toBe(110)
     } finally {
       await shellResults.release(session.id, sender.id)
@@ -107,7 +148,10 @@ describe('open exported file', () => {
     const directory = await chooseExportDirectory(null, exportingOwner, outputDir)
     expect(directory).not.toBeNull()
     expect(electron.showOpenDialog).toHaveBeenCalledWith(
-      expect.objectContaining({ defaultPath: outputDir, properties: ['openDirectory', 'createDirectory'] })
+      expect.objectContaining({
+        defaultPath: outputDir,
+        properties: ['openDirectory', 'createDirectory']
+      })
     )
     const result = await exportData(
       {
@@ -260,7 +304,10 @@ describe('open exported file', () => {
       exportingOwner
     )
 
-    expect(result).toMatchObject({ ok: false, error: 'BSON export requires top-level document values.' })
+    expect(result).toMatchObject({
+      ok: false,
+      error: 'BSON export requires top-level document values.'
+    })
   })
 
   it('reveals only the latest completed export owned by the requesting Renderer', async () => {

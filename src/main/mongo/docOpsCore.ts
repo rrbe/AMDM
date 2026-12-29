@@ -27,15 +27,12 @@ export function readDocumentOnDb(
   options: { signal?: AbortSignal; timeoutMS?: number } = {}
 ): Promise<Document | null> {
   const _id = deserializeId(id)
-  return db.collection(collection).findOne(
-    { _id } as Document,
-    {
-      promoteValues: false,
-      bsonRegExp: true,
-      ...(options.timeoutMS ? { maxTimeMS: options.timeoutMS } : {}),
-      ...(options.signal ? { signal: options.signal } : {})
-    }
-  )
+  return db.collection(collection).findOne({ _id } as Document, {
+    promoteValues: false,
+    bsonRegExp: true,
+    ...(options.timeoutMS ? { maxTimeMS: options.timeoutMS } : {}),
+    ...(options.signal ? { signal: options.signal } : {})
+  })
 }
 
 /**

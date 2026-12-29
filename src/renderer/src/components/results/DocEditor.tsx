@@ -17,7 +17,13 @@ interface DocEditorProps {
   onClose: () => void
 }
 
-export function DocEditor({ connectionId, database, collection, id, onClose }: DocEditorProps): React.JSX.Element {
+export function DocEditor({
+  connectionId,
+  database,
+  collection,
+  id,
+  onClose
+}: DocEditorProps): React.JSX.Element {
   const { t } = useTranslation()
   const updateDocument = useAppStore((s) => s.updateDocument)
   const [text, setText] = useState<string | null>(null)
@@ -37,8 +43,11 @@ export function DocEditor({ connectionId, database, collection, id, onClose }: D
         setText(toStrictEjson(result.document))
         return
       }
-      const message = result.ok ? i18n.t('result.documentMissing') :
-        i18n.t('result.documentRefreshFailed', { error: result.error ?? i18n.t('notify.unknown') })
+      const message = result.ok
+        ? i18n.t('result.documentMissing')
+        : i18n.t('result.documentRefreshFailed', {
+            error: result.error ?? i18n.t('notify.unknown')
+          })
       setError(message)
       notify({ variant: 'warn', title: message, source: 'document' })
     })
@@ -85,7 +94,12 @@ export function DocEditor({ connectionId, database, collection, id, onClose }: D
           {error && <span className="doc-edit-error">{error}</span>}
           <span className="spacer" />
           <Button onClick={onClose}>{t('docEditor.cancel')}</Button>
-          <Button variant="primary" busy={saving} disabled={text === null} onClick={() => void onSave()}>
+          <Button
+            variant="primary"
+            busy={saving}
+            disabled={text === null}
+            onClick={() => void onSave()}
+          >
             {t('docEditor.save')}
           </Button>
         </>
@@ -100,9 +114,7 @@ export function DocEditor({ connectionId, database, collection, id, onClose }: D
         placeholder={text === null && !error ? t('common.loading') : undefined}
         onChange={(e) => setText(e.target.value)}
       />
-      <div className="hint">
-        {t('docEditor.hint')}
-      </div>
+      <div className="hint">{t('docEditor.hint')}</div>
     </ResizableModal>
   )
 }

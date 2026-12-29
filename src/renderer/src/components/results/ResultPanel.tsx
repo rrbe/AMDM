@@ -1,6 +1,27 @@
 import { resultRows, type ResultRows } from '@renderer/lib/resultRows'
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Braces, ChartColumn, Check, Copy, LayoutGrid, Maximize2, Minimize2, Network, Table, Table2 } from 'lucide-react'
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode
+} from 'react'
+import {
+  Braces,
+  ChartColumn,
+  Check,
+  Copy,
+  LayoutGrid,
+  Maximize2,
+  Minimize2,
+  Network,
+  Table,
+  Table2
+} from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
 import { RESULT_VIEWS, type ShellResult } from '@shared/types'
 import { useAppStore, getActiveTab, getActiveResult } from '@renderer/store/useAppStore'
@@ -54,7 +75,8 @@ function ViewShortcutHint({ number }: { number: number }): React.JSX.Element {
       aria-hidden="true"
     >
       <span className="document-tab-shortcut bg-muted!">
-        {isMacPlatform() ? '⌘' : 'Ctrl'}{number}
+        {isMacPlatform() ? '⌘' : 'Ctrl'}
+        {number}
       </span>
     </span>
   )
@@ -104,16 +126,18 @@ function ResultPanelContent({
   const active = useAppStore((s) => getActiveResult(s))
   const result = active?.result ?? null
   const loadMoreResult = useAppStore((s) => s.loadMoreResult)
-  const appendKey = active?.pageMode && result?.resultId ? `${result.resultId}:${active.pageMode}` : undefined
+  const appendKey =
+    active?.pageMode && result?.resultId ? `${result.resultId}:${active.pageMode}` : undefined
   const visibleFields = useAppStore((s) => getActiveTab(s).visibleFields)
   const setVisibleFields = useAppStore((s) => s.setVisibleFields)
   // Normalize to a documents array for the result views. 'value' / 'ack' get
   // wrapped in a single-element array so the same renderers apply uniformly.
-  const docs = useMemo(() => result ? normalizeDocs(result) : [], [result])
+  const docs = useMemo(() => (result ? normalizeDocs(result) : []), [result])
   const gridState = active?.grid
   const enabledViews = useAppStore((s) => s.settings.enabledResultViews)
   const views = enabledViews.filter((mode) => mode !== 'chart' || result?.kind === 'documents')
-  const view = active?.resultView && views.includes(active.resultView) ? active.resultView : views[0]
+  const view =
+    active?.resultView && views.includes(active.resultView) ? active.resultView : views[0]
   const fieldSort = useAppStore((s) => s.settings.resultFieldSort)
   const fieldInfo = useResultFieldInfo(docs, view === 'table' || view === 'chart', appendKey)
   const displayFields = useMemo(() => {
@@ -126,19 +150,34 @@ function ResultPanelContent({
     if (visibleFields === null || docs.length === 0) return false
     if (fieldInfo) return fieldInfo.allDocuments && displayFields.length === 0
     for (const doc of docs) {
-      if (!isPlainObject(doc) || isExtended(doc) || visibleFields.some((field) => Object.hasOwn(doc, field))) return false
+      if (
+        !isPlainObject(doc) ||
+        isExtended(doc) ||
+        visibleFields.some((field) => Object.hasOwn(doc, field))
+      )
+        return false
     }
     return true
   }, [docs, visibleFields, fieldInfo, displayFields])
   const filterTableColumns = view === 'table' && fieldInfo?.allDocuments
-  const displayDocs = useMemo(() => noVisibleFields || view !== 'table' || !fieldInfo || filterTableColumns ? docs : selectDisplayFields(docs, visibleFields), [docs, visibleFields, noVisibleFields, filterTableColumns, view, fieldInfo])
+  const displayDocs = useMemo(
+    () =>
+      noVisibleFields || view !== 'table' || !fieldInfo || filterTableColumns
+        ? docs
+        : selectDisplayFields(docs, visibleFields),
+    [docs, visibleFields, noVisibleFields, filterTableColumns, view, fieldInfo]
+  )
   const dataFontSize = useAppStore((s) => s.settings.dataFontSize)
   const gridHeightMode = useAppStore((s) => s.settings.gridHeightMode)
   const updateSettings = useAppStore((s) => s.updateSettings)
   const keyboardShortcutsEnabled = useAppStore((s) => s.settings.keyboardShortcutsEnabled)
   const disabledKeyboardShortcuts = useAppStore((s) => s.settings.disabledKeyboardShortcuts)
   const primaryKey = isMacPlatform() ? '⌘' : 'Ctrl+'
-  const viewShortcutEnabled = isAppShortcutEnabled(keyboardShortcutsEnabled, disabledKeyboardShortcuts, 'resultView')
+  const viewShortcutEnabled = isAppShortcutEnabled(
+    keyboardShortcutsEnabled,
+    disabledKeyboardShortcuts,
+    'resultView'
+  )
   const setChartConfig = useAppStore((s) => s.setResultChartConfig)
   const setView = useAppStore((s) => s.setResultView)
   const setResultFoldedLines = useAppStore((s) => s.setResultFoldedLines)
@@ -196,7 +235,11 @@ function ResultPanelContent({
 
   // Cmd+1–5 (Ctrl elsewhere) selects Tree, JSON, Table, Grid, or available Console.
   useEffect(() => {
-    if (!switchable || !isAppShortcutEnabled(keyboardShortcutsEnabled, disabledKeyboardShortcuts, 'resultView')) return
+    if (
+      !switchable ||
+      !isAppShortcutEnabled(keyboardShortcutsEnabled, disabledKeyboardShortcuts, 'resultView')
+    )
+      return
     const onKey = (e: KeyboardEvent): void => {
       if (hasOpenShortcutLayer()) return
       const index = primaryDigitIndex(e, isMacPlatform())
@@ -216,7 +259,15 @@ function ResultPanelContent({
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
-  }, [switchable, enabledViews, hasOutput, chooseConsole, setView, disabledKeyboardShortcuts, keyboardShortcutsEnabled])
+  }, [
+    switchable,
+    enabledViews,
+    hasOutput,
+    chooseConsole,
+    setView,
+    disabledKeyboardShortcuts,
+    keyboardShortcutsEnabled
+  ])
 
   useEffect(() => {
     if (!result && expanded) onExpandedChange(false)
@@ -233,7 +284,11 @@ function ResultPanelContent({
 
   const strip =
     results.length > 0 ? (
-      <ResultTabStrip results={results} activeId={active?.id ?? null} showShortcutHints={showTabShortcutHints} />
+      <ResultTabStrip
+        results={results}
+        activeId={active?.id ?? null}
+        showShortcutHints={showTabShortcutHints}
+      />
     ) : null
 
   if (!result) {
@@ -256,10 +311,12 @@ function ResultPanelContent({
         <ErrorView
           result={result}
           compact={hasOutput}
-          actions={<>
-            {hasOutput && <ResultDisplayOptions />}
-            <span className="inline-flex" ref={setFoldControls} />
-          </>}
+          actions={
+            <>
+              {hasOutput && <ResultDisplayOptions />}
+              <span className="inline-flex" ref={setFoldControls} />
+            </>
+          }
           copied={copied}
           onCopy={copyWithFeedback}
           expanded={expanded}
@@ -267,7 +324,13 @@ function ResultPanelContent({
         />
         {hasOutput && (
           <div className="result-body">
-            <ConsoleView folding={foldingFor('console')} output={result.output!} fontSize={dataFontSize} truncated={result.outputTruncated} controlsContainer={foldControls} />
+            <ConsoleView
+              folding={foldingFor('console')}
+              output={result.output!}
+              fontSize={dataFontSize}
+              truncated={result.outputTruncated}
+              controlsContainer={foldControls}
+            />
           </div>
         )}
       </div>
@@ -295,9 +358,11 @@ function ResultPanelContent({
   }
 
   const openResultExport = (contextIndexes?: number[]): void => {
-    const selection = contextIndexes ?? (view === 'table' && tableDocumentOrder
-      ? selectedIndexesInOrder(selectedDocIndexes, tableDocumentOrder)
-      : [...selectedDocIndexes].sort((a, b) => a - b))
+    const selection =
+      contextIndexes ??
+      (view === 'table' && tableDocumentOrder
+        ? selectedIndexesInOrder(selectedDocIndexes, tableDocumentOrder)
+        : [...selectedDocIndexes].sort((a, b) => a - b))
     onExport({
       kind: 'result',
       documents: docs,
@@ -322,9 +387,14 @@ function ResultPanelContent({
           {RESULT_VIEWS.map((v, i) => {
             if (v === 'chart' || !views.includes(v)) return null
             const label = RESULT_VIEW_LABELS[v]
-            const Icon = v === 'tree' ? Network : v === 'json' ? Braces : v === 'table' ? Table : LayoutGrid
+            const Icon =
+              v === 'tree' ? Network : v === 'json' ? Braces : v === 'table' ? Table : LayoutGrid
             return (
-              <Tooltip key={v} content={`${label} (${primaryKey}${i + 1})`} disabled={!viewShortcutEnabled}>
+              <Tooltip
+                key={v}
+                content={`${label} (${primaryKey}${i + 1})`}
+                disabled={!viewShortcutEnabled}
+              >
                 <button
                   className={`group/result-view flex items-center justify-center ${!showConsole && view === v ? 'active is-selected' : ''}`}
                   aria-label={label}
@@ -338,7 +408,9 @@ function ResultPanelContent({
                     <Icon size={12} aria-hidden="true" />
                     {label}
                   </span>
-                  {showViewShortcutHints && viewShortcutEnabled && <ViewShortcutHint number={i + 1} />}
+                  {showViewShortcutHints && viewShortcutEnabled && (
+                    <ViewShortcutHint number={i + 1} />
+                  )}
                 </button>
               </Tooltip>
             )
@@ -348,13 +420,23 @@ function ResultPanelContent({
               className={`group/result-view flex items-center justify-center ${!showConsole && view === 'chart' ? 'active is-selected' : ''}`}
               aria-label={t('chart.title')}
               aria-pressed={!showConsole && view === 'chart'}
-              onClick={() => { chooseConsole(false); setView('chart') }}
+              onClick={() => {
+                chooseConsole(false)
+                setView('chart')
+              }}
             >
-              <span className="inline-flex items-center gap-1"><ChartColumn size={12} aria-hidden="true" />{t('chart.title')}</span>
+              <span className="inline-flex items-center gap-1">
+                <ChartColumn size={12} aria-hidden="true" />
+                {t('chart.title')}
+              </span>
             </button>
           )}
           {!view && (
-            <button className={showConsole ? '' : 'active is-selected'} aria-pressed={!showConsole} onClick={() => chooseConsole(false)}>
+            <button
+              className={showConsole ? '' : 'active is-selected'}
+              aria-pressed={!showConsole}
+              onClick={() => chooseConsole(false)}
+            >
               {t('context.result')}
             </button>
           )}
@@ -378,7 +460,9 @@ function ResultPanelContent({
             className="view-switch sliding-selection"
             aria-label={t('result.gridHeightMode')}
             value={gridHeightMode}
-            onValueChange={(value) => void updateSettings({ gridHeightMode: value as typeof gridHeightMode })}
+            onValueChange={(value) =>
+              void updateSettings({ gridHeightMode: value as typeof gridHeightMode })
+            }
           >
             {(['fixed', 'expanded'] as const).map((mode) => (
               <Radio
@@ -400,14 +484,21 @@ function ResultPanelContent({
           <div className="result-pagination">
             <span className="result-meta-separator" aria-hidden="true" />
             <span className="result-total" aria-live="polite">
-              {typeof result.totalCount === 'number'
-                ? <Trans
-                    i18nKey="result.totalCount"
-                    values={{ value: result.totalCount.toLocaleString() }}
-                    components={{ total: <strong className="font-semibold text-foreground" /> }}
-                  />
-                : t(result.totalStatus === 'counting' ? 'result.totalCounting'
-                    : result.totalStatus === 'unavailable' ? 'result.totalUnavailable' : 'result.totalUnknown')}
+              {typeof result.totalCount === 'number' ? (
+                <Trans
+                  i18nKey="result.totalCount"
+                  values={{ value: result.totalCount.toLocaleString() }}
+                  components={{ total: <strong className="font-semibold text-foreground" /> }}
+                />
+              ) : (
+                t(
+                  result.totalStatus === 'counting'
+                    ? 'result.totalCounting'
+                    : result.totalStatus === 'unavailable'
+                      ? 'result.totalUnavailable'
+                      : 'result.totalUnknown'
+                )
+              )}
             </span>
             <span className="result-meta-separator" aria-hidden="true" />
             <PageSizeControl pageable={!!result.pageable} />
@@ -415,7 +506,10 @@ function ResultPanelContent({
             <ResultPager result={result} />
           </div>
         )}
-        <ResultDisplayOptions docs={showConsole ? undefined : docs} table={!showConsole && view === 'table'} />
+        <ResultDisplayOptions
+          docs={showConsole ? undefined : docs}
+          table={!showConsole && view === 'table'}
+        />
         <span className="inline-flex" ref={setFoldControls} />
         <button
           className="ghost result-action"
@@ -439,28 +533,48 @@ function ResultPanelContent({
 
       <div
         className="result-body"
-        onScrollCapture={active?.pageMode === 'scroll' && !active.pageReadIssue && result.truncated && !showConsole
-          ? (event) => {
-              const target = event.target
-              if (target instanceof HTMLElement && event.currentTarget.contains(target) &&
-                target.matches('.virtual-scroller, .table-scroller, [data-result-scroller]') &&
-                target.scrollTop > 0 && target.scrollHeight - target.scrollTop - target.clientHeight < 32) {
-                void loadMoreResult(active.id)
+        onScrollCapture={
+          active?.pageMode === 'scroll' && !active.pageReadIssue && result.truncated && !showConsole
+            ? (event) => {
+                const target = event.target
+                if (
+                  target instanceof HTMLElement &&
+                  event.currentTarget.contains(target) &&
+                  target.matches('.virtual-scroller, .table-scroller, [data-result-scroller]') &&
+                  target.scrollTop > 0 &&
+                  target.scrollHeight - target.scrollTop - target.clientHeight < 32
+                ) {
+                  void loadMoreResult(active.id)
+                }
               }
-            }
-          : undefined}
+            : undefined
+        }
       >
         {showConsole ? (
-          <ConsoleView folding={foldingFor('console')} output={result.output!} fontSize={dataFontSize} truncated={result.outputTruncated} controlsContainer={foldControls} />
+          <ConsoleView
+            folding={foldingFor('console')}
+            output={result.output!}
+            fontSize={dataFontSize}
+            truncated={result.outputTruncated}
+            controlsContainer={foldControls}
+          />
         ) : view === 'chart' && result.kind === 'documents' ? (
           <Suspense fallback={<div className="center-msg muted">{t('chart.loading')}</div>}>
-            <ChartView key={active!.id} docs={docs} fields={fieldInfo?.fields} result={result}
-              config={active?.chartConfig ?? DEFAULT_CHART_CONFIG} onChange={setChartConfig} />
+            <ChartView
+              key={active!.id}
+              docs={docs}
+              fields={fieldInfo?.fields}
+              result={result}
+              config={active?.chartConfig ?? DEFAULT_CHART_CONFIG}
+              onChange={setChartConfig}
+            />
           </Suspense>
         ) : noVisibleFields ? (
           <div className="center-msg muted">
             <span>{t('result.fieldsUnavailable')}</span>
-            <button className="ghost" onClick={() => setVisibleFields(null)}>{t('result.showAllFields')}</button>
+            <button className="ghost" onClick={() => setVisibleFields(null)}>
+              {t('result.showAllFields')}
+            </button>
           </div>
         ) : (
           <>
@@ -516,7 +630,9 @@ function ResultPanelContent({
                 key={active?.id}
                 docs={docs}
                 displayDocs={displayDocs}
-                fields={fieldInfo ? (filterTableColumns ? displayFields : undefined) : displayFields}
+                fields={
+                  fieldInfo ? (filterTableColumns ? displayFields : undefined) : displayFields
+                }
                 loading={!fieldInfo}
                 onSelectFields={openFieldModal}
                 fontSize={dataFontSize}
@@ -546,12 +662,19 @@ function ResultPanelContent({
           onClose={() => setCopyMenu(null)}
           items={[
             ...jsonCopyMenuItems(docs, copyWithFeedback, setAdvancedCopy),
-            { label: t('result.copy.csv'), icon: <Table2 size={16} strokeWidth={1.8} aria-hidden="true" />, onClick: () => copyWithFeedback(toCsv(docs, fieldSort)) },
-            { label: t('result.copy.tsv'), icon: <Table2 size={16} strokeWidth={1.8} aria-hidden="true" />, onClick: () => copyWithFeedback(toTsv(docs, fieldSort)) },
-            ...(!IS_WEB ? [
-              'separator' as const,
-              resultExportMenuItem(() => openResultExport())
-            ] : [])
+            {
+              label: t('result.copy.csv'),
+              icon: <Table2 size={16} strokeWidth={1.8} aria-hidden="true" />,
+              onClick: () => copyWithFeedback(toCsv(docs, fieldSort))
+            },
+            {
+              label: t('result.copy.tsv'),
+              icon: <Table2 size={16} strokeWidth={1.8} aria-hidden="true" />,
+              onClick: () => copyWithFeedback(toTsv(docs, fieldSort))
+            },
+            ...(!IS_WEB
+              ? ['separator' as const, resultExportMenuItem(() => openResultExport())]
+              : [])
           ]}
         />
       )}
@@ -625,7 +748,10 @@ function ErrorView({
             aria-label={copied ? t('notify.copied') : t('result.copyErrorTip')}
             onClick={() => onCopy(`${name}: ${message}`)}
           >
-            <span className={copied ? 'copy-feedback is-copied' : 'copy-feedback'} aria-hidden="true">
+            <span
+              className={copied ? 'copy-feedback is-copied' : 'copy-feedback'}
+              aria-hidden="true"
+            >
               <Copy size={14} />
               <Check size={14} className="text-[var(--ok)]" />
             </span>

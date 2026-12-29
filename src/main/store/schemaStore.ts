@@ -64,7 +64,9 @@ class SchemaStore {
 
   deleteConnection(connectionId: string): void {
     const models = Object.fromEntries(
-      Object.entries(this.data.models).filter(([, model]) => model.target.connectionId !== connectionId)
+      Object.entries(this.data.models).filter(
+        ([, model]) => model.target.connectionId !== connectionId
+      )
     )
     if (Object.keys(models).length === Object.keys(this.data.models).length) return
     this.data.models = models

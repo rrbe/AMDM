@@ -9,13 +9,13 @@ const root = resolve(import.meta.dirname, '..')
 const { values } = parseArgs({
   options: {
     iterations: { type: 'string', default: '5' },
-    output: { type: 'string', default: 'dist/benchmarks/build' },
-  },
+    output: { type: 'string', default: 'dist/benchmarks/build' }
+  }
 })
 const iterations = Number(values.iterations)
 assert.ok(
   Number.isInteger(iterations) && iterations >= 1 && iterations <= 50,
-  '--iterations must be between 1 and 50',
+  '--iterations must be between 1 and 50'
 )
 assert.ok(process.env.npm_execpath, 'Run this script with pnpm bench:build')
 const output = resolve(root, values.output)
@@ -25,7 +25,7 @@ const metadata = environmentMetadata(root)
 await writeReport(
   output,
   { status: 'running', metadata, iterations, samples },
-  '# Build benchmark in progress\n',
+  '# Build benchmark in progress\n'
 )
 for (let iteration = 0; iteration < iterations; iteration++) {
   const started = performance.now()
@@ -33,7 +33,7 @@ for (let iteration = 0; iteration < iterations; iteration++) {
     cwd: root,
     stdio: ['ignore', 'pipe', 'pipe'],
     timeout: 120_000,
-    killSignal: 'SIGKILL',
+    killSignal: 'SIGKILL'
   })
   let logs = ''
   child.stdout.on('data', (data) => {
@@ -67,6 +67,6 @@ await writeReport(
   `# Production build benchmark\n\nCommit: ${metadata.sourceCommit}${metadata.sourceDirty ? ' (working tree modified)' : ''}\n\n` +
     `Platform: ${metadata.platform} ${metadata.arch}; Node: ${metadata.runnerNode}; CPU: ${metadata.cpu}\n\n` +
     `Runs: ${iterations}; median: ${summary.median.toFixed(1)} ms; p95: ${summary.p95.toFixed(1)} ms; range: ${summary.min.toFixed(1)}–${summary.max.toFixed(1)} ms.\n\n` +
-    'Measures the complete `pnpm build` command, including command startup. Repeated runs reuse operating-system and tool caches. Packaging and installer compression are excluded. Raw samples and output file sizes are in report.json.\n',
+    'Measures the complete `pnpm build` command, including command startup. Repeated runs reuse operating-system and tool caches. Packaging and installer compression are excluded. Raw samples and output file sizes are in report.json.\n'
 )
 console.log(`Report: ${join(output, 'report.md')}`)

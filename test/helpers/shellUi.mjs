@@ -13,7 +13,7 @@ import {
   quitPackaged,
   waitForExpression,
   waitForTarget,
-  waitForUi,
+  waitForUi
 } from './packagedElectron.mjs'
 
 import { pressKey, primaryModifier } from './quickSearch.mjs'
@@ -24,7 +24,7 @@ export async function runShellScenario(name, exercise) {
   const diagnostics = join(root, 'dist/e2e-validation', name)
   await mkdir(diagnostics, { recursive: true })
   await Promise.all(
-    ['success.png', 'failure.png'].map((name) => rm(join(diagnostics, name), { force: true })),
+    ['success.png', 'failure.png'].map((name) => rm(join(diagnostics, name), { force: true }))
   )
   const profile = await mkdtemp(join(tmpdir(), 'amdm-e2e-'))
   const clients = [],
@@ -41,8 +41,8 @@ export async function runShellScenario(name, exercise) {
         Array.from({ length: 3 }, (_, n) => ({
           n,
           marker: `e2e-visible-${n}`,
-          nested: { value: n },
-        })),
+          nested: { value: n }
+        }))
       )
     await mongo
       .db('amdm_e2e')
@@ -58,29 +58,29 @@ export async function runShellScenario(name, exercise) {
       defaultDatabase: 'amdm_e2e',
       auth: { type: 'none' },
       ssh: { enabled: false },
-      tls: { enabled: false },
+      tls: { enabled: false }
     }
     // Arrange an isolated saved connection; all connection/query actions below use UI input.
     await writeFile(
       join(profile, 'connections.json'),
-      JSON.stringify({ version: 1, connections: [connection] }),
+      JSON.stringify({ version: 1, connections: [connection] })
     )
     await writeFile(
       join(profile, 'settings.json'),
       JSON.stringify({
         version: 1,
-        settings: { language: 'en', automaticUpdateChecks: false },
-      }),
+        settings: { language: 'en', automaticUpdateChecks: false }
+      })
     )
     application = await launchPackaged(root, profile)
     renderer = await DebuggerClient.connect(
       (await waitForTarget(application.rendererPort, (target) => target.type === 'page'))
-        .webSocketDebuggerUrl,
+        .webSocketDebuggerUrl
     )
     clients.push(renderer)
     await waitForUi(renderer)
     const main = await DebuggerClient.connect(
-      (await waitForTarget(application.mainPort, () => true)).webSocketDebuggerUrl,
+      (await waitForTarget(application.mainPort, () => true)).webSocketDebuggerUrl
     )
     clients.push(main)
     await focusWorkspace(main, renderer)
@@ -99,48 +99,56 @@ export async function runShellScenario(name, exercise) {
     await clickElement(renderer, 'document.querySelector(".conn-item")', 2)
     await waitForExpression(
       renderer,
-      '!!document.querySelector(".conn-status[aria-label=Connected]")',
+      '!!document.querySelector(".conn-status[aria-label=Connected]")'
     )
     await clickElement(
       renderer,
-      '[...document.querySelectorAll(".tree-label")].find(label => label.textContent === "amdm_e2e")?.closest(".tree-node")',
+      '[...document.querySelectorAll(".tree-label")].find(label => label.textContent === "amdm_e2e")?.closest(".tree-node")'
     )
     await clickElement(
       renderer,
       '[...document.querySelectorAll(".tree-label")].find(label => label.textContent === "items")?.closest(".tree-node")',
-      2,
+      2
     )
     await waitForExpression(
       renderer,
-      'document.querySelector(".database-title")?.textContent === "amdm_e2e"',
+      'document.querySelector(".database-title")?.textContent === "amdm_e2e"'
     )
     await waitForExpression(
       renderer,
-      'document.querySelector(".result-total")?.textContent.includes("Total results: 3")',
+      'document.querySelector(".result-total")?.textContent.includes("Total results: 3")'
     )
     report.steps.push('connected through Explorer and browsed a collection in a query tab')
 
     const modifier = primaryModifier
     const key = (...args) => pressKey(renderer, ...args)
     async function enterQuery(code) {
-      await clickElement(renderer, 'document.querySelector(".cm-scroller:has(.cm-content[contenteditable=true])")')
+      await clickElement(
+        renderer,
+        'document.querySelector(".cm-scroller:has(.cm-content[contenteditable=true])")'
+      )
       await key('a', 'KeyA', 65, modifier)
       await renderer.call('Input.insertText', { text: code })
       await waitForExpression(
         renderer,
-        `document.querySelector('.cm-content')?.textContent === ${JSON.stringify(code)}`,
+        `document.querySelector('.cm-content')?.textContent === ${JSON.stringify(code)}`
       )
       assert.equal(
         await renderer.evaluate('document.activeElement?.classList.contains("cm-content")'),
-        true,
+        true
       )
     }
     async function runQuery(code) {
       await enterQuery(code)
       // The previous result's view controls stay clickable while the query runs.
-      const previous = await renderer.evaluate('document.querySelector(".rtab.active").dataset.tabId')
+      const previous = await renderer.evaluate(
+        'document.querySelector(".rtab.active").dataset.tabId'
+      )
       await key('Enter', 'Enter', 13, modifier)
-      await waitForExpression(renderer, `!!document.querySelector('.rtab.active:not([data-tab-id="${previous}"])')`)
+      await waitForExpression(
+        renderer,
+        `!!document.querySelector('.rtab.active:not([data-tab-id="${previous}"])')`
+      )
     }
     await exercise({
       renderer,
@@ -152,7 +160,7 @@ export async function runShellScenario(name, exercise) {
       enterQuery,
       runQuery,
       key,
-      modifier,
+      modifier
     })
     assertRuntimeHealthy(clients, application)
     const screenshot = await renderer.call('Page.captureScreenshot')

@@ -6,12 +6,20 @@ const activeSource = new AsyncLocalStorage<string>()
 export const currentConsoleSource = (): string | undefined => activeSource.getStore()
 
 export function consoleSourceExcerpt(code: string): string {
-  const summary = code.split(/[\r\n\u2028\u2029]+/).map(line => line.trim()).filter(Boolean).join(' ')
+  const summary = code
+    .split(/[\r\n\u2028\u2029]+/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .join(' ')
   return summary.length > 120 ? summary.slice(0, 119) + '…' : summary
 }
 
 /** Tag the callable, so arguments (including nested prints) evaluate in their own context. */
-export function annotateConsoleCalls(code: string, program: Program, context: Record<string, unknown>): string {
+export function annotateConsoleCalls(
+  code: string,
+  program: Program,
+  context: Record<string, unknown>
+): string {
   const helper = '__amdmPrint_' + randomUUID().replaceAll('-', '')
   const sources: string[] = []
   const edits: { start: number; end: number; text: string }[] = []
@@ -36,14 +44,26 @@ export function annotateConsoleCalls(code: string, program: Program, context: Re
       if (fn.type === 'Identifier' && (fn.name === 'print' || fn.name === 'printjson')) {
         tag(node)
       } else if (fn.type === 'MemberExpression') {
-        const key = !fn.computed && fn.property.type === 'Identifier' ? fn.property.name
-          : fn.property.type === 'StringLiteral' ? fn.property.value : undefined
+        const key =
+          !fn.computed && fn.property.type === 'Identifier'
+            ? fn.property.name
+            : fn.property.type === 'StringLiteral'
+              ? fn.property.value
+              : undefined
         const callback = node.arguments[0]
-        if (fn.object.type === 'Identifier' && fn.object.name === 'console' &&
-            key && ['log', 'info', 'warn', 'error'].includes(key)) {
+        if (
+          fn.object.type === 'Identifier' &&
+          fn.object.name === 'console' &&
+          key &&
+          ['log', 'info', 'warn', 'error'].includes(key)
+        ) {
           tag(node, key)
-        } else if (key === 'forEach' && fn.object.type !== 'Super' && callback?.type === 'Identifier' &&
-            (callback.name === 'print' || callback.name === 'printjson')) {
+        } else if (
+          key === 'forEach' &&
+          fn.object.type !== 'Super' &&
+          callback?.type === 'Identifier' &&
+          (callback.name === 'print' || callback.name === 'printjson')
+        ) {
           tag(node, key)
         }
       }

@@ -72,7 +72,12 @@ export function gridRowFieldCounts(documentCounts: readonly number[], columns: n
   return rows
 }
 
-export function gridRows(docCount: number, columns: number, fontSize: number, fieldCounts?: readonly number[]) {
+export function gridRows(
+  docCount: number,
+  columns: number,
+  fontSize: number,
+  fieldCounts?: readonly number[]
+) {
   let start = GRID_GAP
   return Array.from({ length: Math.ceil(docCount / columns) }, (_, index) => {
     const size = (fieldCounts?.[index] ?? GRID_FIELD_LIMIT) * (fontSize + 11) + 76 + GRID_GAP
@@ -108,8 +113,12 @@ export function gridVisibleFieldIndexes(
   focusedIndex: number | null
 ): number[] {
   const start = Math.min(count, Math.max(0, Math.floor((scrollTop - fieldTop) / lineHeight) - 2))
-  const end = Math.min(count, Math.max(start, Math.ceil((scrollTop + viewportHeight - fieldTop) / lineHeight) + 2))
+  const end = Math.min(
+    count,
+    Math.max(start, Math.ceil((scrollTop + viewportHeight - fieldTop) / lineHeight) + 2)
+  )
   const indexes = Array.from({ length: end - start }, (_, index) => start + index)
-  if (focusedIndex !== null && focusedIndex < count && !indexes.includes(focusedIndex)) indexes.push(focusedIndex)
+  if (focusedIndex !== null && focusedIndex < count && !indexes.includes(focusedIndex))
+    indexes.push(focusedIndex)
   return indexes.sort((a, b) => a - b)
 }

@@ -70,7 +70,8 @@ function mapEntry(e: TsCompletionEntry, onDb: boolean): Completion {
   // `db.` members: our generated collections come back as `property` (typed as
   // Collection) — show them with the collection icon (○) + label, not the bare
   // property square (□).
-  if (onDb && e.kind === 'property') return { label: e.name, type: 'class', detail: 'collection', boost }
+  if (onDb && e.kind === 'property')
+    return { label: e.name, type: 'class', detail: 'collection', boost }
   // Methods insert as call snippets (limit → limit(10), find → find({ })…).
   if (isMethodKind(e.kind)) {
     const detail = onDb ? 'db' : undefined
@@ -90,7 +91,8 @@ export async function shellCompletionSource(
 
   if (isMemberCompletion(before) && tsAutocomplete.isAvailable()) {
     const ctx = activeContext()
-    if (ctx) tsAutocomplete.updateCollections(ctx.connId, ctx.db, collectionNames(ctx.connId, ctx.db))
+    if (ctx)
+      tsAutocomplete.updateCollections(ctx.connId, ctx.db, collectionNames(ctx.connId, ctx.db))
 
     context.addEventListener?.('abort', () => tsAutocomplete.cancel(), { onDocChange: true })
     const res = await tsAutocomplete.complete(context.state.doc.toString(), context.pos)

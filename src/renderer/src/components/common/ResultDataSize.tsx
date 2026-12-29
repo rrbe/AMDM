@@ -7,9 +7,10 @@ import { formatBytes } from '@renderer/lib/formatBytes'
 /** Mounted by the shared tooltip only when its data-size detail is displayed. */
 export function ResultDataSize({ results }: { results: readonly ResultTab[] }): React.JSX.Element {
   const { t } = useTranslation()
-  const [measurement, setMeasurement] = useState<{ results: readonly ResultTab[]; bytes: number } | null>(
-    null
-  )
+  const [measurement, setMeasurement] = useState<{
+    results: readonly ResultTab[]
+    bytes: number
+  } | null>(null)
   useEffect(() => {
     const controller = new AbortController()
     void (async () => {
@@ -25,7 +26,9 @@ export function ResultDataSize({ results }: { results: readonly ResultTab[] }): 
   }, [results])
   return (
     <span data-result-data-size="">
-      {measurement?.results === results ? formatBytes(measurement.bytes) : t('context.measuringDataSize')}
+      {measurement?.results === results
+        ? formatBytes(measurement.bytes)
+        : t('context.measuringDataSize')}
     </span>
   )
 }

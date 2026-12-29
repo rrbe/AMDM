@@ -41,11 +41,19 @@ describe('keyboard shortcuts', () => {
   })
 
   it('uses Cmd+Shift on macOS and Ctrl+Shift elsewhere', () => {
-    expect(isPrimaryShiftShortcut(event({ key: 'a', metaKey: true, shiftKey: true }), 'a', true)).toBe(true)
-    expect(isPrimaryShiftShortcut(event({ key: 'A', ctrlKey: true, shiftKey: true }), 'a', false)).toBe(true)
+    expect(
+      isPrimaryShiftShortcut(event({ key: 'a', metaKey: true, shiftKey: true }), 'a', true)
+    ).toBe(true)
+    expect(
+      isPrimaryShiftShortcut(event({ key: 'A', ctrlKey: true, shiftKey: true }), 'a', false)
+    ).toBe(true)
     expect(isPrimaryShiftShortcut(event({ key: 'a', metaKey: true }), 'a', true)).toBe(false)
     expect(
-      isPrimaryShiftShortcut(event({ key: 'a', metaKey: true, shiftKey: true, altKey: true }), 'a', true)
+      isPrimaryShiftShortcut(
+        event({ key: 'a', metaKey: true, shiftKey: true, altKey: true }),
+        'a',
+        true
+      )
     ).toBe(false)
   })
 
@@ -70,11 +78,30 @@ describe('keyboard shortcuts', () => {
   })
 
   it('supports number-pad digits and rejects extra modifiers', () => {
-    expect(dataTabDigitIndex(event({ code: 'Numpad8', metaKey: true, ctrlKey: true }), true)).toBe(7)
-    expect(queryTabDigitIndex(event({ code: 'Numpad8', metaKey: true, altKey: true }), true)).toBe(7)
-    expect(dataTabDigitIndex(event({ code: 'Digit1', metaKey: true, ctrlKey: true, shiftKey: true }), true)).toBeNull()
-    expect(queryTabDigitIndex(event({ code: 'Digit1', metaKey: true, altKey: true, shiftKey: true }), true)).toBeNull()
-    expect(queryTabDigitIndex(event({ code: 'Digit1', metaKey: true, altKey: true, ctrlKey: true }), true)).toBeNull()
+    expect(dataTabDigitIndex(event({ code: 'Numpad8', metaKey: true, ctrlKey: true }), true)).toBe(
+      7
+    )
+    expect(queryTabDigitIndex(event({ code: 'Numpad8', metaKey: true, altKey: true }), true)).toBe(
+      7
+    )
+    expect(
+      dataTabDigitIndex(
+        event({ code: 'Digit1', metaKey: true, ctrlKey: true, shiftKey: true }),
+        true
+      )
+    ).toBeNull()
+    expect(
+      queryTabDigitIndex(
+        event({ code: 'Digit1', metaKey: true, altKey: true, shiftKey: true }),
+        true
+      )
+    ).toBeNull()
+    expect(
+      queryTabDigitIndex(
+        event({ code: 'Digit1', metaKey: true, altKey: true, ctrlKey: true }),
+        true
+      )
+    ).toBeNull()
   })
 
   it('reveals hints for the exact modifier family, in either key order', () => {
@@ -82,13 +109,23 @@ describe('keyboard shortcuts', () => {
     expect(shortcutHintModifier(event({ key: 'Control', ctrlKey: true }), true)).toBeNull()
     expect(shortcutHintModifier(event({ key: 'Control', ctrlKey: true }), false)).toBe('primary')
     expect(shortcutHintModifier(event({ key: 'Meta', metaKey: true }), false)).toBeNull()
-    expect(shortcutHintModifier(event({ key: 'Control', ctrlKey: true, metaKey: true }), true)).toBe('result-tabs')
-    expect(shortcutHintModifier(event({ key: 'Meta', ctrlKey: true, metaKey: true }), true)).toBe('result-tabs')
+    expect(
+      shortcutHintModifier(event({ key: 'Control', ctrlKey: true, metaKey: true }), true)
+    ).toBe('result-tabs')
+    expect(shortcutHintModifier(event({ key: 'Meta', ctrlKey: true, metaKey: true }), true)).toBe(
+      'result-tabs'
+    )
     expect(shortcutHintModifier(event({ ctrlKey: true, shiftKey: true }), true)).toBeNull()
-    expect(shortcutHintModifier(event({ key: 'Alt', metaKey: true, altKey: true }), true)).toBe('query-tabs')
-    expect(shortcutHintModifier(event({ key: 'Meta', metaKey: true, altKey: true }), true)).toBe('query-tabs')
+    expect(shortcutHintModifier(event({ key: 'Alt', metaKey: true, altKey: true }), true)).toBe(
+      'query-tabs'
+    )
+    expect(shortcutHintModifier(event({ key: 'Meta', metaKey: true, altKey: true }), true)).toBe(
+      'query-tabs'
+    )
     expect(shortcutHintModifier(event({ ctrlKey: true, altKey: true }), false)).toBe('query-tabs')
-    expect(shortcutHintModifier(event({ ctrlKey: true, metaKey: true, altKey: true }), true)).toBeNull()
+    expect(
+      shortcutHintModifier(event({ ctrlKey: true, metaKey: true, altKey: true }), true)
+    ).toBeNull()
     expect(shortcutHintModifier(event(), true)).toBeNull()
   })
 
@@ -96,8 +133,12 @@ describe('keyboard shortcuts', () => {
     expect(primaryDigitIndex(event({ code: 'Digit4', ctrlKey: true }), false)).toBe(3)
     expect(dataTabDigitIndex(event({ code: 'Digit4', ctrlKey: true }), false)).toBeNull()
     expect(queryTabDigitIndex(event({ code: 'Digit4', ctrlKey: true }), false)).toBeNull()
-    expect(queryTabDigitIndex(event({ code: 'Digit4', ctrlKey: true, altKey: true }), false)).toBe(3)
-    expect(primaryDigitIndex(event({ code: 'Digit4', ctrlKey: true, altKey: true }), false)).toBeNull()
+    expect(queryTabDigitIndex(event({ code: 'Digit4', ctrlKey: true, altKey: true }), false)).toBe(
+      3
+    )
+    expect(
+      primaryDigitIndex(event({ code: 'Digit4', ctrlKey: true, altKey: true }), false)
+    ).toBeNull()
   })
 
   it('cycles query tabs with Ctrl+Tab and Ctrl+Shift+Tab on every platform', () => {
@@ -158,7 +199,8 @@ describe('keyboard shortcuts', () => {
   it('blocks shortcuts only while a dialog or popup is visible', () => {
     const hidden = { checkVisibility: () => false }
     const visible = { checkVisibility: () => true }
-    const root = (layers: object[]): ParentNode => ({ querySelectorAll: () => layers }) as unknown as ParentNode
+    const root = (layers: object[]): ParentNode =>
+      ({ querySelectorAll: () => layers }) as unknown as ParentNode
 
     expect(hasOpenShortcutLayer(root([]))).toBe(false)
     expect(hasOpenShortcutLayer(root([hidden]))).toBe(false)

@@ -18,11 +18,7 @@ import { EJSON } from 'bson'
 import { serializeValue } from '../../src/main/workers/serialize-core'
 import { formatScalar, valueType, isExpandable } from '../../src/renderer/src/lib/ejson'
 import { toPlainValue, toStrictEjson } from '../../src/renderer/src/lib/resultCopy'
-import {
-  SCALAR_CASES,
-  SAMPLE_DOC_VALUE,
-  SAMPLE_DOC_EJSON
-} from '../fixtures/bson-corpus'
+import { SCALAR_CASES, SAMPLE_DOC_VALUE, SAMPLE_DOC_EJSON } from '../fixtures/bson-corpus'
 
 describe('BSON → EJSON-canonical (serialize-core layer)', () => {
   for (const c of SCALAR_CASES) {

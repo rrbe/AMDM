@@ -64,14 +64,17 @@ describe('formatScalar edge cases', () => {
     expect(formatScalar({ $date: '2026-10-15T09:50:05.154Z' }, 'Asia/Shanghai').text).toBe(
       'ISODate("2026-10-15T17:50:05.154+08:00")'
     )
-    expect(formatScalar('2026-10-15T09:50:05.154Z', 'Asia/Shanghai').text).toBe('2026-10-15T09:50:05.154Z')
-    expect(formatScalar({ $date: { $numberLong: '1719835200000' } }, 'America/Los_Angeles').text).toBe(
-      'ISODate("2024-07-01T05:00:00.000-07:00")'
+    expect(formatScalar('2026-10-15T09:50:05.154Z', 'Asia/Shanghai').text).toBe(
+      '2026-10-15T09:50:05.154Z'
     )
+    expect(
+      formatScalar({ $date: { $numberLong: '1719835200000' } }, 'America/Los_Angeles').text
+    ).toBe('ISODate("2024-07-01T05:00:00.000-07:00")')
   })
   it('keeps BSON dates outside the JavaScript Date range readable', () => {
-    expect(formatScalar({ $date: { $numberLong: '9223372036854775807' } }, 'Asia/Shanghai').text)
-      .toBe('ISODate("9223372036854775807")')
+    expect(
+      formatScalar({ $date: { $numberLong: '9223372036854775807' } }, 'Asia/Shanghai').text
+    ).toBe('ISODate("9223372036854775807")')
   })
   it('a number wrapper with extra keys is NOT a number — falls back to object', () => {
     const s = formatScalar({ $numberLong: '5', extra: 1 })
@@ -79,7 +82,10 @@ describe('formatScalar edge cases', () => {
     expect(s.text).toBe('Object {2}')
   })
   it('keeps non-finite doubles as their canonical token string', () => {
-    expect(formatScalar({ $numberDouble: 'Infinity' })).toEqual({ text: 'Infinity', type: 'double' })
+    expect(formatScalar({ $numberDouble: 'Infinity' })).toEqual({
+      text: 'Infinity',
+      type: 'double'
+    })
     expect(formatScalar({ $numberDouble: 'NaN' })).toEqual({ text: 'NaN', type: 'double' })
   })
   it('reads subType from legacy { $binary, $type }', () => {
@@ -147,7 +153,10 @@ it('orders object fields independently of array indexes and BSON wrappers', () =
   expect(entriesOf(value, 'alphaDesc').map(([key]) => key)).toEqual(['b', 'a', '_id'])
   expect(entriesOf(value, 'alphaDesc', true).map(([key]) => key)).toEqual(['_id', 'b', 'a'])
   expect(entriesOf(value, 'natural', true).map(([key]) => key)).toEqual(['_id', 'b', 'a'])
-  expect(entriesOf([value, 42], 'alphaDesc', true)).toEqual([['0', value], ['1', 42]])
+  expect(entriesOf([value, 42], 'alphaDesc', true)).toEqual([
+    ['0', value],
+    ['1', 42]
+  ])
   expect(entriesOf({ $numberLong: '123' }, 'alphaDesc', true)).toEqual([])
   expect(Object.keys(value)).toEqual(['b', '_id', 'a'])
 })

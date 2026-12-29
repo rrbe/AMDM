@@ -48,7 +48,13 @@ interface MenuProps {
   finalFocus?: MenuFinalFocus
 }
 
-function MenuEntries({ items, finalFocus }: { items: MenuEntry[]; finalFocus?: MenuFinalFocus }): React.JSX.Element {
+function MenuEntries({
+  items,
+  finalFocus
+}: {
+  items: MenuEntry[]
+  finalFocus?: MenuFinalFocus
+}): React.JSX.Element {
   return (
     <>
       {items.map((item, index) => {
@@ -157,7 +163,11 @@ export function Menu({ open, onClose, x, y, items, finalFocus }: MenuProps): Rea
             finalFocus={finalFocus}
             onMouseUpCapture={(event) => {
               // External openers bypass ContextMenu.Trigger's initial-release guard.
-              if (event.button === 2 && Math.abs(event.clientX - x) <= 1 && Math.abs(event.clientY - y) <= 1) {
+              if (
+                event.button === 2 &&
+                Math.abs(event.clientX - x) <= 1 &&
+                Math.abs(event.clientY - y) <= 1
+              ) {
                 event.stopPropagation()
               }
             }}

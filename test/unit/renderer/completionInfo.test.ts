@@ -38,7 +38,9 @@ describe('completion info', () => {
     expect(completionDoc({ label: 'find', type: 'class', detail: 'collection' })).toBeNull()
     expect(completionDoc({ label: 'sort', type: 'variable', detail: 'field' })).toBeNull()
     expect(completionDoc({ label: 'ObjectId', type: 'variable', detail: 'field' })).toBeNull()
-    expect(completionDoc({ label: 'ObjectId', type: 'keyword', detail: 'constructor' })).toMatchObject({
+    expect(
+      completionDoc({ label: 'ObjectId', type: 'keyword', detail: 'constructor' })
+    ).toMatchObject({
       signature: 'ObjectId(hex?)'
     })
   })
@@ -52,29 +54,32 @@ describe('completion info', () => {
     ['distinct', 'field'],
     ['getCollection', 'name'],
     ['getSiblingDB', 'db']
-  ])('quotes the string argument of %s while selecting only its placeholder', (method, placeholder) => {
-    let state = EditorState.create({ doc: `db.items.${method}` })
-    const view = {
-      get state() {
-        return state
-      },
-      dispatch(transaction) {
-        state = transaction.state
-      }
-    } as EditorView
-    const completion = methodCompletion(method)
-    if (typeof completion.apply !== 'function') throw new Error('Expected a snippet')
-    completion.apply(view, completion, 'db.items.'.length, state.doc.length)
+  ])(
+    'quotes the string argument of %s while selecting only its placeholder',
+    (method, placeholder) => {
+      let state = EditorState.create({ doc: `db.items.${method}` })
+      const view = {
+        get state() {
+          return state
+        },
+        dispatch(transaction) {
+          state = transaction.state
+        }
+      } as EditorView
+      const completion = methodCompletion(method)
+      if (typeof completion.apply !== 'function') throw new Error('Expected a snippet')
+      completion.apply(view, completion, 'db.items.'.length, state.doc.length)
 
-    expect(state.doc.toString()).toBe(`db.items.${method}("${placeholder}")`)
-    expect(state.sliceDoc(state.selection.main.from, state.selection.main.to)).toBe(placeholder)
-    state = state.update({
-      changes: {
-        from: state.selection.main.from,
-        to: state.selection.main.to,
-        insert: 'orders'
-      }
-    }).state
-    expect(state.doc.toString()).toBe(`db.items.${method}("orders")`)
-  })
+      expect(state.doc.toString()).toBe(`db.items.${method}("${placeholder}")`)
+      expect(state.sliceDoc(state.selection.main.from, state.selection.main.to)).toBe(placeholder)
+      state = state.update({
+        changes: {
+          from: state.selection.main.from,
+          to: state.selection.main.to,
+          insert: 'orders'
+        }
+      }).state
+      expect(state.doc.toString()).toBe(`db.items.${method}("orders")`)
+    }
+  )
 })

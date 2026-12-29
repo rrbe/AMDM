@@ -26,7 +26,11 @@ export function measureTableColumnWidths(
   }
 
   context.font = `${fontSize}px ${style.getPropertyValue('--font-mono')}`
-  const sampleSize = Math.min(docs.length, SAMPLE_ROWS, Math.max(1, Math.floor(SAMPLE_CELLS / columns.length)))
+  const sampleSize = Math.min(
+    docs.length,
+    SAMPLE_ROWS,
+    Math.max(1, Math.floor(SAMPLE_CELLS / columns.length))
+  )
   const textWidths = new Map<string, number>()
   for (const column of columns) {
     const samples: number[] = []
@@ -35,10 +39,15 @@ export function measureTableColumnWidths(
       if (!present) continue
       let text: string
       if (Array.isArray(value) || (isPlainObject(value) && !isExtended(value))) {
-        text = toInlineJsonTokens(value, timeZone).map((token) => token.text).join('')
+        text = toInlineJsonTokens(value, timeZone)
+          .map((token) => token.text)
+          .join('')
       } else {
         const scalar = formatScalar(value, timeZone)
-        text = column.path[0] === '_id' && scalar.type === 'objectId' ? plainScalarText(value) : scalar.text
+        text =
+          column.path[0] === '_id' && scalar.type === 'objectId'
+            ? plainScalarText(value)
+            : scalar.text
       }
       text = inlineText(text)
       let width = textWidths.get(text)

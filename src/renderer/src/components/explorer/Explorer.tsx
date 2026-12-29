@@ -1,4 +1,14 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent } from 'react'
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type DragEvent,
+  type MouseEvent
+} from 'react'
 import { defaultRangeExtractor, useVirtualizer } from '@tanstack/react-virtual'
 import { useTranslation } from 'react-i18next'
 import {
@@ -33,21 +43,39 @@ import {
 import type { ConnectionConfig, ConnectionState, SchemaTarget } from '@shared/types'
 import { useAppStore, type NodeKind, type NodePayload } from '@renderer/store/useAppStore'
 import {
-  connectionSubtitle, searchEntries, filterExplorerRows, flattenCatalog, type Row, type TreeRow, type ConnRow
+  connectionSubtitle,
+  searchEntries,
+  filterExplorerRows,
+  flattenCatalog,
+  type Row,
+  type TreeRow,
+  type ConnRow
 } from '@renderer/lib/catalogRows'
-import { createCatalogSearch, type CatalogSearchMatch, type MatchRange } from '@renderer/lib/catalogSearch'
+import {
+  createCatalogSearch,
+  type CatalogSearchMatch,
+  type MatchRange
+} from '@renderer/lib/catalogSearch'
 import { formatBytes } from '@renderer/lib/formatBytes'
 import { currentWebStorageMode } from '@renderer/lib/web/storageContext'
 import { IS_WEB } from '@renderer/lib/platform'
 import { copyText } from '@renderer/lib/resultCopy'
-import { applyConnectionOrder, reorderConnectionIds, type DropEdge } from '@renderer/lib/connectionOrder'
+import {
+  applyConnectionOrder,
+  reorderConnectionIds,
+  type DropEdge
+} from '@renderer/lib/connectionOrder'
 import { ExplorerSearchHeader } from './ExplorerSearchHeader'
 import { ConnectionForm } from '@renderer/components/sidebar/ConnectionForm'
 import { ContextMenu, type ContextMenuEntry } from '@renderer/components/ContextMenu'
 import type { CollectionExportSource } from '@renderer/components/io/ExportModal'
 import { ImportModal } from '@renderer/components/io/ImportModal'
 import { ShortcutHint } from '@renderer/components/common/ShortcutHint'
-import { hasOpenShortcutLayer, isAppShortcutEnabled, isMacPlatform } from '@renderer/lib/keyboardShortcuts'
+import {
+  hasOpenShortcutLayer,
+  isAppShortcutEnabled,
+  isMacPlatform
+} from '@renderer/lib/keyboardShortcuts'
 import { Tooltip } from '@renderer/components/ui/Tooltip'
 import type { CatalogDestination } from '@renderer/lib/quickSearch/documents'
 import { searchId } from '@renderer/lib/quickSearch/types'
@@ -67,7 +95,8 @@ const SchemaModelModal = lazy(async () => ({
 }))
 
 const ConnectionTransferModal = lazy(async () => ({
-  default: (await import('@renderer/components/sidebar/ConnectionTransferModal')).ConnectionTransferModal
+  default: (await import('@renderer/components/sidebar/ConnectionTransferModal'))
+    .ConnectionTransferModal
 }))
 
 export type ExplorerView = 'connections' | 'savedQueries' | 'history'
@@ -116,7 +145,12 @@ export function canDisconnectConnection(state: ConnectionState): boolean {
 
 /** The store actions the catalog rows wire their click handlers to. */
 interface RowActions {
-  toggleNode: (connId: string, nodeId: string, kind: NodeKind, payload: NodePayload) => Promise<void>
+  toggleNode: (
+    connId: string,
+    nodeId: string,
+    kind: NodeKind,
+    payload: NodePayload
+  ) => Promise<void>
   setActiveConnection: (id: string | null) => void
   browseCollection: (db: string, coll: string) => void
   inspectIndex: (db: string, coll: string, indexName: string) => void
@@ -125,17 +159,24 @@ interface RowActions {
 export function catalogRowActions(row: TreeRow, actions: RowActions) {
   const { connId, id, kind, collection, indexCollection, indexName } = row
   const target = collection ?? indexCollection
-  const onToggle = row.expandable && kind !== 'leaf' && kind !== 'index'
-    ? () => void actions.toggleNode(connId, id, kind, target
-      ? { db: target.db, coll: target.name } : { db: row.database ?? row.label })
-    : undefined
-  const onDoubleClick = target && (collection || indexName !== undefined)
-    ? () => {
-        actions.setActiveConnection(connId)
-        if (indexName !== undefined) actions.inspectIndex(target.db, target.name, indexName)
-        else actions.browseCollection(target.db, target.name)
-      }
-    : undefined
+  const onToggle =
+    row.expandable && kind !== 'leaf' && kind !== 'index'
+      ? () =>
+          void actions.toggleNode(
+            connId,
+            id,
+            kind,
+            target ? { db: target.db, coll: target.name } : { db: row.database ?? row.label }
+          )
+      : undefined
+  const onDoubleClick =
+    target && (collection || indexName !== undefined)
+      ? () => {
+          actions.setActiveConnection(connId)
+          if (indexName !== undefined) actions.inspectIndex(target.db, target.name, indexName)
+          else actions.browseCollection(target.db, target.name)
+        }
+      : undefined
   return { onToggle, onClick: kind === 'collection' ? undefined : onToggle, onDoubleClick }
 }
 
@@ -292,11 +333,16 @@ export function Explorer({
             })
           }
         },
-        ...(!IS_WEB ? [{
-          label: t('connectionTransfer.exportSelected'),
-          icon: <Upload size={14} />,
-          onClick: () => setConnectionTransfer({ mode: 'export', initialSelectedIds: [row.id] })
-        }] : []),
+        ...(!IS_WEB
+          ? [
+              {
+                label: t('connectionTransfer.exportSelected'),
+                icon: <Upload size={14} />,
+                onClick: () =>
+                  setConnectionTransfer({ mode: 'export', initialSelectedIds: [row.id] })
+              }
+            ]
+          : []),
         {
           label: t('connection.menu.delete'),
           icon: <Trash2 size={14} />,
@@ -388,30 +434,32 @@ export function Explorer({
               collection: coll.name
             })
         },
-        ...(!IS_WEB ? [
-        'separator',
-        {
-          label: t('io.exportCollection'),
-          icon: <Download size={14} />,
-          onClick: () =>
-            onExport({
-              kind: 'collection',
-              connectionId: row.connId,
-              database: coll.db,
-              collection: coll.name
-            })
-        },
-        {
-          label: t('io.importCollection'),
-          icon: <Upload size={14} />,
-          onClick: () =>
-            setImportTarget({
-              connId: row.connId,
-              db: coll.db,
-              collection: coll.name
-            })
-        },
-        ] as ContextMenuEntry[] : []),
+        ...(!IS_WEB
+          ? ([
+              'separator',
+              {
+                label: t('io.exportCollection'),
+                icon: <Download size={14} />,
+                onClick: () =>
+                  onExport({
+                    kind: 'collection',
+                    connectionId: row.connId,
+                    database: coll.db,
+                    collection: coll.name
+                  })
+              },
+              {
+                label: t('io.importCollection'),
+                icon: <Upload size={14} />,
+                onClick: () =>
+                  setImportTarget({
+                    connId: row.connId,
+                    db: coll.db,
+                    collection: coll.name
+                  })
+              }
+            ] as ContextMenuEntry[])
+          : []),
         'separator',
         {
           label: t('explorer.dropCollection'),
@@ -438,7 +486,12 @@ export function Explorer({
   }
 
   const openTransferMenu = (event: MouseEvent): void => {
-    if (IS_WEB || (event.target instanceof Element && event.target.closest('[data-explorer-row], input, textarea, button, [role="textbox"]'))) return
+    if (
+      IS_WEB ||
+      (event.target instanceof Element &&
+        event.target.closest('[data-explorer-row], input, textarea, button, [role="textbox"]'))
+    )
+      return
     event.preventDefault()
     event.stopPropagation()
     setCtxMenu({
@@ -560,7 +613,9 @@ export function Explorer({
         if (index > range.startIndex) break
         stickyIndex.current = index
       }
-      return [...new Set([stickyIndex.current, ...defaultRangeExtractor(range)])].sort((a, b) => a - b)
+      return [...new Set([stickyIndex.current, ...defaultRangeExtractor(range)])].sort(
+        (a, b) => a - b
+      )
     }
   })
   const handledReveal = useRef<CatalogDestination | null>(null)
@@ -579,9 +634,9 @@ export function Explorer({
     virtualizer.scrollToIndex(index, { align: 'center' })
     let frame = requestAnimationFrame(() => {
       frame = requestAnimationFrame(() => {
-        const target = [...(bodyRef.current?.querySelectorAll<HTMLElement>('[data-explorer-row]') ?? [])].find(
-          (row) => row.dataset.explorerRow === reveal.rowId
-        )
+        const target = [
+          ...(bodyRef.current?.querySelectorAll<HTMLElement>('[data-explorer-row]') ?? [])
+        ].find((row) => row.dataset.explorerRow === reveal.rowId)
         if (!hasOpenShortcutLayer()) target?.focus({ preventScroll: true })
       })
     })
@@ -592,24 +647,31 @@ export function Explorer({
     recordSearchVisit(searchId('connections', id))
   }
   const renderRow = (row: Row): React.JSX.Element => {
-    if (row.type === 'connection') return (
-      <ConnectionRow
-        key={row.id}
-        row={row}
-        match={matches.get(row.id)}
-        isActive={selectedRowId === row.id}
-        onActivate={() => activateRow(row.id)}
-        onToggle={() => toggleRow(row)}
-        onConnect={() => void connect(row.id)}
-        onMove={moveConnection}
-        onContextMenu={(e) => openConnMenu(e, row)}
-      />
-    )
-    const actions = catalogRowActions(row, { toggleNode, setActiveConnection, browseCollection, inspectIndex })
+    if (row.type === 'connection')
+      return (
+        <ConnectionRow
+          key={row.id}
+          row={row}
+          match={matches.get(row.id)}
+          isActive={selectedRowId === row.id}
+          onActivate={() => activateRow(row.id)}
+          onToggle={() => toggleRow(row)}
+          onConnect={() => void connect(row.id)}
+          onMove={moveConnection}
+          onContextMenu={(e) => openConnMenu(e, row)}
+        />
+      )
+    const actions = catalogRowActions(row, {
+      toggleNode,
+      setActiveConnection,
+      browseCollection,
+      inspectIndex
+    })
     const toggle = () => toggleRow(row, actions.onToggle)
     const openCached = async (): Promise<void> => {
       await connect(row.connId)
-      if (useAppStore.getState().statuses[row.connId]?.state === 'connected') actions.onDoubleClick?.()
+      if (useAppStore.getState().statuses[row.connId]?.state === 'connected')
+        actions.onDoubleClick?.()
     }
     return (
       <CatalogRow
@@ -617,7 +679,9 @@ export function Explorer({
         row={row}
         onToggle={actions.onToggle && toggle}
         onClick={actions.onClick && toggle}
-        onDoubleClick={row.cached ? (row.collection ? openCached : undefined) : actions.onDoubleClick}
+        onDoubleClick={
+          row.cached ? (row.collection ? openCached : undefined) : actions.onDoubleClick
+        }
         match={matches.get(row.id)}
         isActive={selectedRowId === row.id}
         onActivate={() => activateRow(row.id)}
@@ -637,7 +701,11 @@ export function Explorer({
         <div className="app-brand">
           <span>AMDM</span>
         </div>
-        <button className="side-head-action" aria-label={t('explorer.collapse')} onClick={onCollapse}>
+        <button
+          className="side-head-action"
+          aria-label={t('explorer.collapse')}
+          onClick={onCollapse}
+        >
           <PanelLeftClose size={16} />
         </button>
       </div>
@@ -658,7 +726,9 @@ export function Explorer({
         </Tooltip>
         <Tooltip content={t('navigation.saved')}>
           <button
-            className={view === 'savedQueries' ? 'explorer-nav-item is-active' : 'explorer-nav-item'}
+            className={
+              view === 'savedQueries' ? 'explorer-nav-item is-active' : 'explorer-nav-item'
+            }
             aria-label={t('navigation.saved')}
             aria-current={view === 'savedQueries' ? 'page' : undefined}
             onClick={() => onViewChange('savedQueries')}
@@ -706,7 +776,7 @@ export function Explorer({
                 <div className="explorer-empty">{t('explorer.noSearchResults')}</div>
               )}
 
-              {(
+              {
                 <div className="relative" style={{ height: virtualizer.getTotalSize() }}>
                   {virtualizer.getVirtualItems().map((item) => (
                     <div
@@ -720,14 +790,16 @@ export function Explorer({
                         width: '100%',
                         zIndex: item.index === stickyIndex.current ? 4 : undefined,
                         transform:
-                          item.index === stickyIndex.current ? undefined : `translateY(${item.start}px)`
+                          item.index === stickyIndex.current
+                            ? undefined
+                            : `translateY(${item.start}px)`
                       }}
                     >
                       {renderRow(visibleRows[item.index])}
                     </div>
                   ))}
                 </div>
-              )}
+              }
             </div>
           </div>
 
@@ -735,7 +807,11 @@ export function Explorer({
             <button className="btn-new-conn" onClick={() => setConnForm({ open: true })}>
               <ShortcutHint
                 shortcut={
-                  isAppShortcutEnabled(keyboardShortcutsEnabled, disabledKeyboardShortcuts, 'newConnection')
+                  isAppShortcutEnabled(
+                    keyboardShortcutsEnabled,
+                    disabledKeyboardShortcuts,
+                    'newConnection'
+                  )
                     ? `${primaryKey}N`
                     : undefined
                 }
@@ -747,9 +823,17 @@ export function Explorer({
           </div>
         </>
       ) : view === 'savedQueries' ? (
-        <SavedQueriesView onLoad={onQueryLoad} grouping={savedGrouping} onGroupChange={setSavedGrouping} />
+        <SavedQueriesView
+          onLoad={onQueryLoad}
+          grouping={savedGrouping}
+          onGroupChange={setSavedGrouping}
+        />
       ) : (
-        <HistoryView onLoad={onQueryLoad} grouping={historyGrouping} onGroupChange={setHistoryGrouping} />
+        <HistoryView
+          onLoad={onQueryLoad}
+          grouping={historyGrouping}
+          onGroupChange={setHistoryGrouping}
+        />
       )}
 
       {/* App-level controls stay in the quiet footer. */}
@@ -772,7 +856,13 @@ export function Explorer({
               })
             }
           >
-            {theme === 'system' ? <Monitor size={16} /> : theme === 'light' ? <Sun size={16} /> : <Moon size={16} />}
+            {theme === 'system' ? (
+              <Monitor size={16} />
+            ) : theme === 'light' ? (
+              <Sun size={16} />
+            ) : (
+              <Moon size={16} />
+            )}
           </button>
         </Tooltip>
         {availableVersion ? (
@@ -811,14 +901,20 @@ export function Explorer({
           </button>
         ) : (
           <span className="side-foot-version" title={__APP_VERSION__}>
-            {__APP_VERSION__}{IS_WEB && ` · ${t(currentWebStorageMode() === 'browser' ? 'webStorage.browserShort' : 'webStorage.serverShort')}`}
+            {__APP_VERSION__}
+            {IS_WEB &&
+              ` · ${t(currentWebStorageMode() === 'browser' ? 'webStorage.browserShort' : 'webStorage.serverShort')}`}
           </span>
         )}
         <Tooltip content={t('common.settings')}>
           <button className="theme-cycle" aria-label={t('common.settings')} onClick={onSettings}>
             <ShortcutHint
               shortcut={
-                isAppShortcutEnabled(keyboardShortcutsEnabled, disabledKeyboardShortcuts, 'openSettings')
+                isAppShortcutEnabled(
+                  keyboardShortcutsEnabled,
+                  disabledKeyboardShortcuts,
+                  'openSettings'
+                )
                   ? `${primaryKey},`
                   : undefined
               }
@@ -846,16 +942,30 @@ export function Explorer({
         />
       )}
       {schemaTarget && (
-        <Suspense fallback={<div className="px-3 text-[12px] text-muted-foreground">{t('schema.loading')}</div>}>
+        <Suspense
+          fallback={
+            <div className="px-3 text-[12px] text-muted-foreground">{t('schema.loading')}</div>
+          }
+        >
           <SchemaModelModal target={schemaTarget} onClose={() => setSchemaTarget(null)} />
         </Suspense>
       )}
       {!IS_WEB && connectionTransfer && (
         <Suspense fallback={null}>
-          <ConnectionTransferModal {...connectionTransfer} onClose={() => setConnectionTransfer(null)} />
+          <ConnectionTransferModal
+            {...connectionTransfer}
+            onClose={() => setConnectionTransfer(null)}
+          />
         </Suspense>
       )}
-      {ctxMenu && <ContextMenu x={ctxMenu.x} y={ctxMenu.y} items={ctxMenu.items} onClose={() => setCtxMenu(null)} />}
+      {ctxMenu && (
+        <ContextMenu
+          x={ctxMenu.x}
+          y={ctxMenu.y}
+          items={ctxMenu.items}
+          onClose={() => setCtxMenu(null)}
+        />
+      )}
     </div>
   )
 }
@@ -889,10 +999,18 @@ function ConnectionRow({
   // The lone surviving piece of chrome: a single status signal whose color +
   // glow carry the live state. Actions stay in the right-click menu.
   const signalClass = `conn-signal conn-signal--${
-    state === 'connected' ? 'on' : state === 'error' ? 'error' : state === 'connecting' ? 'connecting' : 'off'
+    state === 'connected'
+      ? 'on'
+      : state === 'error'
+        ? 'error'
+        : state === 'connecting'
+          ? 'connecting'
+          : 'off'
   }`
   const statusLabel =
-    state === 'error' && error ? `${t('connection.status.error')}: ${error}` : t(`connection.status.${state}`)
+    state === 'error' && error
+      ? `${t('connection.status.error')}: ${error}`
+      : t(`connection.status.${state}`)
 
   return (
     <div
@@ -947,7 +1065,9 @@ function ConnectionRow({
         <div
           className="conn-name"
           style={{
-            color: conn.color ? `color-mix(in srgb, ${conn.color} 60%, var(--text-secondary))` : undefined
+            color: conn.color
+              ? `color-mix(in srgb, ${conn.color} 60%, var(--text-secondary))`
+              : undefined
           }}
         >
           {match ? (
@@ -958,7 +1078,11 @@ function ConnectionRow({
         </div>
         <Tooltip content={sub} overflowOnly>
           <div className="conn-sub">
-            {match ? <SearchLabel text={sub} ranges={match.detail} approximate={match.approximate} /> : sub}
+            {match ? (
+              <SearchLabel text={sub} ranges={match.detail} approximate={match.approximate} />
+            ) : (
+              sub
+            )}
           </div>
         </Tooltip>
       </div>
@@ -1013,7 +1137,10 @@ function CatalogRow({
       onDoubleClick={onDoubleClick}
       onContextMenu={(event) => {
         event.stopPropagation()
-        if (!row.cached && (row.kind === 'database' || row.kind === 'indexes' || row.kind === 'index' || coll)) {
+        if (
+          !row.cached &&
+          (row.kind === 'database' || row.kind === 'indexes' || row.kind === 'index' || coll)
+        ) {
           onContextMenu(event, row)
         }
       }}
@@ -1036,7 +1163,10 @@ function CatalogRow({
           <TreeIcon name={row.icon} />
         </span>
       )}
-      <Tooltip content={tooltipContent} overflowOnly={!isNote && !row.empty && !row.tooltip && !row.cached}>
+      <Tooltip
+        content={tooltipContent}
+        overflowOnly={!isNote && !row.empty && !row.tooltip && !row.cached}
+      >
         <span className="tree-label">
           {match ? (
             <SearchLabel text={row.label} ranges={match.text} approximate={match.approximate} />

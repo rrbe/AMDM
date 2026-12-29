@@ -1,6 +1,11 @@
 import type {
-  AuthorizationResult, ConnectionConfig, ConnectionInput, ConnectionStatus,
-  DiagnoseScope, DiagnoseStage, TestResult
+  AuthorizationResult,
+  ConnectionConfig,
+  ConnectionInput,
+  ConnectionStatus,
+  DiagnoseScope,
+  DiagnoseStage,
+  TestResult
 } from '@shared/types'
 import { patchTab } from '@renderer/lib/tabs'
 import { releaseSchemaPanels } from '@renderer/lib/schemaPanel'
@@ -18,14 +23,19 @@ import { getActiveTab } from './workspace'
 import { appNotice, errMessage, tr } from './notices'
 import type { AppState, StoreSlice } from './useAppStore'
 
-export function statusFor(connId: string, statuses: Record<string, ConnectionStatus>): ConnectionStatus {
+export function statusFor(
+  connId: string,
+  statuses: Record<string, ConnectionStatus>
+): ConnectionStatus {
   return statuses[connId] ?? { id: connId, state: 'disconnected' }
 }
 
 function connectionTransferNotice(error: string, action: string): NotificationInput {
   return appNotice(
     'error',
-    tr(`connectionTransfer.errors.${error}`, { defaultValue: tr('connectionTransfer.errors.generic') }),
+    tr(`connectionTransfer.errors.${error}`, {
+      defaultValue: tr('connectionTransfer.errors.generic')
+    }),
     'connection',
     `connectionTransfer:${action}:${error}`
   )
@@ -44,8 +54,12 @@ function releaseSession(state: AppState, id: string, retainSnapshot: boolean) {
   if (!retainSnapshot) delete catalogSearchSnapshots[id]
   else if (previous) catalogSearchSnapshots[id] = catalogSearchSnapshot(previous)
   return {
-    catalogs, expandedConnections, catalogSearchSnapshots,
-    fieldCache: Object.fromEntries(Object.entries(state.fieldCache).filter(([key]) => !key.startsWith(`${id}:`))),
+    catalogs,
+    expandedConnections,
+    catalogSearchSnapshots,
+    fieldCache: Object.fromEntries(
+      Object.entries(state.fieldCache).filter(([key]) => !key.startsWith(`${id}:`))
+    ),
     schemaPanels: releaseSchemaPanels(state.schemaPanels, id)
   }
 }
@@ -63,7 +77,10 @@ export interface ConnectionsSlice {
   readConnectionAuthorization(id: string, input: ConnectionInput): Promise<AuthorizationResult>
   cachedConnectionAuthorization(input: ConnectionInput): Promise<AuthorizationResult | null>
   /** Build a connection string from the current form fields ("To URL"). */
-  buildConnectionUri(input: ConnectionInput, opts: { includePassword: boolean }): Promise<string | null>
+  buildConnectionUri(
+    input: ConnectionInput,
+    opts: { includePassword: boolean }
+  ): Promise<string | null>
   /** Open a native file picker (e.g. SSH private key); resolves the path or null. */
   pickFile(opts?: { title?: string; defaultPath?: string }): Promise<string | null>
   /** Run a single-hop SSH connectivity check (target or jump) for the form fields. */
@@ -71,7 +88,10 @@ export interface ConnectionsSlice {
 
   // ---- actions: connection transfer (desktop only) ----
   exportConnections(request: ConnectionExportRequest): Promise<ConnectionTransferResult>
-  previewConnectionImport(request: { token?: string; passphrase?: string }): Promise<ConnectionImportPreview | null>
+  previewConnectionImport(request: {
+    token?: string
+    passphrase?: string
+  }): Promise<ConnectionImportPreview | null>
   applyConnectionImport(request: ConnectionImportRequest): Promise<ConnectionImportResult>
   releaseConnectionImport(token: string): Promise<void>
 
@@ -108,7 +128,13 @@ export const createConnectionsSlice: StoreSlice<ConnectionsSlice> = (set, get) =
       await get().loadConnections()
       return saved
     } catch (e) {
-      get().notify(appNotice('error', tr('notify.saveConnectionFailed', { error: errMessage(e) }), 'connection'))
+      get().notify(
+        appNotice(
+          'error',
+          tr('notify.saveConnectionFailed', { error: errMessage(e) }),
+          'connection'
+        )
+      )
       return null
     }
   },
@@ -122,7 +148,8 @@ export const createConnectionsSlice: StoreSlice<ConnectionsSlice> = (set, get) =
     } catch {
       result = { error: 'UNKNOWN' }
     }
-    if (result.error && !result.cancelled && result.error !== 'cancelled') get().notify(connectionTransferNotice(result.error, 'export'))
+    if (result.error && !result.cancelled && result.error !== 'cancelled')
+      get().notify(connectionTransferNotice(result.error, 'export'))
     return result
   },
 
@@ -136,7 +163,8 @@ export const createConnectionsSlice: StoreSlice<ConnectionsSlice> = (set, get) =
       result = { token: request.token ?? '', fileName: '', rows: [], error: 'UNKNOWN' }
     }
     // Password prompts and invalid individual rows are inline validation.
-    if (result?.error && result.error !== 'cancelled' && !result.needsPassword) get().notify(connectionTransferNotice(result.error, 'preview'))
+    if (result?.error && result.error !== 'cancelled' && !result.needsPassword)
+      get().notify(connectionTransferNotice(result.error, 'preview'))
     return result
   },
 
@@ -149,12 +177,16 @@ export const createConnectionsSlice: StoreSlice<ConnectionsSlice> = (set, get) =
     } catch {
       result = { error: 'UNKNOWN' }
     }
-    if (result.error && !result.cancelled && result.error !== 'cancelled') get().notify(connectionTransferNotice(result.error, 'import'))
+    if (result.error && !result.cancelled && result.error !== 'cancelled')
+      get().notify(connectionTransferNotice(result.error, 'import'))
     if (!result.error && !result.cancelled) {
       set((s) => {
         const replacedIds = new Set(result.replacedIds ?? [])
         if (!replacedIds.size) {
-          return { connections: result.connections ?? s.connections, settings: result.settings ?? s.settings }
+          return {
+            connections: result.connections ?? s.connections,
+            settings: result.settings ?? s.settings
+          }
         }
         const catalogs = { ...s.catalogs }
         const catalogSearchSnapshots = { ...s.catalogSearchSnapshots }
@@ -166,7 +198,9 @@ export const createConnectionsSlice: StoreSlice<ConnectionsSlice> = (set, get) =
         }
         const replacedPrefixes = [...replacedIds].map((id) => `${id}:`)
         const fieldCache = Object.fromEntries(
-          Object.entries(s.fieldCache).filter(([key]) => !replacedPrefixes.some((prefix) => key.startsWith(prefix)))
+          Object.entries(s.fieldCache).filter(
+            ([key]) => !replacedPrefixes.some((prefix) => key.startsWith(prefix))
+          )
         )
         return {
           connections: result.connections ?? s.connections,
@@ -178,7 +212,11 @@ export const createConnectionsSlice: StoreSlice<ConnectionsSlice> = (set, get) =
         }
       })
       get().notify(
-        appNotice('success', tr('connectionTransfer.importSuccess', { count: result.count ?? 0 }), 'connection')
+        appNotice(
+          'success',
+          tr('connectionTransfer.importSuccess', { count: result.count ?? 0 }),
+          'connection'
+        )
       )
     }
     return result
@@ -197,7 +235,9 @@ export const createConnectionsSlice: StoreSlice<ConnectionsSlice> = (set, get) =
       await window.api.connections.delete(id)
       set((s) => {
         const { [id]: _removedStatus, ...statuses } = s.statuses
-        const tabs = s.tabs.map((tab) => (tab.connectionId === id ? { ...tab, connectionId: null } : tab))
+        const tabs = s.tabs.map((tab) =>
+          tab.connectionId === id ? { ...tab, connectionId: null } : tab
+        )
         return {
           ...releaseSession(s, id, false),
           statuses,
@@ -223,7 +263,15 @@ export const createConnectionsSlice: StoreSlice<ConnectionsSlice> = (set, get) =
       return await window.api.connections.test(input)
     } catch (e) {
       const error = errMessage(e)
-      get().notify(appNotice('error', tr('notify.testConnectionFailed'), 'connection', 'connection:test', error))
+      get().notify(
+        appNotice(
+          'error',
+          tr('notify.testConnectionFailed'),
+          'connection',
+          'connection:test',
+          error
+        )
+      )
       return { ok: false, error, failureKind: 'ipc' }
     }
   },
@@ -248,7 +296,9 @@ export const createConnectionsSlice: StoreSlice<ConnectionsSlice> = (set, get) =
     try {
       return await window.api.connections.buildUri(input, opts)
     } catch (e) {
-      get().notify(appNotice('error', tr('notify.buildUriFailed', { error: errMessage(e) }), 'connection'))
+      get().notify(
+        appNotice('error', tr('notify.buildUriFailed', { error: errMessage(e) }), 'connection')
+      )
       return null
     }
   },
@@ -257,7 +307,14 @@ export const createConnectionsSlice: StoreSlice<ConnectionsSlice> = (set, get) =
     try {
       return await window.api.dialog.openFile(opts)
     } catch (e) {
-      get().notify(appNotice('error', tr('notify.pickFileFailed', { error: errMessage(e) }), 'io', 'dialog:openFile'))
+      get().notify(
+        appNotice(
+          'error',
+          tr('notify.pickFileFailed', { error: errMessage(e) }),
+          'io',
+          'dialog:openFile'
+        )
+      )
       return null
     }
   },
@@ -266,7 +323,9 @@ export const createConnectionsSlice: StoreSlice<ConnectionsSlice> = (set, get) =
     try {
       return await window.api.connections.diagnose(input, scope)
     } catch (e) {
-      get().notify(appNotice('error', tr('notify.diagnoseFailed', { error: errMessage(e) }), 'connection'))
+      get().notify(
+        appNotice('error', tr('notify.diagnoseFailed', { error: errMessage(e) }), 'connection')
+      )
       return []
     }
   },
@@ -285,7 +344,11 @@ export const createConnectionsSlice: StoreSlice<ConnectionsSlice> = (set, get) =
       try {
         const status = await window.api.session.connect(id)
         // A disconnect or newer retry may have won while this call was pending.
-        if (connectionAttempts.get(id)?.token !== token || get().statuses[id]?.state !== 'connecting') return
+        if (
+          connectionAttempts.get(id)?.token !== token ||
+          get().statuses[id]?.state !== 'connecting'
+        )
+          return
         set((s) => {
           // Auto-expand the connection in the explorer so its databases appear.
           const expandedConnections = new Set(s.expandedConnections)
@@ -293,8 +356,10 @@ export const createConnectionsSlice: StoreSlice<ConnectionsSlice> = (set, get) =
           const { [id]: _snapshot, ...remainingSnapshots } = s.catalogSearchSnapshots
           return {
             statuses: { ...s.statuses, [id]: status },
-            catalogs: status.state === 'connected' ? { ...s.catalogs, [id]: emptyCatalog() } : s.catalogs,
-            catalogSearchSnapshots: status.state === 'connected' ? remainingSnapshots : s.catalogSearchSnapshots,
+            catalogs:
+              status.state === 'connected' ? { ...s.catalogs, [id]: emptyCatalog() } : s.catalogs,
+            catalogSearchSnapshots:
+              status.state === 'connected' ? remainingSnapshots : s.catalogSearchSnapshots,
             expandedConnections
           }
         })
@@ -303,7 +368,9 @@ export const createConnectionsSlice: StoreSlice<ConnectionsSlice> = (set, get) =
           get().notify(
             appNotice(
               'error',
-              status.failureKind === 'timeout' ? tr('notify.connectTimeout') : tr('notify.connectFailedTitle'),
+              status.failureKind === 'timeout'
+                ? tr('notify.connectTimeout')
+                : tr('notify.connectFailedTitle'),
               'connection',
               statusKey,
               status.error ?? tr('notify.unknown')
@@ -312,7 +379,8 @@ export const createConnectionsSlice: StoreSlice<ConnectionsSlice> = (set, get) =
         } else if (
           status.state === 'connected' &&
           get().notifications.some(
-            (notification) => notification.dedupeKey === statusKey && notification.variant === 'error'
+            (notification) =>
+              notification.dedupeKey === statusKey && notification.variant === 'error'
           )
         ) {
           const connection = get().connections.find((item) => item.id === id)
@@ -332,7 +400,9 @@ export const createConnectionsSlice: StoreSlice<ConnectionsSlice> = (set, get) =
           const db = conn?.defaultDatabase
           if (db && getActiveTab(get()).connectionId === id) {
             set((s) =>
-              getActiveTab(s).activeDatabase ? {} : { tabs: patchTab(s.tabs, s.activeTabId, { activeDatabase: db }) }
+              getActiveTab(s).activeDatabase
+                ? {}
+                : { tabs: patchTab(s.tabs, s.activeTabId, { activeDatabase: db }) }
             )
           }
           await get().loadDatabases(id)
@@ -345,13 +415,23 @@ export const createConnectionsSlice: StoreSlice<ConnectionsSlice> = (set, get) =
           }
         }
       } catch (e) {
-        if (connectionAttempts.get(id)?.token !== token || get().statuses[id]?.state !== 'connecting') return
+        if (
+          connectionAttempts.get(id)?.token !== token ||
+          get().statuses[id]?.state !== 'connecting'
+        )
+          return
         const error = errMessage(e)
         set((s) => ({
           statuses: { ...s.statuses, [id]: { id, state: 'error', error, failureKind: 'ipc' } }
         }))
         get().notify(
-          appNotice('error', tr('notify.connectFailedTitle'), 'connection', `connection:${id}:status`, error)
+          appNotice(
+            'error',
+            tr('notify.connectFailedTitle'),
+            'connection',
+            `connection:${id}:status`,
+            error
+          )
         )
       }
     })()
@@ -388,9 +468,11 @@ export const createConnectionsSlice: StoreSlice<ConnectionsSlice> = (set, get) =
     const previous = get().statuses[status.id]
     set((s) => ({
       statuses: { ...s.statuses, [status.id]: status },
-      ...(status.state === 'disconnected' ? releaseSession(s, status.id, true) : status.state === 'error'
-        ? { schemaPanels: releaseSchemaPanels(s.schemaPanels, status.id) }
-        : {})
+      ...(status.state === 'disconnected'
+        ? releaseSession(s, status.id, true)
+        : status.state === 'error'
+          ? { schemaPanels: releaseSchemaPanels(s.schemaPanels, status.id) }
+          : {})
     }))
     if (previous?.state === status.state) return
     const key = `connection:${status.id}:status`

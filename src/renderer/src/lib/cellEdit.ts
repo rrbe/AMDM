@@ -95,14 +95,18 @@ export function coerceEdit(original: unknown, text: string): CoerceResult {
     }
     case 'double': {
       const n = Number(trimmed)
-      return Number.isFinite(n) ? { value: { $numberDouble: String(n) } } : { error: '不是合法数字' }
+      return Number.isFinite(n)
+        ? { value: { $numberDouble: String(n) } }
+        : { error: '不是合法数字' }
     }
     case 'int': {
       const n = Number(trimmed)
       return Number.isInteger(n) ? { value: { $numberInt: String(n) } } : { error: '不是合法整数' }
     }
     case 'long':
-      return /^-?\d+$/.test(trimmed) ? { value: { $numberLong: trimmed } } : { error: '不是合法整数' }
+      return /^-?\d+$/.test(trimmed)
+        ? { value: { $numberLong: trimmed } }
+        : { error: '不是合法整数' }
     case 'decimal':
       return /^-?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(trimmed)
         ? { value: { $numberDecimal: trimmed } }
@@ -113,7 +117,9 @@ export function coerceEdit(original: unknown, text: string): CoerceResult {
         : { error: 'ObjectId 必须是 24 位十六进制' }
     case 'date': {
       const d = new Date(trimmed)
-      return Number.isNaN(d.getTime()) ? { error: '不是合法日期' } : { value: { $date: d.toISOString() } }
+      return Number.isNaN(d.getTime())
+        ? { error: '不是合法日期' }
+        : { value: { $date: d.toISOString() } }
     }
     default:
       return { error: '该类型不支持行内编辑' }

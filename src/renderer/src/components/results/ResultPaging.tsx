@@ -75,35 +75,50 @@ export function ResultPager({ result }: { result: ShellResult }): React.JSX.Elem
   const nextLabel = t(pageMode === 'scroll' ? 'result.loadMore' : 'result.nextPage')
   return (
     <div className="result-pager">
-      {!pageMode && <Tooltip content={t('result.prevPage')}>
-        <button
-          className="ghost"
-          disabled={!result.pageable || skip === 0 || running}
-          aria-label={t('result.prevPage')}
-          onClick={() => void loadPage(Math.max(0, skip - pageSize))}
-        >
-          <ChevronLeft size={15} />
-        </button>
-      </Tooltip>}
+      {!pageMode && (
+        <Tooltip content={t('result.prevPage')}>
+          <button
+            className="ghost"
+            disabled={!result.pageable || skip === 0 || running}
+            aria-label={t('result.prevPage')}
+            onClick={() => void loadPage(Math.max(0, skip - pageSize))}
+          >
+            <ChevronLeft size={15} />
+          </button>
+        </Tooltip>
+      )}
       <span className="result-range" aria-live="polite">
         {from}–{to}
       </span>
-      {pageMode && running && <Loader2 size={14} className="animate-spin" role="status" aria-label={t('common.loading')} />}
+      {pageMode && running && (
+        <Loader2
+          size={14}
+          className="animate-spin"
+          role="status"
+          aria-label={t('common.loading')}
+        />
+      )}
       {pageMode && issue && !running && (
         <span className="text-muted-foreground" title={issue.error}>
           {t(issue.error ? 'result.loadFailed' : 'result.loadStopped')}
         </span>
       )}
-      {pageMode !== 'all' && <Tooltip content={nextLabel}>
-        <button
-          className="ghost"
-          disabled={!result.pageable || !result.truncated || running}
-          aria-label={nextLabel}
-          onClick={() => pageMode === 'scroll' ? void loadMoreResult(entry!.id) : void loadPage(skip + pageSize)}
-        >
-          <ChevronRight size={15} />
-        </button>
-      </Tooltip>}
+      {pageMode !== 'all' && (
+        <Tooltip content={nextLabel}>
+          <button
+            className="ghost"
+            disabled={!result.pageable || !result.truncated || running}
+            aria-label={nextLabel}
+            onClick={() =>
+              pageMode === 'scroll'
+                ? void loadMoreResult(entry!.id)
+                : void loadPage(skip + pageSize)
+            }
+          >
+            <ChevronRight size={15} />
+          </button>
+        </Tooltip>
+      )}
     </div>
   )
 }
@@ -113,7 +128,12 @@ export function PageSizeControl({ pageable }: { pageable: boolean }): React.JSX.
   const { t } = useTranslation()
   const pageSize = useAppStore((s) => {
     const active = getActiveResult(s)
-    return active?.pendingPageMode ?? active?.pageMode ?? active?.result.pageSize ?? s.settings.queryLimit
+    return (
+      active?.pendingPageMode ??
+      active?.pageMode ??
+      active?.result.pageSize ??
+      s.settings.queryLimit
+    )
   })
   const setResultPageSize = useAppStore((s) => s.setResultPageSize)
   const running = useAppStore((s) => getActiveTab(s).running)
@@ -123,9 +143,11 @@ export function PageSizeControl({ pageable }: { pageable: boolean }): React.JSX.
       {typeof pageSize === 'number' && <span>{t('result.pageSizeLabel')}</span>}
       <Select<ResultPageSize>
         value={pageSize}
-        options={QUERY_LIMITS.map((value) => typeof value === 'number'
-          ? { label: String(value), value }
-          : { label: t(`result.pageSize_${value}`), value, disabled: !pageable })}
+        options={QUERY_LIMITS.map((value) =>
+          typeof value === 'number'
+            ? { label: String(value), value }
+            : { label: t(`result.pageSize_${value}`), value, disabled: !pageable }
+        )}
         disabled={running}
         onChange={(n) => void setResultPageSize(n)}
         className={`h-6 px-2 text-center text-xs ${typeof pageSize === 'number' ? 'w-[72px]' : 'w-auto'}`}

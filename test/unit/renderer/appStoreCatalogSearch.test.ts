@@ -24,11 +24,20 @@ describe('offline catalog search lifecycle', () => {
 
   it('expires sampled fields on disconnect and ignores late samples after reconnect', async () => {
     const pending = Promise.withResolvers<string[]>()
-    const sampleFields = vi.fn().mockResolvedValueOnce(['before']).mockReturnValueOnce(pending.promise).mockResolvedValue(['after'])
-    vi.stubGlobal('window', { api: {
-      session: { disconnect: vi.fn(), connect: vi.fn().mockResolvedValue({ id: 'c1', state: 'connected' }) },
-      catalog: { databases: vi.fn().mockResolvedValue([]), sampleFields }
-    } })
+    const sampleFields = vi
+      .fn()
+      .mockResolvedValueOnce(['before'])
+      .mockReturnValueOnce(pending.promise)
+      .mockResolvedValue(['after'])
+    vi.stubGlobal('window', {
+      api: {
+        session: {
+          disconnect: vi.fn(),
+          connect: vi.fn().mockResolvedValue({ id: 'c1', state: 'connected' })
+        },
+        catalog: { databases: vi.fn().mockResolvedValue([]), sampleFields }
+      }
+    })
     const actions = useAppStore.getState()
     await actions.sampleFields('c1', 'shop', 'orders')
     const late = actions.sampleFields('c1', 'shop', 'users')
@@ -41,7 +50,9 @@ describe('offline catalog search lifecycle', () => {
   })
 
   it('keeps namespace-only search data while releasing the live catalog on disconnect', async () => {
-    vi.stubGlobal('window', { api: { session: { disconnect: vi.fn().mockResolvedValue(undefined) } } })
+    vi.stubGlobal('window', {
+      api: { session: { disconnect: vi.fn().mockResolvedValue(undefined) } }
+    })
     await useAppStore.getState().disconnect('c1')
     const state = useAppStore.getState()
     expect(state.catalogs.c1).toBeUndefined()
@@ -76,7 +87,10 @@ describe('offline catalog search lifecycle', () => {
     vi.stubGlobal('window', {
       api: {
         session: { disconnect: vi.fn().mockResolvedValue(undefined) },
-        connections: { delete: vi.fn().mockResolvedValue(undefined), list: vi.fn().mockResolvedValue([]) }
+        connections: {
+          delete: vi.fn().mockResolvedValue(undefined),
+          list: vi.fn().mockResolvedValue([])
+        }
       }
     })
     await useAppStore.getState().disconnect('c1')
@@ -84,22 +98,35 @@ describe('offline catalog search lifecycle', () => {
     expect(useAppStore.getState().catalogSearchSnapshots.c1).toBeUndefined()
   })
   it.each(['databases', 'collections', 'indexes', 'users'] as const)(
-    'discards stale %s responses and errors after disconnect or reconnect', async (kind) => {
+    'discards stale %s responses and errors after disconnect or reconnect',
+    async (kind) => {
       for (const reconnect of [false, true]) {
         for (const fail of [false, true]) {
           useAppStore.setState({ catalogs: { c1: { ...catalog } }, notifications: [] })
           let resolve!: (value: never[]) => void
           let reject!: (error: Error) => void
-          const pending = new Promise<never[]>((res, rej) => { resolve = res; reject = rej })
-          vi.stubGlobal('window', { api: {
-            session: { disconnect: vi.fn().mockResolvedValue(undefined), connect: vi.fn().mockResolvedValue({ id: 'c1', state: 'connected' }) },
-            catalog: { [kind]: vi.fn().mockReturnValueOnce(pending) }
-          } })
+          const pending = new Promise<never[]>((res, rej) => {
+            resolve = res
+            reject = rej
+          })
+          vi.stubGlobal('window', {
+            api: {
+              session: {
+                disconnect: vi.fn().mockResolvedValue(undefined),
+                connect: vi.fn().mockResolvedValue({ id: 'c1', state: 'connected' })
+              },
+              catalog: { [kind]: vi.fn().mockReturnValueOnce(pending) }
+            }
+          })
           const actions = useAppStore.getState()
-          const request = kind === 'databases' ? actions.loadDatabases('c1')
-            : kind === 'collections' ? actions.loadCollections('c1', 'shop')
-            : kind === 'indexes' ? actions.loadIndexes('c1', 'shop', 'orders')
-            : actions.loadUsers('c1', 'shop')
+          const request =
+            kind === 'databases'
+              ? actions.loadDatabases('c1')
+              : kind === 'collections'
+                ? actions.loadCollections('c1', 'shop')
+                : kind === 'indexes'
+                  ? actions.loadIndexes('c1', 'shop', 'orders')
+                  : actions.loadUsers('c1', 'shop')
           await actions.disconnect('c1')
           if (reconnect) {
             window.api.catalog.databases = vi.fn().mockResolvedValue([{ name: 'fresh' }])
@@ -115,5 +142,4 @@ describe('offline catalog search lifecycle', () => {
       }
     }
   )
-
 })

@@ -143,7 +143,7 @@ export interface Api {
      * password is inlined (from the form if just typed, else — when editing a
      * saved connection not re-typed — decrypted from the store, which renderers
      * never hold); otherwise a readable `<password>` placeholder is used.
-    */
+     */
     buildUri(input: ConnectionInput, opts: { includePassword: boolean }): Promise<string>
   }
   session: {

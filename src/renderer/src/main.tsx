@@ -79,11 +79,18 @@ function WebRoot(): React.JSX.Element {
   }, [settingsOpen])
 
   const closeSettings = (): void => {
-    if (window.history.state?.amdmRoute === 'settings' && window.history.state.webStorageMode === currentWebStorageMode()) {
+    if (
+      window.history.state?.amdmRoute === 'settings' &&
+      window.history.state.webStorageMode === currentWebStorageMode()
+    ) {
       window.history.back()
       return
     }
-    window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}`)
+    window.history.replaceState(
+      window.history.state,
+      '',
+      `${window.location.pathname}${window.location.search}`
+    )
     setSettingsOpen(false)
   }
 
@@ -93,11 +100,13 @@ function WebRoot(): React.JSX.Element {
         <App />
       </div>
       <WebPasswordPrompt />
-      {settingsOpen && createPortal(
-        <Suspense fallback={null}>
-          <SettingsWindow onClose={closeSettings} />
-        </Suspense>, document.body
-      )}
+      {settingsOpen &&
+        createPortal(
+          <Suspense fallback={null}>
+            <SettingsWindow onClose={closeSettings} />
+          </Suspense>,
+          document.body
+        )}
     </>
   )
 }

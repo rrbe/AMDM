@@ -6,7 +6,10 @@ import { describe, it, expect } from 'vitest'
 import { computeShellCompletion, type CompletionData } from '@renderer/lib/mongoCompletion'
 
 // Run the core against the full text-before-cursor (cursor at the end).
-function complete(before: string, data: Partial<CompletionData> = {}): { from: number; labels: string[] } {
+function complete(
+  before: string,
+  data: Partial<CompletionData> = {}
+): { from: number; labels: string[] } {
   const r = computeShellCompletion(before, before.length, {
     collections: data.collections ?? [],
     fields: data.fields ?? []

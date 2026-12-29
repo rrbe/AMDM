@@ -19,11 +19,15 @@ afterEach(async () => {
 describe('result cursor and cache lifecycle', () => {
   it('changes display boundaries across cached chunks without dropping or duplicating documents', async () => {
     const value = session()
-    await value.capture(Array.from({length: 123}, (_,n) => ({n})))
+    await value.capture(Array.from({ length: 123 }, (_, n) => ({ n })))
     const page = await value.page(35, 70)
-    expect(page.data).toEqual(Array.from({length: 70}, (_,n) => ({n:n+35})))
-    expect(page).toMatchObject({count:70,totalCount:123,truncated:true})
-    expect(await value.page(105,50)).toMatchObject({count:18,totalCount:123,truncated:false})
+    expect(page.data).toEqual(Array.from({ length: 70 }, (_, n) => ({ n: n + 35 })))
+    expect(page).toMatchObject({ count: 70, totalCount: 123, truncated: true })
+    expect(await value.page(105, 50)).toMatchObject({
+      count: 18,
+      totalCount: 123,
+      truncated: false
+    })
   })
 
   it('cancels a blocked cursor read and removes its cached pages when closed during the request', async () => {
@@ -31,19 +35,23 @@ describe('result cursor and cache lifecycle', () => {
     let remaining = 1
     const cursor = {
       hasNext: async () => true,
-      next: vi.fn().mockImplementation(() => remaining-- ? Promise.resolve({n:0}) : new Promise(() => {})),
+      next: vi
+        .fn()
+        .mockImplementation(() =>
+          remaining-- ? Promise.resolve({ n: 0 }) : new Promise(() => {})
+        ),
       close: vi.fn().mockResolvedValue(undefined)
     }
     await value.capture(cursor)
-    await value.page(0,1)
-    const directory = (value as unknown as {directory:string}).directory
-    const pending = value.page(1,1)
+    await value.page(0, 1)
+    const directory = (value as unknown as { directory: string }).directory
+    const pending = value.page(1, 1)
     await vi.waitFor(() => expect(cursor.next).toHaveBeenCalledTimes(2))
     const rejected = expect(pending).rejects.toThrow('closed')
     await value.close()
     await rejected
     expect(cursor.close).toHaveBeenCalledOnce()
-    await expect(access(directory)).rejects.toMatchObject({code:'ENOENT'})
+    await expect(access(directory)).rejects.toMatchObject({ code: 'ENOENT' })
   })
 
   it('times out a blocked page read, releases its cursor, and still allows cached pages', async () => {
@@ -51,28 +59,33 @@ describe('result cursor and cache lifecycle', () => {
     let first = true
     const cursor = {
       hasNext: async () => true,
-      next: () => first ? (first=false, Promise.resolve({n:0})) : new Promise(() => {}),
+      next: () => (first ? ((first = false), Promise.resolve({ n: 0 })) : new Promise(() => {})),
       close: vi.fn().mockResolvedValue(undefined)
     }
     await value.capture(cursor)
-    await value.page(0,1)
-    await expect(value.page(1,1)).rejects.toMatchObject({name:'TimeoutError'})
+    await value.page(0, 1)
+    await expect(value.page(1, 1)).rejects.toMatchObject({ name: 'TimeoutError' })
     expect(cursor.close).toHaveBeenCalledOnce()
-    expect((await value.page(0,1)).data).toEqual([{n:0}])
+    expect((await value.page(0, 1)).data).toEqual([{ n: 0 }])
   })
   it.each(['cursor', 'cleanup'])('removes cached files when %s cleanup fails', async (failure) => {
     const value = session()
     const error = new Error('cleanup failed')
-    await value.capture({ hasNext: async () => true, next: async () => ({}), close: async () => {
-      if (failure === 'cursor') throw error
-    } })
+    await value.capture({
+      hasNext: async () => true,
+      next: async () => ({}),
+      close: async () => {
+        if (failure === 'cursor') throw error
+      }
+    })
     await value.page(0, 1)
     const directory = (value as unknown as { directory: string }).directory
-    const cleanup = vi.fn(async () => { if (failure === 'cleanup') throw error })
+    const cleanup = vi.fn(async () => {
+      if (failure === 'cleanup') throw error
+    })
     value.retainCleanup(cleanup)
     await expect(value.close()).rejects.toThrow(error)
     expect(cleanup).toHaveBeenCalledOnce()
     await expect(access(directory)).rejects.toMatchObject({ code: 'ENOENT' })
   })
-
 })

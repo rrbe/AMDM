@@ -40,7 +40,13 @@ interface SelectProps<T> {
   'aria-label'?: string
 }
 
-function SelectOptionHelp({ label, description }: { label: ReactNode; description: ReactNode }): React.JSX.Element {
+function SelectOptionHelp({
+  label,
+  description
+}: {
+  label: ReactNode
+  description: ReactNode
+}): React.JSX.Element {
   const triggerRef = useRef<HTMLSpanElement>(null)
   return (
     <Tooltip
@@ -56,7 +62,9 @@ function SelectOptionHelp({ label, description }: { label: ReactNode; descriptio
         role="button"
         tabIndex={0}
         aria-label={
-          typeof label === 'string' && typeof description === 'string' ? `${label}: ${description}` : undefined
+          typeof label === 'string' && typeof description === 'string'
+            ? `${label}: ${description}`
+            : undefined
         }
         onPointerDown={(event) => {
           event.preventDefault()

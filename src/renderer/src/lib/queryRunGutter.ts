@@ -1,4 +1,11 @@
-import { Prec, RangeSet, StateEffect, StateField, type EditorState, type Extension } from '@codemirror/state'
+import {
+  Prec,
+  RangeSet,
+  StateEffect,
+  StateField,
+  type EditorState,
+  type Extension
+} from '@codemirror/state'
 import { Decoration, EditorView, GutterMarker, gutter, type DecorationSet } from '@codemirror/view'
 import { shellStatementAt, type ShellStatement } from './shellStatement'
 
@@ -20,12 +27,17 @@ const hoveredStatementField = StateField.define<DecorationSet>({
   create: () => Decoration.none,
   update(value, transaction) {
     let next = value
-    if (transaction.docChanged || !transaction.startState.selection.eq(transaction.state.selection)) {
+    if (
+      transaction.docChanged ||
+      !transaction.startState.selection.eq(transaction.state.selection)
+    ) {
       next = Decoration.none
     }
     for (const effect of transaction.effects) {
       if (effect.is(setHoveredStatement)) {
-        next = effect.value ? statementDecorations(transaction.state, effect.value) : Decoration.none
+        next = effect.value
+          ? statementDecorations(transaction.state, effect.value)
+          : Decoration.none
       }
     }
     return next
@@ -111,7 +123,9 @@ export function queryRunGutter(options: QueryRunGutterOptions): Extension {
   return [
     hoveredStatementField,
     runBusyField,
-    EditorView.focusChangeEffect.of((_state, focusing) => (focusing ? null : setHoveredStatement.of(null))),
+    EditorView.focusChangeEffect.of((_state, focusing) =>
+      focusing ? null : setHoveredStatement.of(null)
+    ),
     Prec.highest(
       gutter({
         class: 'cm-query-run-gutter',

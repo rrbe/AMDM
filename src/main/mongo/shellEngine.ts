@@ -1,4 +1,9 @@
-import type { ShellPageRequest, ShellRequest, ShellResult, ShellResultTotal } from '../../shared/types'
+import type {
+  ShellPageRequest,
+  ShellRequest,
+  ShellResult,
+  ShellResultTotal
+} from '../../shared/types'
 import type { SessionManager } from './sessionManager'
 import { runMongoshOnClient } from './mongoshCore'
 import { shellResults } from './shellResults'
@@ -31,11 +36,20 @@ class ShellAbortError extends Error {
  * `getClient` may throw if the connection isn't open; that propagates as a
  * rejected IPC call (the renderer store surfaces it), matching prior behavior.
  */
-export async function executeShell(req: ShellRequest, ownerId: number | string, sessions: SessionManager): Promise<ShellResult> {
+export async function executeShell(
+  req: ShellRequest,
+  ownerId: number | string,
+  sessions: SessionManager
+): Promise<ShellResult> {
   const client = sessions.getClient(req.connectionId)
   const pageSize = validatePageSize(req.pageSize ?? 50)
   const controller = new AbortController()
-  const session = shellResults.create(req.connectionId, ownerId, controller, req.timeoutMS ?? 30_000)
+  const session = shellResults.create(
+    req.connectionId,
+    ownerId,
+    controller,
+    req.timeoutMS ?? 30_000
+  )
   if (req.execId) inFlight.set(req.execId, controller)
   try {
     const result = await runMongoshOnClient(client, req.code, {
@@ -57,11 +71,15 @@ export async function executeShell(req: ShellRequest, ownerId: number | string, 
 }
 
 function validatePageSize(pageSize: number): number {
-  if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 2000) throw new Error('Invalid page size')
+  if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 2000)
+    throw new Error('Invalid page size')
   return pageSize
 }
 
-export async function readShellPage(req: ShellPageRequest, ownerId: number | string): Promise<ShellResult> {
+export async function readShellPage(
+  req: ShellPageRequest,
+  ownerId: number | string
+): Promise<ShellResult> {
   const pageSize = validatePageSize(req.pageSize)
   if (!Number.isSafeInteger(req.skip) || req.skip < 0) throw new Error('Invalid page offset')
   const session = shellResults.get(req.resultId, ownerId)
@@ -73,16 +91,20 @@ export async function readShellPage(req: ShellPageRequest, ownerId: number | str
       kind: 'error',
       error: error instanceof Error ? error.message : String(error),
       errorName: error instanceof Error ? error.name : 'Error',
-      failureKind: session.controller.signal.reason instanceof ShellAbortError
-        ? 'cancelled'
-        : classifyOperationFailure(error)
+      failureKind:
+        session.controller.signal.reason instanceof ShellAbortError
+          ? 'cancelled'
+          : classifyOperationFailure(error)
     }
   } finally {
     inFlight.delete(req.execId)
   }
 }
 
-export async function readShellTotal(resultId: string, ownerId: number | string): Promise<ShellResultTotal> {
+export async function readShellTotal(
+  resultId: string,
+  ownerId: number | string
+): Promise<ShellResultTotal> {
   return shellResults.get(resultId, ownerId).getTotal()
 }
 

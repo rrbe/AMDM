@@ -36,7 +36,11 @@ describe('workspace close warning', () => {
   it('warns for query text, results, running queries, or multiple tabs', () => {
     expect(hasWorkspaceContent([createTab('code', { code: 'db.items.find()' })])).toBe(true)
     expect(hasWorkspaceContent([createTab('running', { running: true })])).toBe(true)
-    expect(hasWorkspaceContent([createTab('results', { results: [{ result: { kind: 'value', data: 1 } } as ResultTab] })])).toBe(true)
+    expect(
+      hasWorkspaceContent([
+        createTab('results', { results: [{ result: { kind: 'value', data: 1 } } as ResultTab] })
+      ])
+    ).toBe(true)
     expect(hasWorkspaceContent([createTab('one'), createTab('two')])).toBe(true)
   })
 })
@@ -98,7 +102,9 @@ describe('isRunFailure', () => {
     expect(isRunFailure(docsResult())).toBe(false)
     expect(isRunFailure({ kind: 'error', errorName: 'MongoServerError' })).toBe(true)
     expect(isRunFailure({ kind: 'error', errorName: 'Aborted' })).toBe(false)
-    expect(isRunFailure({ kind: 'error', errorName: 'AbortError', failureKind: 'cancelled' })).toBe(false)
+    expect(isRunFailure({ kind: 'error', errorName: 'AbortError', failureKind: 'cancelled' })).toBe(
+      false
+    )
   })
 })
 
@@ -214,7 +220,9 @@ describe('pickActiveAfterClose', () => {
 describe('tabLabel', () => {
   it('derives the targeted collection name', () => {
     expect(tabLabel(createTab('a', { code: 'db.lives.find({})' }), 0)).toBe('lives')
-    expect(tabLabel(createTab('a', { code: 'db.getCollection("foo-bar").find()' }), 0)).toBe('foo-bar')
+    expect(tabLabel(createTab('a', { code: 'db.getCollection("foo-bar").find()' }), 0)).toBe(
+      'foo-bar'
+    )
     expect(tabLabel(createTab('a', { code: 'db["x-y"].find()' }), 0)).toBe('x-y')
   })
   it('ignores db helper methods and falls back to a numbered label', () => {
@@ -283,7 +291,13 @@ describe('appendResult', () => {
   it('evicts by run sequence after sorting, retaining the surviving display order', () => {
     const tab = tabWithResults(3)
     const [first, second, third] = tab.results
-    const next = appendResult({ ...tab, results: [third, first, second] }, 'r4', docsResult(), QUERY, 3)
+    const next = appendResult(
+      { ...tab, results: [third, first, second] },
+      'r4',
+      docsResult(),
+      QUERY,
+      3
+    )
     expect(next.results?.map((result) => result.id)).toEqual(['r3', 'r2', 'r4'])
     expect(next.results?.[0]).toBe(third)
     expect(next.results?.[1]).toBe(second)
@@ -295,7 +309,13 @@ describe('appendResult', () => {
     const tab = tabWithResults(3)
     const [first, second, third] = tab.results
     first.pinned = true
-    const next = appendResult({ ...tab, results: [third, first, second] }, 'r4', docsResult(), QUERY, 2)
+    const next = appendResult(
+      { ...tab, results: [third, first, second] },
+      'r4',
+      docsResult(),
+      QUERY,
+      2
+    )
     expect(next.results?.map((result) => result.id)).toEqual(['r3', 'r1', 'r4'])
     expect(next.results?.[1]).toBe(first)
     expect(next.activeResultId).toBe('r4')
@@ -303,7 +323,9 @@ describe('appendResult', () => {
 
   it('keeps new results available when all existing results are pinned', () => {
     const tab = tabWithResults(3)
-    tab.results.forEach((result) => { result.pinned = true })
+    tab.results.forEach((result) => {
+      result.pinned = true
+    })
     const next = appendResult(tab, 'r4', docsResult(), QUERY, 2)
     expect(next.results?.map((result) => result.id)).toEqual(['r1', 'r2', 'r3', 'r4'])
     expect(next.activeResultId).toBe('r4')
@@ -326,7 +348,9 @@ describe('patchResult', () => {
     const switched = patchResult(tab, 'r1', { resultView: 'table' }).results!
     expect(switched[0].foldedLines).toEqual({ json: [1, 5], console: [0] })
     expect(switched[1]).toBe(tab.results[1])
-    const refreshed = patchResult({ ...tab, results: switched }, 'r1', { result: docsResult() }).results!
+    const refreshed = patchResult({ ...tab, results: switched }, 'r1', {
+      result: docsResult()
+    }).results!
     expect(refreshed[0].foldedLines).toBeUndefined()
     expect(refreshed[1]).toBe(tab.results[1])
   })

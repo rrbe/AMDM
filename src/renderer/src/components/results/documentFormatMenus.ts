@@ -27,7 +27,8 @@ export function jsonCopyMenuItems(
     {
       label: i18n.t('result.copy.mongoShell'),
       icon: createElement(Terminal, { size: 16, strokeWidth: 1.8, 'aria-hidden': true }),
-      onClick: () => copy(toShellText(documents.length === 1 ? documents.at(0) : toDocuments(documents)))
+      onClick: () =>
+        copy(toShellText(documents.length === 1 ? documents.at(0) : toDocuments(documents)))
     }
   ]
 }

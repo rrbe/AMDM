@@ -52,7 +52,10 @@ const popupVariants = cva(
       }
     },
     compoundVariants: [
-      { variant: ['compact', 'text', 'code'], className: 'cursor-text bg-primary text-primary-foreground shadow-[var(--shadow-popover)]' }
+      {
+        variant: ['compact', 'text', 'code'],
+        className: 'cursor-text bg-primary text-primary-foreground shadow-[var(--shadow-popover)]'
+      }
     ],
     defaultVariants: { variant: 'compact' }
   }
@@ -104,7 +107,14 @@ export function Tooltip({
   return (
     <BaseTooltip.Trigger
       handle={tooltipHandle}
-      payload={{ content, footer: hasContent(footer) ? footer : undefined, variant, side, anchor, align }}
+      payload={{
+        content,
+        footer: hasContent(footer) ? footer : undefined,
+        variant,
+        side,
+        anchor,
+        align
+      }}
       delay={delay}
       {...(overflowOnly ? { [OVERFLOW_ONLY_ATTR]: '' } : {})}
       render={trigger}

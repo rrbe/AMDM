@@ -18,12 +18,18 @@ const custom: EditorColorScheme = {
 
 describe('editorColorScheme', () => {
   it('resolves the active custom scheme and falls back to Pine', () => {
-    expect(resolveEditorColorScheme({ activeEditorColorSchemeId: custom.id, editorColorSchemes: [custom] })).toEqual(
-      custom
-    )
-    expect(resolveEditorColorScheme({ activeEditorColorSchemeId: 'missing', editorColorSchemes: [custom] })).toEqual(
-      PINE_EDITOR_COLOR_SCHEME
-    )
+    expect(
+      resolveEditorColorScheme({
+        activeEditorColorSchemeId: custom.id,
+        editorColorSchemes: [custom]
+      })
+    ).toEqual(custom)
+    expect(
+      resolveEditorColorScheme({
+        activeEditorColorSchemeId: 'missing',
+        editorColorSchemes: [custom]
+      })
+    ).toEqual(PINE_EDITOR_COLOR_SCHEME)
     expect(resolveEditorColorScheme(DEFAULT_SETTINGS)).toEqual(PINE_EDITOR_COLOR_SCHEME)
   })
 

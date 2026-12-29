@@ -74,7 +74,9 @@ describe('update installation shutdown', () => {
       fake.listeners.get('error')!(new Error('AppImage directory is not writable'))
     })
     expect(await updater.showAvailableElectronUpdate()).toBe(false)
-    const { default: { autoUpdater } } = await import('electron-updater')
+    const {
+      default: { autoUpdater }
+    } = await import('electron-updater')
     expect(autoUpdater.autoInstallOnAppQuit).toBe(false)
     expect(fake.quit).toHaveBeenCalledOnce()
   })
@@ -85,14 +87,18 @@ describe('update installation shutdown', () => {
     expect(await updater.showAvailableElectronUpdate()).toBe(true)
     fake.listeners.get('error')!(new Error('Failed to spawn installer'))
     expect(fake.quit).toHaveBeenCalledOnce()
-    const { default: { autoUpdater } } = await import('electron-updater')
+    const {
+      default: { autoUpdater }
+    } = await import('electron-updater')
     expect(autoUpdater.autoInstallOnAppQuit).toBe(false)
   })
 
   it('finishes quitting and reports an exception thrown by the installer', async () => {
     const updater = await downloadedUpdate()
     fake.prepare.mockResolvedValue(true)
-    fake.install.mockImplementation(() => { throw new Error('Installer unavailable') })
+    fake.install.mockImplementation(() => {
+      throw new Error('Installer unavailable')
+    })
     await expect(updater.showAvailableElectronUpdate()).rejects.toThrow('Installer unavailable')
     expect(fake.quit).toHaveBeenCalledOnce()
   })

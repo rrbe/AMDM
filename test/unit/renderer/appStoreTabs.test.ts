@@ -77,7 +77,12 @@ describe('connection-bound tabs', () => {
       runningExecId: null
     })
     expect(copy.id).not.toBe('source')
-    expect(useAppStore.getState().tabs.map((tab) => tab.id)).toEqual(['source', copy.id, blank.id, 'other'])
+    expect(useAppStore.getState().tabs.map((tab) => tab.id)).toEqual([
+      'source',
+      copy.id,
+      blank.id,
+      'other'
+    ])
     expect(useAppStore.getState().activeTabId).toBe(copy.id)
   })
 
@@ -93,14 +98,23 @@ describe('connection-bound tabs', () => {
     })
     useAppStore.setState({
       tabs: [
-        createTab('c1-tab', { connectionId: 'c1', results: [result('r1'), result('r2')], activeResultId: 'r1' }),
+        createTab('c1-tab', {
+          connectionId: 'c1',
+          results: [result('r1'), result('r2')],
+          activeResultId: 'r1'
+        }),
         createTab('c2-tab', { connectionId: 'c2', results: [result('r3')], activeResultId: 'r3' })
       ],
       activeTabId: 'c1-tab',
       activeConnectionId: 'c1'
     })
 
-    const chartConfig = { type: 'pie' as const, dimension: 'status', metrics: ['count', 'amount'], pieMetric: 'amount' }
+    const chartConfig = {
+      type: 'pie' as const,
+      dimension: 'status',
+      metrics: ['count', 'amount'],
+      pieMetric: 'amount'
+    }
     useAppStore.getState().setResultChartConfig(chartConfig)
     useAppStore.getState().setResultView('json')
     useAppStore.getState().setActiveResultTab('r2')
@@ -117,12 +131,17 @@ describe('connection-bound tabs', () => {
     useAppStore.getState().setResultView('table')
     useAppStore.getState().setActiveTab('c1-tab')
 
-    expect(useAppStore.getState().tabs[0].results.map((r) => r.resultView)).toEqual(['json', 'grid'])
+    expect(useAppStore.getState().tabs[0].results.map((r) => r.resultView)).toEqual([
+      'json',
+      'grid'
+    ])
     expect(useAppStore.getState().tabs[1].results[0].resultView).toBe('table')
   })
 
   it('retains column order across query reruns, refreshes, and result/view switches', async () => {
-    const execute = vi.fn().mockResolvedValue({ kind: 'documents', data: [{ _id: 1, name: 'item' }] })
+    const execute = vi
+      .fn()
+      .mockResolvedValue({ kind: 'documents', data: [{ _id: 1, name: 'item' }] })
     vi.stubGlobal('window', {
       api: { shell: { execute }, history: { list: vi.fn().mockResolvedValue([]) } }
     })
@@ -236,8 +255,6 @@ describe('connection-bound tabs', () => {
     useAppStore.getState().moveResultTab('r2', 'r3')
     expect(useAppStore.getState()).toBe(unchanged)
   })
-
-
 
   it('loads a saved query into its bound connection without running it', () => {
     const execute = vi.fn()
@@ -406,14 +423,18 @@ describe('connection-bound tabs', () => {
         history: { list: listHistory },
         settings: {
           get: vi.fn().mockResolvedValue(DEFAULT_SETTINGS),
-          update: vi.fn().mockImplementation((patch) => Promise.resolve({ ...DEFAULT_SETTINGS, ...patch }))
+          update: vi
+            .fn()
+            .mockImplementation((patch) => Promise.resolve({ ...DEFAULT_SETTINGS, ...patch }))
         }
       }
     })
 
     await useAppStore.getState().loadSettings()
     await useAppStore.getState().updateSettings({ collectionSort: 'alpha' })
-    expect(channel.postMessage).toHaveBeenCalledWith(expect.objectContaining({ collectionSort: 'alpha' }))
+    expect(channel.postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ collectionSort: 'alpha' })
+    )
 
     receive({ data: { ...DEFAULT_SETTINGS, collectionSort: 'natural' } } as MessageEvent)
     expect(useAppStore.getState().settings.collectionSort).toBe('natural')
@@ -457,7 +478,10 @@ describe('connection-bound tabs', () => {
     let resolveIndexes!: (indexes: Array<{ name: string; key: Record<string, unknown> }>) => void
     const collectionCount = vi.fn(() => new Promise<number>((resolve) => (resolveCount = resolve)))
     const indexes = vi.fn(
-      () => new Promise<Array<{ name: string; key: Record<string, unknown> }>>((resolve) => (resolveIndexes = resolve))
+      () =>
+        new Promise<Array<{ name: string; key: Record<string, unknown> }>>(
+          (resolve) => (resolveIndexes = resolve)
+        )
     )
     vi.stubGlobal('window', { api: { catalog: { collectionCount, indexes } } })
     const collection = { name: 'orders', type: 'collection' as const }
@@ -783,7 +807,7 @@ describe('connection-bound tabs', () => {
       createTab(`query-${index}`, {
         connectionId: 'c1',
         activeDatabase: 'test',
-        code: `db.items.findOne({ index: ${index} })`,
+        code: `db.items.findOne({ index: ${index} })`
       })
     )
     useAppStore.setState({
@@ -839,7 +863,7 @@ db.unselectedAfter.find({})`
         createTab('c1-tab', {
           connectionId: 'c1',
           activeDatabase: 'shop',
-          code: editorCode,
+          code: editorCode
         })
       ],
       activeTabId: 'c1-tab'
@@ -853,14 +877,18 @@ db.unselectedAfter.find({})`
 
   it('keeps bounded execution history on the originating query tab after results close', async () => {
     const execute = vi.fn().mockResolvedValue({ kind: 'documents', data: [] })
-    vi.stubGlobal('window', { api: { shell: { execute }, history: { list: vi.fn().mockResolvedValue([]) } } })
+    vi.stubGlobal('window', {
+      api: { shell: { execute }, history: { list: vi.fn().mockResolvedValue([]) } }
+    })
     const { runShell, closeResultTab, duplicateTab } = useAppStore.getState()
     const limit = useAppStore.getState().settings.historyLimit
     useAppStore.setState({
-      tabs: [createTab('first', {
-        connectionId: 'c1',
-        executedQueries: Array.from({ length: limit }, (_, i) => String(i))
-      })],
+      tabs: [
+        createTab('first', {
+          connectionId: 'c1',
+          executedQueries: Array.from({ length: limit }, (_, i) => String(i))
+        })
+      ],
       activeTabId: 'first'
     })
     await runShell('db.items.find()')
@@ -874,7 +902,6 @@ db.unselectedAfter.find({})`
     expect(copy.executedQueries).toEqual([])
     expect(copy.editorMemory).not.toBe(source.editorMemory)
   })
-
 })
 
 describe('result retention notice', () => {
@@ -887,7 +914,9 @@ describe('result retention notice', () => {
       api: {
         shell: {
           execute: vi.fn().mockImplementation(async () => ({
-            kind: 'documents', data: [], resultId: `execution-${++sequence}`
+            kind: 'documents',
+            data: [],
+            resultId: `execution-${++sequence}`
           })),
           release
         },
@@ -905,7 +934,9 @@ describe('result retention notice', () => {
     const pinnedId = useAppStore.getState().tabs[0].activeResultId!
     useAppStore.getState().setResultTabPinned(pinnedId, true)
     for (let i = 0; i < 9; i++) await useAppStore.getState().runShell()
-    expect(useAppStore.getState().tabs[0].results.map((result) => result.seq)).toEqual([1, 3, 4, 5, 6, 7, 8, 9, 10])
+    expect(useAppStore.getState().tabs[0].results.map((result) => result.seq)).toEqual([
+      1, 3, 4, 5, 6, 7, 8, 9, 10
+    ])
     expect(release.mock.calls).toEqual([['execution-2']])
 
     const results = useAppStore.getState().tabs[0].results
@@ -926,47 +957,63 @@ describe('result retention notice', () => {
     expect(useAppStore.getState().tabs).toEqual([other])
   })
 
-  it.each(['runShell', 'runExplain'] as const)('notifies only on eviction during %s and merges repeated notices', async (action) => {
-    vi.stubGlobal('window', {
-      api: {
-        shell: { execute: vi.fn().mockResolvedValue({ kind: 'documents', data: [], pageable: true }) },
-        history: { list: vi.fn().mockResolvedValue([]) }
-      }
-    })
-    useAppStore.setState({
-      tabs: [createTab('retention', { connectionId: 'c1', code: 'db.items.find({})' })],
-      activeTabId: 'retention',
-      notifications: [],
-      settings: DEFAULT_SETTINGS
-    })
-    for (let i = 0; i < 8; i++) await useAppStore.getState()[action]()
-    expect(useAppStore.getState().notifications).toHaveLength(0)
-    await useAppStore.getState()[action]()
-    expect(useAppStore.getState().tabs[0].results.map((r) => r.seq)).toEqual([2, 3, 4, 5, 6, 7, 8, 9])
-    expect(useAppStore.getState().notifications).toEqual([
-      expect.objectContaining({ variant: 'info', dedupeKey: 'query:retention:resultRetention', repeatCount: 1 })
-    ])
-    await useAppStore.getState()[action]()
-    expect(useAppStore.getState().notifications).toHaveLength(1)
-    expect(useAppStore.getState().notifications[0].repeatCount).toBe(2)
-    useAppStore.getState().clearNotifications()
-    await useAppStore.getState().refreshResult()
-    expect(useAppStore.getState().notifications).toHaveLength(0)
-    useAppStore.getState().closeResultTab(useAppStore.getState().tabs[0].activeResultId!)
-    await useAppStore.getState()[action]()
-    expect(useAppStore.getState().notifications).toHaveLength(0)
-  })
+  it.each(['runShell', 'runExplain'] as const)(
+    'notifies only on eviction during %s and merges repeated notices',
+    async (action) => {
+      vi.stubGlobal('window', {
+        api: {
+          shell: {
+            execute: vi.fn().mockResolvedValue({ kind: 'documents', data: [], pageable: true })
+          },
+          history: { list: vi.fn().mockResolvedValue([]) }
+        }
+      })
+      useAppStore.setState({
+        tabs: [createTab('retention', { connectionId: 'c1', code: 'db.items.find({})' })],
+        activeTabId: 'retention',
+        notifications: [],
+        settings: DEFAULT_SETTINGS
+      })
+      for (let i = 0; i < 8; i++) await useAppStore.getState()[action]()
+      expect(useAppStore.getState().notifications).toHaveLength(0)
+      await useAppStore.getState()[action]()
+      expect(useAppStore.getState().tabs[0].results.map((r) => r.seq)).toEqual([
+        2, 3, 4, 5, 6, 7, 8, 9
+      ])
+      expect(useAppStore.getState().notifications).toEqual([
+        expect.objectContaining({
+          variant: 'info',
+          dedupeKey: 'query:retention:resultRetention',
+          repeatCount: 1
+        })
+      ])
+      await useAppStore.getState()[action]()
+      expect(useAppStore.getState().notifications).toHaveLength(1)
+      expect(useAppStore.getState().notifications[0].repeatCount).toBe(2)
+      useAppStore.getState().clearNotifications()
+      await useAppStore.getState().refreshResult()
+      expect(useAppStore.getState().notifications).toHaveLength(0)
+      useAppStore.getState().closeResultTab(useAppStore.getState().tabs[0].activeResultId!)
+      await useAppStore.getState()[action]()
+      expect(useAppStore.getState().notifications).toHaveLength(0)
+    }
+  )
 })
-
 
 it('resets field-order-dependent view state when sorting settings arrive', () => {
   const result = {
-    id: 'sort-result', seq: 1, result: { kind: 'documents' as const, data: [{ b: 1, a: 2 }] },
-    executedAt: 1, query: null, skip: 0,
+    id: 'sort-result',
+    seq: 1,
+    result: { kind: 'documents' as const, data: [{ b: 1, a: 2 }] },
+    executedAt: 1,
+    query: null,
+    skip: 0,
     foldedLines: { json: [2], console: [3], explain: [4] }
   }
   useAppStore.setState({ settings: { ...DEFAULT_SETTINGS, resultFieldSort: 'natural' } })
-  useAppStore.setState({ tabs: [createTab('sort-tab', { tableColumnOrder: ['b', 'a'], results: [result] })] })
+  useAppStore.setState({
+    tabs: [createTab('sort-tab', { tableColumnOrder: ['b', 'a'], results: [result] })]
+  })
   useAppStore.setState({ settings: { ...DEFAULT_SETTINGS, resultFieldSort: 'alphaDesc' } })
   const tab = useAppStore.getState().tabs[0]
   expect(tab.tableColumnOrder).toEqual([])

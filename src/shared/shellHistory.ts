@@ -14,7 +14,13 @@ export async function recordShellHistory(
   save: (entry: Omit<HistoryEntry, 'id' | 'ranAt'>) => void | Promise<void>
 ): Promise<ShellResult> {
   try {
-    await save({ connectionId, database, code, ok: result.kind !== 'error', summary: summary(result) })
+    await save({
+      connectionId,
+      database,
+      code,
+      ok: result.kind !== 'error',
+      summary: summary(result)
+    })
     return result
   } catch {
     return { ...result, historySaveFailed: true }

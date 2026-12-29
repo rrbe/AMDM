@@ -103,16 +103,27 @@ async function typeInto(renderer, expression, text) {
   await clickElement(renderer, expression)
   const modifiers = process.platform === 'darwin' ? 4 : 2
   await renderer.call('Input.dispatchKeyEvent', {
-    type: 'rawKeyDown', key: 'a', code: 'KeyA', windowsVirtualKeyCode: 65,
-    modifiers, commands: ['selectAll']
+    type: 'rawKeyDown',
+    key: 'a',
+    code: 'KeyA',
+    windowsVirtualKeyCode: 65,
+    modifiers,
+    commands: ['selectAll']
   })
   await renderer.call('Input.dispatchKeyEvent', {
-    type: 'keyUp', key: 'a', code: 'KeyA', windowsVirtualKeyCode: 65, modifiers
+    type: 'keyUp',
+    key: 'a',
+    code: 'KeyA',
+    windowsVirtualKeyCode: 65,
+    modifiers
   })
-  await waitForExpression(renderer, `(() => {
+  await waitForExpression(
+    renderer,
+    `(() => {
     const input = ${expression};
     return input === document.activeElement && input.selectionStart === 0 && input.selectionEnd === input.value.length;
-  })()`)
+  })()`
+  )
   await renderer.call('Input.insertText', { text })
   await waitForExpression(renderer, `(${expression})?.value === ${JSON.stringify(text)}`)
 }
@@ -135,23 +146,35 @@ async function rightClick(renderer, selector, position = 'center') {
   )
   // Queue the full gesture before waiting for acknowledgements so native menu
   // handling cannot block the release event on macOS.
-  await Promise.all([
-    {
-      type: 'mouseMoved', buttons: 0, ...point
-    },
-    {
-      type: 'mousePressed', button: 'right', buttons: 2, clickCount: 1, ...point
-    },
-    {
-      type: 'mouseReleased', button: 'right', buttons: 0, clickCount: 1, ...point
-    }
-  ].map(async (event) => {
-    try {
-      await renderer.call('Input.dispatchMouseEvent', event)
-    } catch (error) {
-      throw new Error(`Right-click ${selector} ${event.type}: ${error.message}`, { cause: error })
-    }
-  }))
+  await Promise.all(
+    [
+      {
+        type: 'mouseMoved',
+        buttons: 0,
+        ...point
+      },
+      {
+        type: 'mousePressed',
+        button: 'right',
+        buttons: 2,
+        clickCount: 1,
+        ...point
+      },
+      {
+        type: 'mouseReleased',
+        button: 'right',
+        buttons: 0,
+        clickCount: 1,
+        ...point
+      }
+    ].map(async (event) => {
+      try {
+        await renderer.call('Input.dispatchMouseEvent', event)
+      } catch (error) {
+        throw new Error(`Right-click ${selector} ${event.type}: ${error.message}`, { cause: error })
+      }
+    })
+  )
   await waitForExpression(renderer, '!!document.querySelector("[role=menu]")')
 }
 
@@ -175,7 +198,9 @@ async function openTransfer(
 async function escapeDialog(renderer) {
   await pressKey(renderer, 'Escape', 'Escape', 27)
   await waitForExpression(renderer, `!${dialog} && !document.querySelector('[role=menu]')`)
-  await renderer.evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))')
+  await renderer.evaluate(
+    'new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))'
+  )
 }
 
 async function chooseFormat(renderer, label) {
@@ -189,7 +214,8 @@ async function chooseFormat(renderer, label) {
 
 async function reload(renderer, expectedCount, theme) {
   await renderer.call('Page.enable')
-  const loads = () => renderer.events.filter((event) => event.method === 'Page.loadEventFired').length
+  const loads = () =>
+    renderer.events.filter((event) => event.method === 'Page.loadEventFired').length
   const previousLoads = loads()
   await renderer.call('Page.reload', { ignoreCache: true })
   // Wait outside the page: evaluating during navigation can target the destroyed context.
@@ -562,7 +588,9 @@ test(
         for (let index = 0; index < 10; index++) {
           await pressKey(renderer, 'Tab', 'Tab', 9, modifiers)
           // Base UI redirects its focus guards after the native Tab event.
-          await renderer.evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))')
+          await renderer.evaluate(
+            'new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))'
+          )
           assert.ok(
             await renderer.evaluate(`${dialog}.contains(document.activeElement)`),
             'Tab escaped the transfer dialog'
@@ -598,14 +626,17 @@ test(
       await waitForExpression(renderer, `(${button('Export connections')})?.disabled === true`)
       await clickElement(renderer, button('Select all'))
       await waitForExpression(renderer, `${dialog}.innerText.includes('206 of 206 selected')`)
-      const scrollPoint = await waitForExpression(renderer, `(async () => {
+      const scrollPoint = await waitForExpression(
+        renderer,
+        `(async () => {
       const list = ${dialog}.querySelector('[data-index]').closest('.overflow-y-auto');
       list.scrollIntoView({ block: 'center' });
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const r = list.getBoundingClientRect();
       const point = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
       return list.contains(document.elementFromPoint(point.x, point.y)) ? point : null;
-    })()`)
+    })()`
+      )
       await renderer.call('Input.dispatchMouseEvent', {
         type: 'mouseMoved',
         ...scrollPoint
@@ -636,7 +667,9 @@ test(
     } catch (error) {
       report.phase = phase
       report.error = error.stack
-      report.dialogs = renderer?.events.filter((event) => event.method === 'Page.javascriptDialogOpening')
+      report.dialogs = renderer?.events.filter(
+        (event) => event.method === 'Page.javascriptDialogOpening'
+      )
       if (renderer) {
         await screenshot(renderer, 'failure').catch(() => undefined)
         report.dom = await renderer.evaluate('document.body.innerText').catch(() => undefined)

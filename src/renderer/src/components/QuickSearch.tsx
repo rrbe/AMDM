@@ -1,7 +1,16 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { ArrowLeft, Bookmark, Clock3, FileCode2, LoaderCircle, Search, Table2, Plug } from 'lucide-react'
+import {
+  ArrowLeft,
+  Bookmark,
+  Clock3,
+  FileCode2,
+  LoaderCircle,
+  Search,
+  Table2,
+  Plug
+} from 'lucide-react'
 import { useAppStore } from '@renderer/store/useAppStore'
 import { TreeIcon } from '@renderer/components/explorer/Explorer'
 import { Dialog, DialogTitle } from '@renderer/components/ui/Dialog'
@@ -9,7 +18,11 @@ import { Input } from '@renderer/components/ui/Input'
 import { Select } from '@renderer/components/ui/Select'
 import { Tooltip } from '@renderer/components/ui/Tooltip'
 import { Button } from '@renderer/components/common/Button'
-import { isAppShortcutEnabled, isMacPlatform, isPrimaryShortcut } from '@renderer/lib/keyboardShortcuts'
+import {
+  isAppShortcutEnabled,
+  isMacPlatform,
+  isPrimaryShortcut
+} from '@renderer/lib/keyboardShortcuts'
 import {
   catalogSearchDocuments,
   storedSearchDocuments,
@@ -28,7 +41,13 @@ import {
 import { useSearchVisits } from '@renderer/lib/quickSearch/visits'
 import styles from './QuickSearch.module.css'
 
-const icons = { connections: Plug, queries: FileCode2, data: Table2, saved: Bookmark, history: Clock3 }
+const icons = {
+  connections: Plug,
+  queries: FileCode2,
+  data: Table2,
+  saved: Bookmark,
+  history: Clock3
+}
 type Row =
   | { kind: 'heading'; group: SearchGroup; total: number }
   | { kind: 'hit'; hit: SearchHit }
@@ -139,7 +158,8 @@ export function QuickSearch({
       return rows
     })
   }, [result, scope])
-  const rowKey = (row: Row): string => (row.kind === 'hit' ? row.hit.id : `${row.kind}:${row.group}`)
+  const rowKey = (row: Row): string =>
+    row.kind === 'hit' ? row.hit.id : `${row.kind}:${row.group}`
   const options = rows.filter((row) => row.kind !== 'heading')
   const activeKey = options.some((row) => rowKey(row) === selected)
     ? selected
@@ -160,7 +180,8 @@ export function QuickSearch({
   })
   useEffect(() => {
     if (busy) return
-    if (!options.some((row) => rowKey(row) === selected)) setSelected(options[0] ? rowKey(options[0]) : null)
+    if (!options.some((row) => rowKey(row) === selected))
+      setSelected(options[0] ? rowKey(options[0]) : null)
   }, [result, busy])
   useEffect(() => {
     if (activeIndex >= 0) virtualizer.scrollToIndex(activeIndex, { align: 'auto' })
@@ -265,7 +286,8 @@ export function QuickSearch({
                   if (busy || !options.length) return
                   const current = options.findIndex((row) => rowKey(row) === activeKey)
                   const next =
-                    (current + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length
+                    (current + (event.key === 'ArrowDown' ? 1 : -1) + options.length) %
+                    options.length
                   setSelected(rowKey(options[next]))
                 } else if (event.key === 'Enter') {
                   event.preventDefault()
@@ -289,10 +311,16 @@ export function QuickSearch({
         </div>
         <div className={styles.status} aria-live="polite">
           <span>
-            {!term.trim() && scope === 'all' ? t('quickSearch.recent') : t('quickSearch.loadedOnly')}
+            {!term.trim() && scope === 'all'
+              ? t('quickSearch.recent')
+              : t('quickSearch.loadedOnly')}
           </span>
           {busy && (
-            <LoaderCircle size={14} className="animate-spin" aria-label={t('quickSearch.searching')} />
+            <LoaderCircle
+              size={14}
+              className="animate-spin"
+              aria-label={t('quickSearch.searching')}
+            />
           )}
         </div>
         <div
@@ -310,7 +338,11 @@ export function QuickSearch({
               {error ??
                 (busy
                   ? t('quickSearch.searching')
-                  : t(!term.trim() && scope === 'all' ? 'quickSearch.noRecent' : 'quickSearch.noResults'))}
+                  : t(
+                      !term.trim() && scope === 'all'
+                        ? 'quickSearch.noRecent'
+                        : 'quickSearch.noResults'
+                    ))}
             </div>
           )}
           <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
@@ -328,7 +360,11 @@ export function QuickSearch({
                   aria-disabled={row.kind !== 'heading' ? busy : undefined}
                   data-search-id={row.kind === 'hit' ? row.hit.id : undefined}
                   className={
-                    row.kind === 'heading' ? styles.heading : row.kind === 'more' ? styles.more : styles.hit
+                    row.kind === 'heading'
+                      ? styles.heading
+                      : row.kind === 'more'
+                        ? styles.more
+                        : styles.hit
                   }
                   style={{
                     position: 'absolute',
@@ -344,7 +380,9 @@ export function QuickSearch({
                           if (!busy) setSelected(rowKey(row))
                         }
                   }
-                  onPointerDown={row.kind === 'heading' ? undefined : (event) => event.preventDefault()}
+                  onPointerDown={
+                    row.kind === 'heading' ? undefined : (event) => event.preventDefault()
+                  }
                   onClick={() => activate(row)}
                 >
                   {row.kind === 'heading' ? (

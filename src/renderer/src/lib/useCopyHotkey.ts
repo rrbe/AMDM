@@ -39,9 +39,14 @@ export function useCopyHotkey(getText: () => string | null): void {
   ref.current = getText
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
-      if ((e.key !== 'c' && e.key !== 'C') || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return
+      if ((e.key !== 'c' && e.key !== 'C') || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey)
+        return
       const el = document.activeElement
-      if (el instanceof Element && el.closest('input, textarea, [contenteditable="true"], .cm-editor')) return
+      if (
+        el instanceof Element &&
+        el.closest('input, textarea, [contenteditable="true"], .cm-editor')
+      )
+        return
       const sel = window.getSelection()
       if (sel && !sel.isCollapsed && sel.toString().length > 0) return
       const text = ref.current()

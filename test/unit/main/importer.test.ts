@@ -21,7 +21,8 @@ vi.mock('electron', () => ({
 vi.mock('../../../src/main/mongo/desktopSession', () => ({
   sessionManager: {
     getClient: () => ({
-      once: vi.fn(), removeListener: vi.fn(),
+      once: vi.fn(),
+      removeListener: vi.fn(),
       db: () => ({
         collection: () => ({ insertMany: io.insertMany })
       })
@@ -34,7 +35,12 @@ import { cancelImport, importData, shutdownImports } from '../../../src/main/io/
 describe('automatic data import', () => {
   let directory: string
   const owner = Object.assign(new EventEmitter(), { id: 123 }) as WebContents
-  const request = { taskId: 'task', connectionId: 'connection', database: 'database', collection: 'people' }
+  const request = {
+    taskId: 'task',
+    connectionId: 'connection',
+    database: 'database',
+    collection: 'people'
+  }
   const run = () => importData(request, null, owner)
 
   beforeEach(() => {
@@ -53,10 +59,17 @@ describe('automatic data import', () => {
 
     const result = await run()
     expect(result).toMatchObject({ ok: true, filePath: io.filePath, count: 1 })
-    expect(io.insertMany).toHaveBeenCalledWith([{ name: 'Ada', city: 'Shenzhen' }], { ordered: false, timeoutMS: 30_000 })
+    expect(io.insertMany).toHaveBeenCalledWith([{ name: 'Ada', city: 'Shenzhen' }], {
+      ordered: false,
+      timeoutMS: 30_000
+    })
     expect(io.showOpenDialog).toHaveBeenCalledWith(
       expect.objectContaining({
-        filters: [expect.objectContaining({ extensions: expect.arrayContaining(['jsonl', 'ndjson', 'tsv', 'bson']) })]
+        filters: [
+          expect.objectContaining({
+            extensions: expect.arrayContaining(['jsonl', 'ndjson', 'tsv', 'bson'])
+          })
+        ]
       })
     )
   })
@@ -69,7 +82,9 @@ describe('automatic data import', () => {
     io.filePath = join(directory, 'people.csv')
     writeFileSync(io.filePath, 'name,active,day\r\n"First,\nLast",true,2026-12-12\r\n')
     expect(await run()).toMatchObject({ ok: true, count: 1 })
-    expect(io.insertMany.mock.calls[0][0]).toEqual([{ name: 'First,\nLast', active: true, day: expect.any(Date) }])
+    expect(io.insertMany.mock.calls[0][0]).toEqual([
+      { name: 'First,\nLast', active: true, day: expect.any(Date) }
+    ])
   })
 
   it('rejects multiple pretty-printed NDJSON records before writing any documents', async () => {
@@ -82,9 +97,12 @@ describe('automatic data import', () => {
   it.each(['csv', 'tsv', 'json'])('keeps adjacent 64-bit ids distinct in %s', async (extension) => {
     io.filePath = join(directory, 'large.' + extension)
     const ids = ['9007199254740992', '9007199254740993', '-9223372036854775808']
-    writeFileSync(io.filePath, extension === 'json'
-      ? '[' + ids.map((id) => '{"_id":' + id + '}').join(',') + ']'
-      : ['_id', ...ids].join('\n'))
+    writeFileSync(
+      io.filePath,
+      extension === 'json'
+        ? '[' + ids.map((id) => '{"_id":' + id + '}').join(',') + ']'
+        : ['_id', ...ids].join('\n')
+    )
     expect(await run()).toMatchObject({ ok: true, count: ids.length })
     expect(io.insertMany.mock.calls[0][0]).toEqual(ids.map((id) => ({ _id: Long.fromString(id) })))
   })
@@ -100,29 +118,44 @@ describe('automatic data import', () => {
     await workbook.xlsx.writeFile(io.filePath)
     expect(await run()).toMatchObject({ ok: true, count: 2 })
     expect(io.insertMany.mock.calls[0][0]).toEqual([
-      { _id: Long.fromString('9007199254740992') }, { _id: Long.fromString('9007199254740993') }
+      { _id: Long.fromString('9007199254740992') },
+      { _id: Long.fromString('9007199254740993') }
     ])
   })
 
-  it.each(['xlsx', 'csv', 'tsv'])('rejects duplicate trimmed %s headers before inserting', async (extension) => {
-    io.filePath = join(directory, 'duplicate.' + extension)
-    const rows = [['key', 'name', ' name  '], ['sample', 'Ada', 'Lin']]
-    if (extension === 'xlsx') {
-      const workbook = new ExcelJS.Workbook()
-      workbook.addWorksheet('people').addRows(rows)
-      await workbook.xlsx.writeFile(io.filePath)
-    } else {
-      writeFileSync(io.filePath, rows.map((row) => row.join(extension === 'tsv' ? '\t' : ',')).join('\n'))
+  it.each(['xlsx', 'csv', 'tsv'])(
+    'rejects duplicate trimmed %s headers before inserting',
+    async (extension) => {
+      io.filePath = join(directory, 'duplicate.' + extension)
+      const rows = [
+        ['key', 'name', ' name  '],
+        ['sample', 'Ada', 'Lin']
+      ]
+      if (extension === 'xlsx') {
+        const workbook = new ExcelJS.Workbook()
+        workbook.addWorksheet('people').addRows(rows)
+        await workbook.xlsx.writeFile(io.filePath)
+      } else {
+        writeFileSync(
+          io.filePath,
+          rows.map((row) => row.join(extension === 'tsv' ? '\t' : ',')).join('\n')
+        )
+      }
+      expect(await run()).toMatchObject({
+        ok: false,
+        error: expect.stringMatching(/duplicate.*name/i)
+      })
+      expect(io.insertMany).not.toHaveBeenCalled()
     }
-    expect(await run()).toMatchObject({ ok: false, error: expect.stringMatching(/duplicate.*name/i) })
-    expect(io.insertMany).not.toHaveBeenCalled()
-  })
+  )
 
   it('keeps header names as text while inferring ordinary CSV cell values', async () => {
     io.filePath = join(directory, 'columns.csv')
     writeFileSync(io.filePath, '001,1,2026-12-12,flag\nfirst,second,000123,false')
     expect(await run()).toMatchObject({ ok: true, count: 1 })
-    expect(io.insertMany.mock.calls[0][0]).toEqual([{ '001': 'first', '1': 'second', '2026-12-12': new Int32(123), flag: false }])
+    expect(io.insertMany.mock.calls[0][0]).toEqual([
+      { '001': 'first', '1': 'second', '2026-12-12': new Int32(123), flag: false }
+    ])
   })
 
   it('imports the first worksheet only and preserves dates and computed values', async () => {
@@ -136,7 +169,9 @@ describe('automatic data import', () => {
     await workbook.xlsx.writeFile(io.filePath)
     const result = await run()
     expect(result, result.error).toMatchObject({ ok: true, count: 1 })
-    expect(io.insertMany.mock.calls[0][0]).toMatchObject([{ name: 'Ada', start: date, count: new Int32(4) }])
+    expect(io.insertMany.mock.calls[0][0]).toMatchObject([
+      { name: 'Ada', start: date, count: new Int32(4) }
+    ])
   })
 
   it('keeps UTF-8 characters intact across XLSX stream chunks', async () => {
@@ -151,53 +186,89 @@ describe('automatic data import', () => {
     expect(io.insertMany.mock.calls[0][0]).toEqual(names.map((name) => ({ name })))
   })
 
-  it.each([false, true])('reads all text runs and decodes XLSX escapes once with shared strings=%s', async (useSharedStrings) => {
-    io.filePath = join(directory, 'text.xlsx')
-    const workbook = new ExcelJS.stream.xlsx.WorkbookWriter({ filename: io.filePath, useSharedStrings })
-    const sheet = workbook.addWorksheet('strings')
-    sheet.addRow([{ text: '文档', hyperlink: 'https://example.org' }, 'literal', 'control', 'escaped'])
-    sheet.addRow([
-      { richText: [{ text: '你好', font: { bold: true } }, { text: ' AMDM &amp;' }] },
-      'A &amp; B &lt;', 'one_x000D_two', '_x005F_x000D_'
-    ])
-    await workbook.commit()
-    expect(await run()).toMatchObject({ ok: true, count: 1 })
-    expect(io.insertMany.mock.calls[0][0]).toEqual([
-      { 文档: '你好 AMDM &amp;', literal: 'A &amp; B &lt;', control: 'one\rtwo', escaped: '_x000D_' }
-    ])
-  })
+  it.each([false, true])(
+    'reads all text runs and decodes XLSX escapes once with shared strings=%s',
+    async (useSharedStrings) => {
+      io.filePath = join(directory, 'text.xlsx')
+      const workbook = new ExcelJS.stream.xlsx.WorkbookWriter({
+        filename: io.filePath,
+        useSharedStrings
+      })
+      const sheet = workbook.addWorksheet('strings')
+      sheet.addRow([
+        { text: '文档', hyperlink: 'https://example.org' },
+        'literal',
+        'control',
+        'escaped'
+      ])
+      sheet.addRow([
+        { richText: [{ text: '你好', font: { bold: true } }, { text: ' AMDM &amp;' }] },
+        'A &amp; B &lt;',
+        'one_x000D_two',
+        '_x005F_x000D_'
+      ])
+      await workbook.commit()
+      expect(await run()).toMatchObject({ ok: true, count: 1 })
+      expect(io.insertMany.mock.calls[0][0]).toEqual([
+        {
+          文档: '你好 AMDM &amp;',
+          literal: 'A &amp; B &lt;',
+          control: 'one\rtwo',
+          escaped: '_x000D_'
+        }
+      ])
+    }
+  )
 
-  it.each([false, true])('preserves cached Excel formula types with date1904=%s', async (date1904) => {
-    io.filePath = join(directory, 'formula.xlsx')
-    const workbook = new ExcelJS.Workbook()
-    workbook.properties.date1904 = date1904
-    const sheet = workbook.addWorksheet('results')
-    const date = new Date('2026-12-01T04:05:06.789Z')
-    sheet.addRow(['flag', 'date', 'error', 'text'])
-    sheet.addRow([
-      { formula: '1=1', result: true },
-      { formula: 'NOW()', result: date },
-      { formula: '1/0', result: { error: '#DIV/0!' } },
-      { formula: '"a"&"b"', result: 'ab' }
-    ])
-    sheet.getCell('B2').numFmt = 'yyyy-mm-dd'
-    await workbook.xlsx.writeFile(io.filePath)
-    expect(await run()).toMatchObject({ ok: true, count: 1 })
-    expect(io.insertMany.mock.calls[0][0]).toEqual([{ flag: true, date, error: { error: '#DIV/0!' }, text: 'ab' }])
-  })
+  it.each([false, true])(
+    'preserves cached Excel formula types with date1904=%s',
+    async (date1904) => {
+      io.filePath = join(directory, 'formula.xlsx')
+      const workbook = new ExcelJS.Workbook()
+      workbook.properties.date1904 = date1904
+      const sheet = workbook.addWorksheet('results')
+      const date = new Date('2026-12-01T04:05:06.789Z')
+      sheet.addRow(['flag', 'date', 'error', 'text'])
+      sheet.addRow([
+        { formula: '1=1', result: true },
+        { formula: 'NOW()', result: date },
+        { formula: '1/0', result: { error: '#DIV/0!' } },
+        { formula: '"a"&"b"', result: 'ab' }
+      ])
+      sheet.getCell('B2').numFmt = 'yyyy-mm-dd'
+      await workbook.xlsx.writeFile(io.filePath)
+      expect(await run()).toMatchObject({ ok: true, count: 1 })
+      expect(io.insertMany.mock.calls[0][0]).toEqual([
+        { flag: true, date, error: { error: '#DIV/0!' }, text: 'ab' }
+      ])
+    }
+  )
 
   it('preserves false, zero and empty strings in cached formula results', async () => {
     io.filePath = join(directory, 'falsy.xlsx')
     const workbook = new ExcelJS.Workbook()
     const sheet = workbook.addWorksheet('values')
     sheet.addRow(['flag', 'count', 'text', 'ordinaryFalse', 'ordinaryZero', 'cellError'])
-    sheet.addRow([{ formula: '1=2', result: false }, { formula: '1-1', result: 0 },
-      { formula: '""', result: '' }, false, 0, { error: '#N/A' }])
+    sheet.addRow([
+      { formula: '1=2', result: false },
+      { formula: '1-1', result: 0 },
+      { formula: '""', result: '' },
+      false,
+      0,
+      { error: '#N/A' }
+    ])
     await workbook.xlsx.writeFile(io.filePath)
     expect(await run()).toMatchObject({ ok: true, count: 1 })
-    expect(io.insertMany.mock.calls[0][0]).toEqual([{
-      flag: false, count: new Int32(0), text: '', ordinaryFalse: false, ordinaryZero: new Int32(0), cellError: '#N/A'
-    }])
+    expect(io.insertMany.mock.calls[0][0]).toEqual([
+      {
+        flag: false,
+        count: new Int32(0),
+        text: '',
+        ordinaryFalse: false,
+        ordinaryZero: new Int32(0),
+        cellError: '#N/A'
+      }
+    ])
   })
 
   it('identifies a formula without a cached result before inserting rows', async () => {
@@ -239,16 +310,26 @@ describe('automatic data import', () => {
   it('keeps BSON types and counts duplicate keys across batches', async () => {
     io.filePath = join(directory, 'stream.bson')
     const first = { _id: new ObjectId(), n: new Int32(5), large: 'x'.repeat(150000) }
-    writeFileSync(io.filePath, gzipBson(encodeBsonDocs([first, ...Array.from({ length: 1001 }, () => ({ s: 'ok' }))])))
+    writeFileSync(
+      io.filePath,
+      gzipBson(encodeBsonDocs([first, ...Array.from({ length: 1001 }, () => ({ s: 'ok' }))]))
+    )
     io.insertMany.mockRejectedValueOnce({ result: { insertedCount: 999 } })
-    expect(await run()).toMatchObject({ ok: true, count: 1001, warning: expect.stringContaining('1 document') })
+    expect(await run()).toMatchObject({
+      ok: true,
+      count: 1001,
+      warning: expect.stringContaining('1 document')
+    })
     expect(io.insertMany.mock.calls.map(([docs]) => docs.length)).toEqual([1000, 2])
     expect(io.insertMany.mock.calls[0][0][0]).toEqual(first)
   })
 
   it('rejects damaged plain and compressed BSON without starting a batch', async () => {
     const valid = encodeBsonDocs([{ ok: true }])
-    for (const data of [Buffer.concat([valid, valid.subarray(0, 3)]), gzipBson(valid).subarray(0, -4)]) {
+    for (const data of [
+      Buffer.concat([valid, valid.subarray(0, 3)]),
+      gzipBson(valid).subarray(0, -4)
+    ]) {
       io.filePath = join(directory, 'damaged.bson')
       writeFileSync(io.filePath, data)
       expect(await run()).toMatchObject({ ok: false, error: expect.any(String) })
@@ -262,7 +343,9 @@ describe('automatic data import', () => {
     let stopped = false
     let shutdown: Promise<void> | undefined
     io.insertMany.mockImplementationOnce(async (docs) => {
-      shutdown = shutdownImports().then(() => { stopped = true })
+      shutdown = shutdownImports().then(() => {
+        stopped = true
+      })
       await new Promise((resolve) => setImmediate(resolve))
       expect(stopped).toBe(false)
       return { insertedCount: docs.length }

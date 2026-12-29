@@ -1,9 +1,19 @@
 import type { ResultChartConfig } from '@renderer/lib/resultChart'
 import { randomUuid } from '@renderer/lib/randomUuid'
 import {
-  activeResult, closeResult, createTab, dbCollRef, indexDetailsQuery, moveTab,
-  patchResult, patchTab, pickFillTarget, type QueryTab, type ResultTab,
-  type ResultView, type ResultFoldView
+  activeResult,
+  closeResult,
+  createTab,
+  dbCollRef,
+  indexDetailsQuery,
+  moveTab,
+  patchResult,
+  patchTab,
+  pickFillTarget,
+  type QueryTab,
+  type ResultTab,
+  type ResultView,
+  type ResultFoldView
 } from '@renderer/lib/tabs'
 import { appNotice, errMessage, tr } from './notices'
 import type { StoreSlice, SetAppState, GetAppState } from './useAppStore'
@@ -87,11 +97,20 @@ export interface WorkspaceSlice {
   applyQuery(code: string, database?: string, connectionId?: string): void
 }
 
-function openCatalogQuery(set: SetAppState, get: GetAppState, database: string, code: string): void {
+function openCatalogQuery(
+  set: SetAppState,
+  get: GetAppState,
+  database: string,
+  code: string
+): void {
   const state = get()
   const { connectionId } = getActiveTab(state)
   if (!connectionId) return
-  const { focusId, reuseId } = pickFillTarget(state.tabs, state.activeTabId, { connectionId, database, code })
+  const { focusId, reuseId } = pickFillTarget(state.tabs, state.activeTabId, {
+    connectionId,
+    database,
+    code
+  })
   if (focusId) {
     set({ activeTabId: focusId })
     return
@@ -193,11 +212,15 @@ export const createWorkspaceSlice: StoreSlice<WorkspaceSlice> = (set, get) => ({
         return { tabs: [fresh], activeTabId: fresh.id }
       }
       const activeIndex = s.tabs.findIndex((tab) => tab.id === s.activeTabId)
-      const leftNeighbor = s.tabs.slice(0, activeIndex).reverse().find((tab) => !closingIds.has(tab.id))
+      const leftNeighbor = s.tabs
+        .slice(0, activeIndex)
+        .reverse()
+        .find((tab) => !closingIds.has(tab.id))
       const nextActive = remaining.some((tab) => tab.id === s.activeTabId)
         ? s.activeTabId
         : (leftNeighbor?.id ?? remaining[0].id)
-      const activeConnectionId = remaining.find((tab) => tab.id === nextActive)?.connectionId ?? null
+      const activeConnectionId =
+        remaining.find((tab) => tab.id === nextActive)?.connectionId ?? null
       return { tabs: remaining, activeTabId: nextActive, activeConnectionId }
     })
   },
@@ -255,7 +278,12 @@ export const createWorkspaceSlice: StoreSlice<WorkspaceSlice> = (set, get) => ({
       if (formatted !== code) set((s) => ({ tabs: patchTab(s.tabs, tab.id, { code: formatted }) }))
     } catch (e) {
       get().notify(
-        appNotice('error', tr('notify.formatFailed', { error: errMessage(e) }), 'query', `query:${tab.id}:format`)
+        appNotice(
+          'error',
+          tr('notify.formatFailed', { error: errMessage(e) }),
+          'query',
+          `query:${tab.id}:format`
+        )
       )
     }
   },
@@ -273,7 +301,9 @@ export const createWorkspaceSlice: StoreSlice<WorkspaceSlice> = (set, get) => ({
     set((s) => {
       const tab = getActiveTab(s)
       if (!tab.activeResultId) return s
-      return { tabs: patchTab(s.tabs, tab.id, patchResult(tab, tab.activeResultId, { resultView: view })) }
+      return {
+        tabs: patchTab(s.tabs, tab.id, patchResult(tab, tab.activeResultId, { resultView: view }))
+      }
     })
   },
 
@@ -281,7 +311,9 @@ export const createWorkspaceSlice: StoreSlice<WorkspaceSlice> = (set, get) => ({
     set((s) => {
       const tab = getActiveTab(s)
       if (!tab.activeResultId) return s
-      return { tabs: patchTab(s.tabs, tab.id, patchResult(tab, tab.activeResultId, { showConsole })) }
+      return {
+        tabs: patchTab(s.tabs, tab.id, patchResult(tab, tab.activeResultId, { showConsole }))
+      }
     })
   },
 
@@ -289,7 +321,13 @@ export const createWorkspaceSlice: StoreSlice<WorkspaceSlice> = (set, get) => ({
     set((s) => {
       const tab = getActiveTab(s)
       if (!tab.activeResultId) return s
-      return { tabs: patchTab(s.tabs, tab.id, patchResult(tab, tab.activeResultId, { chartConfig: config })) }
+      return {
+        tabs: patchTab(
+          s.tabs,
+          tab.id,
+          patchResult(tab, tab.activeResultId, { chartConfig: config })
+        )
+      }
     })
   },
 
@@ -297,7 +335,9 @@ export const createWorkspaceSlice: StoreSlice<WorkspaceSlice> = (set, get) => ({
     set((s) => {
       const tab = getActiveTab(s)
       if (!tab.activeResultId) return s
-      return { tabs: patchTab(s.tabs, tab.id, patchResult(tab, tab.activeResultId, { treeExpandedPaths })) }
+      return {
+        tabs: patchTab(s.tabs, tab.id, patchResult(tab, tab.activeResultId, { treeExpandedPaths }))
+      }
     })
   },
 
@@ -307,30 +347,42 @@ export const createWorkspaceSlice: StoreSlice<WorkspaceSlice> = (set, get) => ({
       const result = activeResult(tab)
       if (!result) return s
       return {
-        tabs: patchTab(s.tabs, tab.id, patchResult(tab, result.id, {
-          foldedLines: { ...result.foldedLines, [view]: lines }
-        }))
+        tabs: patchTab(
+          s.tabs,
+          tab.id,
+          patchResult(tab, result.id, {
+            foldedLines: { ...result.foldedLines, [view]: lines }
+          })
+        )
       }
     })
   },
 
   setVisibleFields(fields) {
-    set((s) => ({ tabs: patchTab(s.tabs, s.activeTabId, {
-      visibleFields: fields,
-      results: getActiveTab(s).results.map((result) => ({
-        ...result,
-        grid: fields && result.grid?.focused?.field != null && !fields.includes(result.grid.focused.field)
-          ? { ...result.grid, focused: null } : result.grid,
-        foldedLines: { ...result.foldedLines, json: undefined }
-      }))
-    }) }))
+    set((s) => ({
+      tabs: patchTab(s.tabs, s.activeTabId, {
+        visibleFields: fields,
+        results: getActiveTab(s).results.map((result) => ({
+          ...result,
+          grid:
+            fields &&
+            result.grid?.focused?.field != null &&
+            !fields.includes(result.grid.focused.field)
+              ? { ...result.grid, focused: null }
+              : result.grid,
+          foldedLines: { ...result.foldedLines, json: undefined }
+        }))
+      })
+    }))
   },
 
   setTableColumnWidths(resultId, widths) {
     set((s) => {
       const tab = getActiveTab(s)
       if (tab.activeResultId !== resultId) return s
-      return { tabs: patchTab(s.tabs, tab.id, patchResult(tab, resultId, { tableColumnWidths: widths })) }
+      return {
+        tabs: patchTab(s.tabs, tab.id, patchResult(tab, resultId, { tableColumnWidths: widths }))
+      }
     })
   },
 
@@ -352,7 +404,9 @@ export const createWorkspaceSlice: StoreSlice<WorkspaceSlice> = (set, get) => ({
     // loading a query must not clobber code the user wrote.
     const targetConnectionId = connectionId ?? get().activeConnectionId
     if (!targetConnectionId) {
-      get().notify(appNotice('warn', tr('notify.noActiveConnection'), 'query', 'query:noConnection'))
+      get().notify(
+        appNotice('warn', tr('notify.noActiveConnection'), 'query', 'query:noConnection')
+      )
       return
     }
     set((s) => {

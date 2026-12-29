@@ -4,7 +4,13 @@ import { Tooltip } from '@renderer/components/ui/Tooltip'
 import { ChevronRight, ChevronsDownUp, ChevronsUpDown } from 'lucide-react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useTranslation } from 'react-i18next'
-import { indentFor, visibleJsonLineIndexes, type JsonLine, type JsonLineSource, type JsonToken } from '@renderer/lib/format'
+import {
+  indentFor,
+  visibleJsonLineIndexes,
+  type JsonLine,
+  type JsonLineSource,
+  type JsonToken
+} from '@renderer/lib/format'
 import { claimCopyFocus } from '@renderer/lib/useCopyHotkey'
 import { resultSelectionText } from '@renderer/lib/resultTextSelection'
 import { useJsonSelection } from '@renderer/lib/useJsonSelection'
@@ -54,15 +60,19 @@ export function FoldableJsonLines<T extends FoldableLine>({
   const { t } = useTranslation()
   const scrollRef = useRef<HTMLDivElement>(null)
   useJsonSelection(scrollRef)
-  const [foldState, setFoldState] = useState<{ lines: Props<T>['lines'] | null; collapsed: Set<number> }>(() => ({
+  const [foldState, setFoldState] = useState<{
+    lines: Props<T>['lines'] | null
+    collapsed: Set<number>
+  }>(() => ({
     lines: folding ? null : lines,
     collapsed: new Set()
   }))
   const savedCollapsed = useMemo(
-    () => folding ? new Set(folding.collapsedLines) : null,
+    () => (folding ? new Set(folding.collapsedLines) : null),
     [folding?.collapsedLines]
   )
-  const collapsed = savedCollapsed ?? (foldState.lines === lines ? foldState.collapsed : EMPTY_COLLAPSED)
+  const collapsed =
+    savedCollapsed ?? (foldState.lines === lines ? foldState.collapsed : EMPTY_COLLAPSED)
   const foldable = useMemo(() => {
     const indexes: number[] = []
     if (!Array.isArray(lines)) return indexes
@@ -71,14 +81,23 @@ export function FoldableJsonLines<T extends FoldableLine>({
     })
     return indexes
   }, [lines, includeRootInCollapseAll])
-  const hasFoldable = Array.isArray(lines) ? foldable.length > 0 : lines.hasFoldable(includeRootInCollapseAll)
+  const hasFoldable = Array.isArray(lines)
+    ? foldable.length > 0
+    : lines.hasFoldable(includeRootInCollapseAll)
   const hasCollapsed = collapsed.size > 0
-  const visible = useMemo(() => Array.isArray(lines) ? visibleJsonLineIndexes(lines, collapsed) : lines.visibleRows(collapsed), [lines, collapsed])
+  const visible = useMemo(
+    () =>
+      Array.isArray(lines)
+        ? visibleJsonLineIndexes(lines, collapsed)
+        : lines.visibleRows(collapsed),
+    [lines, collapsed]
+  )
   const rowHeight = Math.max(22, fontSize + 8)
   const virtualizer = useVirtualizer({
     count: visible.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: (i) => rowHeight + (rowSpacing?.(Array.isArray(visible) ? visible[i] : visible.at(i)) ?? 0),
+    estimateSize: (i) =>
+      rowHeight + (rowSpacing?.(Array.isArray(visible) ? visible[i] : visible.at(i)) ?? 0),
     overscan: 20
   })
 
@@ -88,35 +107,48 @@ export function FoldableJsonLines<T extends FoldableLine>({
   const setCollapsed = (update: (current: Set<number>) => Set<number>): void => {
     if (folding) {
       folding.onChange([...update(collapsed)])
-    } else setFoldState((previous) => ({
-      lines,
-      collapsed: update(previous.lines === lines ? previous.collapsed : new Set())
-    }))
+    } else
+      setFoldState((previous) => ({
+        lines,
+        collapsed: update(previous.lines === lines ? previous.collapsed : new Set())
+      }))
     window.getSelection()?.removeAllRanges()
   }
 
   return (
     <div className="foldable-json-lines" style={{ fontSize }}>
-      {hasFoldable && controlsContainer && createPortal(
-        <Tooltip content={t(hasCollapsed ? 'json.expandAll' : 'json.collapseAll')}>
-          <button
-            type="button"
-            disabled={disabled}
-            className="json-fold-action"
-            aria-label={t(hasCollapsed ? 'json.expandAll' : 'json.collapseAll')}
-            aria-expanded={!hasCollapsed}
-            onClick={(event) => {
-              event.preventDefault()
-              setCollapsed(() => hasCollapsed ? new Set() : new Set(Array.isArray(lines) ? foldable : lines.foldableIndexes(includeRootInCollapseAll)))
-            }}
-          >
-            {hasCollapsed
-              ? <ChevronsUpDown size={14} aria-hidden="true" />
-              : <ChevronsDownUp size={14} aria-hidden="true" />}
-          </button>
-        </Tooltip>,
-        controlsContainer
-      )}
+      {hasFoldable &&
+        controlsContainer &&
+        createPortal(
+          <Tooltip content={t(hasCollapsed ? 'json.expandAll' : 'json.collapseAll')}>
+            <button
+              type="button"
+              disabled={disabled}
+              className="json-fold-action"
+              aria-label={t(hasCollapsed ? 'json.expandAll' : 'json.collapseAll')}
+              aria-expanded={!hasCollapsed}
+              onClick={(event) => {
+                event.preventDefault()
+                setCollapsed(() =>
+                  hasCollapsed
+                    ? new Set()
+                    : new Set(
+                        Array.isArray(lines)
+                          ? foldable
+                          : lines.foldableIndexes(includeRootInCollapseAll)
+                      )
+                )
+              }}
+            >
+              {hasCollapsed ? (
+                <ChevronsUpDown size={14} aria-hidden="true" />
+              ) : (
+                <ChevronsDownUp size={14} aria-hidden="true" />
+              )}
+            </button>
+          </Tooltip>,
+          controlsContainer
+        )}
       <div
         ref={scrollRef}
         className={`virtual-scroller json-body${allSelected ? ' all-selected' : ''}`}
@@ -140,18 +172,23 @@ export function FoldableJsonLines<T extends FoldableLine>({
             const line = Array.isArray(lines) ? lines[index] : lines.getLine(index)
             const fold = line.fold
             const isCollapsed = fold != null && collapsed.has(index)
-            const toggle = (): void => setCollapsed((current) => {
-              const next = new Set(current)
-              if (next.has(index)) next.delete(index)
-              else next.add(index)
-              return next
-            })
+            const toggle = (): void =>
+              setCollapsed((current) => {
+                const next = new Set(current)
+                if (next.has(index)) next.delete(index)
+                else next.add(index)
+                return next
+              })
             return (
               <div
                 key={index}
                 className={`vrow json-line${rowClassName ? ` ${rowClassName(line)}` : ''}`}
                 data-spaced={item.size > rowHeight || undefined}
-                style={{ transform: `translateY(${item.start}px)`, height: item.size, paddingTop: item.size - rowHeight || undefined }}
+                style={{
+                  transform: `translateY(${item.start}px)`,
+                  height: item.size,
+                  paddingTop: item.size - rowHeight || undefined
+                }}
               >
                 {line.fold && (
                   <button
@@ -167,13 +204,17 @@ export function FoldableJsonLines<T extends FoldableLine>({
                 )}
                 <pre>
                   {indentFor(line.depth)}
-                  {line.tokens ? line.tokens.map((token, tokenIndex) => (
-                    <span
-                      key={tokenIndex}
-                      className={token.cls}
-                      data-copy-text={token.copyText}
-                    >{token.text}</span>
-                  )) : line.text}
+                  {line.tokens
+                    ? line.tokens.map((token, tokenIndex) => (
+                        <span
+                          key={tokenIndex}
+                          className={token.cls}
+                          data-copy-text={token.copyText}
+                        >
+                          {token.text}
+                        </span>
+                      ))
+                    : line.text}
                   {isCollapsed && fold && (
                     <>
                       <button
@@ -182,10 +223,15 @@ export function FoldableJsonLines<T extends FoldableLine>({
                         className="json-fold-summary"
                         aria-label={t('json.expandNode')}
                         onClick={(event) => {
-                          event.currentTarget.closest('.json-line')?.querySelector<HTMLButtonElement>('.json-fold-toggle')?.focus()
+                          event.currentTarget
+                            .closest('.json-line')
+                            ?.querySelector<HTMLButtonElement>('.json-fold-toggle')
+                            ?.focus()
                           toggle()
                         }}
-                      >…</button>
+                      >
+                        …
+                      </button>
                       <span className="json-punct">{fold.closeText}</span>
                     </>
                   )}

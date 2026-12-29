@@ -52,7 +52,9 @@ const CURSOR_METHODS = methods.Cursor
 
 function opt(label: string, type: Completion['type'], detail: string, boost?: number): Completion {
   if (type === 'method') return methodCompletion(label, detail, boost)
-  return withCompletionInfo(boost === undefined ? { label, type, detail } : { label, type, detail, boost })
+  return withCompletionInfo(
+    boost === undefined ? { label, type, detail } : { label, type, detail, boost }
+  )
 }
 
 /**
@@ -77,7 +79,17 @@ function detectCallContext(before: string): OpContext | null {
   while ((m = re.exec(before)) !== null) last = m[1]
   if (!last) return null
   if (last === 'aggregate') return 'aggregate'
-  if (['updateOne', 'updateMany', 'update', 'replaceOne', 'findOneAndUpdate', 'findOneAndReplace', 'bulkWrite'].includes(last)) {
+  if (
+    [
+      'updateOne',
+      'updateMany',
+      'update',
+      'replaceOne',
+      'findOneAndUpdate',
+      'findOneAndReplace',
+      'bulkWrite'
+    ].includes(last)
+  ) {
     return 'update'
   }
   return 'query'
@@ -229,7 +241,8 @@ export function computeShellCompletion(
   if (dbMember) {
     const word = dbMember[1]
     const options: Completion[] = []
-    for (const name of data.collections) options.push(opt(name, 'class', 'collection', lengthBoost(name)))
+    for (const name of data.collections)
+      options.push(opt(name, 'class', 'collection', lengthBoost(name)))
     for (const m of DB_METHODS) options.push(opt(m, 'method', 'db'))
     return { from: pos - word.length, options, validFor: /^[\w$]*$/ }
   }

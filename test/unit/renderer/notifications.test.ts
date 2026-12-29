@@ -15,7 +15,11 @@ const error = (title: string, dedupeKey?: string): NotificationInput => ({
   dedupeKey
 })
 
-function add(notifications: AppNotification[], input: NotificationInput, index: number): AppNotification[] {
+function add(
+  notifications: AppNotification[],
+  input: NotificationInput,
+  index: number
+): AppNotification[] {
   return enqueueNotification(notifications, input, { id: `n-${index}`, now: index })
 }
 
@@ -25,11 +29,19 @@ describe('notification queue', () => {
     notifications = add(notifications, { variant: 'warn', title: 'warning', source: 'system' }, 2)
     notifications = add(notifications, { variant: 'success', title: 'done', source: 'system' }, 3)
 
-    expect(notifications.map((notification) => notification.autoDismissMs)).toEqual([null, 8_000, 4_000])
+    expect(notifications.map((notification) => notification.autoDismissMs)).toEqual([
+      null,
+      8_000,
+      4_000
+    ])
   })
 
   it('honors an explicit persistent duration for non-error notifications', () => {
-    const notifications = add([], { variant: 'success', title: 'keep this', source: 'system', autoDismissMs: null }, 1)
+    const notifications = add(
+      [],
+      { variant: 'success', title: 'keep this', source: 'system', autoDismissMs: null },
+      1
+    )
 
     expect(notifications[0].autoDismissMs).toBeNull()
   })
@@ -37,7 +49,11 @@ describe('notification queue', () => {
   it('merges repeated keys, refreshes their content and moves them to the end', () => {
     let notifications = add([], error('first', 'connection:c1'), 1)
     notifications = add(notifications, error('other'), 2)
-    notifications = add(notifications, { ...error('latest', 'connection:c1'), detail: 'socket closed' }, 3)
+    notifications = add(
+      notifications,
+      { ...error('latest', 'connection:c1'), detail: 'socket closed' },
+      3
+    )
 
     expect(notifications).toHaveLength(2)
     expect(notifications[1]).toMatchObject({

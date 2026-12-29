@@ -21,7 +21,10 @@ context.onmessage = ({ data }) => {
       const result = await index.search(data.request, () => current !== generation)
       if (result) context.postMessage({ seq: data.seq, result })
     } catch (error) {
-      context.postMessage({ seq: data.seq, error: error instanceof Error ? error.message : String(error) })
+      context.postMessage({
+        seq: data.seq,
+        error: error instanceof Error ? error.message : String(error)
+      })
     }
   })
 }

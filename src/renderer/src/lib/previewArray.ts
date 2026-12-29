@@ -12,7 +12,11 @@ function isDocument(value: unknown): value is Record<string, unknown> {
   return isPlainObject(value) && !isExtended(value)
 }
 
-export function previewArrayColumns(value: unknown[], sort: CollectionSort, idFirst = false): PreviewArrayColumn[] {
+export function previewArrayColumns(
+  value: unknown[],
+  sort: CollectionSort,
+  idFirst = false
+): PreviewArrayColumn[] {
   const documents = value.filter(isDocument)
   const fields = deriveColumns(documents, sort, idFirst)
   const columns: PreviewArrayColumn[] = fields.map((field) => ({ field, label: field }))
@@ -25,7 +29,10 @@ export function previewArrayColumns(value: unknown[], sort: CollectionSort, idFi
   return columns
 }
 
-export function previewArrayCell(value: unknown, column: PreviewArrayColumn): { present: boolean; value: unknown } {
+export function previewArrayCell(
+  value: unknown,
+  column: PreviewArrayColumn
+): { present: boolean; value: unknown } {
   const document = isDocument(value)
   if (column.field === null) return { present: !document, value: document ? undefined : value }
   return document ? cellValue(value, column.field) : { present: false, value: undefined }

@@ -2,14 +2,21 @@
  * JSON-line builder for the virtualized JSON view (shell-style scalars).
  */
 import { describe, it, expect } from 'vitest'
-import { toInlineJsonTokens, toJsonLines, visibleJsonLineIndexes, indentFor } from '@renderer/lib/format'
+import {
+  toInlineJsonTokens,
+  toJsonLines,
+  visibleJsonLineIndexes,
+  indentFor
+} from '@renderer/lib/format'
 
 const OID = '64b7f0f0f0f0f0f0f0f0f0f0'
 const texts = (v: unknown): string[] => toJsonLines(v).map((l) => l.text)
 
 describe('toJsonLines', () => {
   it('renders a root scalar on one line', () => {
-    expect(toJsonLines(5)).toEqual([{ depth: 0, text: '5', tokens: [{ text: '5', cls: 'v-number' }] }])
+    expect(toJsonLines(5)).toEqual([
+      { depth: 0, text: '5', tokens: [{ text: '5', cls: 'v-number' }] }
+    ])
   })
   it('quotes a root string', () => {
     expect(texts('hi')).toEqual(['"hi"'])
@@ -20,26 +27,32 @@ describe('toJsonLines', () => {
     expect(line.tokens).toEqual([{ text: `ObjectId("${OID}")`, cls: 'v-objectId' }])
   })
   it('applies a display time zone recursively to BSON Dates', () => {
-    expect(toJsonLines({ createdAt: { $date: '2026-10-15T09:50:05.154Z' } }, 'Asia/Shanghai').map((line) => line.text)).toEqual([
-      '{',
-      '"createdAt": ISODate("2026-10-15T17:50:05.154+08:00")',
-      '}'
-    ])
-    expect(toInlineJsonTokens({ createdAt: { $date: '2026-10-15T09:50:05.154Z' } }, 'Asia/Shanghai')
-      .map((token) => token.text).join('')).toBe('{ createdAt: ISODate("2026-10-15T17:50:05.154+08:00") }')
+    expect(
+      toJsonLines({ createdAt: { $date: '2026-10-15T09:50:05.154Z' } }, 'Asia/Shanghai').map(
+        (line) => line.text
+      )
+    ).toEqual(['{', '"createdAt": ISODate("2026-10-15T17:50:05.154+08:00")', '}'])
+    expect(
+      toInlineJsonTokens({ createdAt: { $date: '2026-10-15T09:50:05.154Z' } }, 'Asia/Shanghai')
+        .map((token) => token.text)
+        .join('')
+    ).toBe('{ createdAt: ISODate("2026-10-15T17:50:05.154+08:00") }')
   })
   it('attaches source copy values only to BSON Date tokens', () => {
     const instant = '1900-01-01T00:00:00.000Z'
     const literal = 'ISODate("1900-01-01T05:21:10.000+05:21:10")'
     const lines = toJsonLines({ date: { $date: instant }, literal }, 'Asia/Kolkata')
     const tokens = lines.flatMap((line) => line.tokens)
-    expect(tokens.filter((token) => token.copyText)).toEqual([{
-      text: literal,
-      cls: 'v-date',
-      copyText: `ISODate("${instant}")`
-    }])
+    expect(tokens.filter((token) => token.copyText)).toEqual([
+      {
+        text: literal,
+        cls: 'v-date',
+        copyText: `ISODate("${instant}")`
+      }
+    ])
     expect(tokens.find((token) => token.cls === 'v-string')).toEqual({
-      text: JSON.stringify(literal), cls: 'v-string'
+      text: JSON.stringify(literal),
+      cls: 'v-string'
     })
   })
   it('flattens an object with trailing commas on all but the last entry', () => {
@@ -89,10 +102,17 @@ describe('indentFor', () => {
 })
 
 describe('toInlineJsonTokens', () => {
-  const preview = (value: unknown): string => toInlineJsonTokens(value).map((token) => token.text).join('')
+  const preview = (value: unknown): string =>
+    toInlineJsonTokens(value)
+      .map((token) => token.text)
+      .join('')
 
   it('previews immediate fields with their value colors', () => {
-    const tokens = toInlineJsonTokens({ notShipped3Days: false, notShipped7Days: false, preTransit5Days: false })
+    const tokens = toInlineJsonTokens({
+      notShipped3Days: false,
+      notShipped7Days: false,
+      preTransit5Days: false
+    })
     expect(tokens.map((token) => token.text).join('')).toBe(
       '{ notShipped3Days: false, notShipped7Days: false, preTransit5Days: false }'
     )
@@ -104,9 +124,9 @@ describe('toInlineJsonTokens', () => {
   })
 
   it('quotes strings and special keys while keeping BSON wrappers as scalar values', () => {
-    expect(preview({ 'full name': 'Ada\nLovelace', count: { $numberInt: '2' }, id: { $oid: OID } })).toBe(
-      `{ "full name": "Ada\\nLovelace", count: 2, id: ObjectId("${OID}") }`
-    )
+    expect(
+      preview({ 'full name': 'Ada\nLovelace', count: { $numberInt: '2' }, id: { $oid: OID } })
+    ).toBe(`{ "full name": "Ada\\nLovelace", count: 2, id: ObjectId("${OID}") }`)
     expect(toInlineJsonTokens({ count: { $numberLong: '9007199254740993' } })).toContainEqual({
       text: 'NumberLong("9007199254740993")',
       cls: 'v-long'
@@ -125,12 +145,22 @@ describe('toInlineJsonTokens', () => {
   it('limits entries, long text, and traversal depth', () => {
     expect(preview([1, 2, 3, 4, 5, 6])).toBe('[ 1, 2, 3, 4, 5, … ]')
     const value = {
-      a: 1, b: 2, c: 3, d: 4, e: 5,
-      get f() { throw new Error('outside preview') }
+      a: 1,
+      b: 2,
+      c: 3,
+      d: 4,
+      e: 5,
+      get f() {
+        throw new Error('outside preview')
+      }
     }
     expect(preview(value)).toBe('{ a: 1, b: 2, c: 3, d: 4, e: 5, … }')
     expect(preview({ text: 'x'.repeat(100_000) }).length).toBeLessThan(100)
-    const deep = { get child() { throw new Error('deeper than preview') } }
+    const deep = {
+      get child() {
+        throw new Error('deeper than preview')
+      }
+    }
     expect(preview({ nested: deep })).toBe('{ nested: { … } }')
   })
 })
@@ -140,7 +170,12 @@ it('applies field ordering recursively without reordering array values or mutati
   const before = JSON.stringify(value)
   const lines = toJsonLines(value, undefined, 'alphaDesc', true).map((line) => line.text)
   expect(lines.filter((line) => /^"/.test(line)).map((line) => line.split(':')[0])).toEqual([
-    '"_id"', '"z"', '"a"', '"_id"', '"z"', '"a"'
+    '"_id"',
+    '"z"',
+    '"a"',
+    '"_id"',
+    '"z"',
+    '"a"'
   ])
   expect(lines.indexOf('7')).toBeGreaterThan(lines.indexOf('"a": 1'))
   expect(JSON.stringify(value)).toBe(before)

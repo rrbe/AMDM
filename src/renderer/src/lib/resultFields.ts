@@ -70,7 +70,10 @@ export async function prepareResultFieldInfo(docs: ResultRows, signal: AbortSign
 
 export function selectDisplayFields(docs: unknown[], fields: readonly string[] | null): unknown[]
 export function selectDisplayFields(docs: ResultRows, fields: readonly string[] | null): ResultRows
-export function selectDisplayFields(docs: ResultRows, fields: readonly string[] | null): ResultRows {
+export function selectDisplayFields(
+  docs: ResultRows,
+  fields: readonly string[] | null
+): ResultRows {
   if (fields === null) return docs
   const selected = new Set(fields)
   return Array.from(docs, (doc) => {

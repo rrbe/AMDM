@@ -29,7 +29,14 @@ interface ConnectionTransferModalProps {
 }
 
 type ImportChoice = { action: 'copy' | 'skip' | 'replace'; replaceId?: string }
-const FORMATS: ConnectionTransferFormat[] = ['amdm', 'urls', 'compass', 'studio3t', 'nosqlbooster', 'robo3t']
+const FORMATS: ConnectionTransferFormat[] = [
+  'amdm',
+  'urls',
+  'compass',
+  'studio3t',
+  'nosqlbooster',
+  'robo3t'
+]
 const FORMAT_ICONS = {
   amdm: amdmIcon,
   compass: compassIcon,
@@ -59,7 +66,11 @@ function TransferList<T>({
     overscan: 4
   })
   return (
-    <div ref={scrollRef} className="overflow-y-auto rounded-lg border border-[var(--separator)] p-1" style={{ height }}>
+    <div
+      ref={scrollRef}
+      className="overflow-y-auto rounded-lg border border-[var(--separator)] p-1"
+      style={{ height }}
+    >
       <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
         {virtualizer.getVirtualItems().map((item) => (
           <div
@@ -91,8 +102,13 @@ export function ConnectionTransferModal({
   const previewConnectionImport = useAppStore((s) => s.previewConnectionImport)
   const applyConnectionImport = useAppStore((s) => s.applyConnectionImport)
   const releaseConnectionImport = useAppStore((s) => s.releaseConnectionImport)
-  const ordered = useMemo(() => applyConnectionOrder(connections, connectionOrder), [connections, connectionOrder])
-  const [selectedIds, setSelectedIds] = useState(() => new Set(initialSelectedIds ?? connections.map((c) => c.id)))
+  const ordered = useMemo(
+    () => applyConnectionOrder(connections, connectionOrder),
+    [connections, connectionOrder]
+  )
+  const [selectedIds, setSelectedIds] = useState(
+    () => new Set(initialSelectedIds ?? connections.map((c) => c.id))
+  )
   const [format, setFormat] = useState<ConnectionTransferFormat>('amdm')
   const [includeSecrets, setIncludeSecrets] = useState(false)
   const [passphrase, setPassphrase] = useState('')
@@ -146,7 +162,10 @@ export function ConnectionTransferModal({
     })
     return fields ? `${message} (${fields})` : message
   }
-  const savedById = useMemo(() => new Map(connections.map((connection) => [connection.id, connection])), [connections])
+  const savedById = useMemo(
+    () => new Map(connections.map((connection) => [connection.id, connection])),
+    [connections]
+  )
   const selectable = ordered.filter((connection) => selectedIds.has(connection.id))
   const urlBased = format !== 'amdm' && format !== 'compass'
   const plaintext = includeSecrets && (urlBased || (format === 'compass' && !passphrase))
@@ -165,7 +184,8 @@ export function ConnectionTransferModal({
       }
     } else if (format === 'compass') {
       if (connection.ssh.jump) warnings.push('sshJumpOmitted')
-      if (connection.ssh.pinnedHostKey || connection.ssh.jump?.pinnedHostKey) warnings.push('sshHostKeyOmitted')
+      if (connection.ssh.pinnedHostKey || connection.ssh.jump?.pinnedHostKey)
+        warnings.push('sshHostKeyOmitted')
     }
     if (
       connection.ssh.privateKeyPath ||
@@ -225,7 +245,10 @@ export function ConnectionTransferModal({
       setPreview(response)
       setChoices(
         Object.fromEntries(
-          response.rows.map((row) => [row.index, { action: row.config && !row.error ? 'copy' : 'skip' }])
+          response.rows.map((row) => [
+            row.index,
+            { action: row.config && !row.error ? 'copy' : 'skip' }
+          ])
         )
       )
       setWarningsAcknowledged(false)
@@ -235,16 +258,23 @@ export function ConnectionTransferModal({
   }
 
   const selectedRows = useMemo(
-    () => preview?.rows.filter((row) => row.config && !row.error && choices[row.index]?.action !== 'skip') ?? [],
+    () =>
+      preview?.rows.filter(
+        (row) => row.config && !row.error && choices[row.index]?.action !== 'skip'
+      ) ?? [],
     [preview, choices]
   )
   const hasWarnings = selectedRows.some((row) => row.warnings.length > 0)
-  const canReplace = (id: string): boolean => (statuses[id]?.state ?? 'disconnected') === 'disconnected'
+  const canReplace = (id: string): boolean =>
+    (statuses[id]?.state ?? 'disconnected') === 'disconnected'
   const replacementIds = selectedRows.flatMap((row) =>
     choices[row.index]?.action === 'replace' ? [choices[row.index].replaceId ?? ''] : []
   )
-  const invalidReplacement = replacementIds.some((id) => !id || !savedById.has(id) || !canReplace(id))
-  const duplicateReplacement = new Set(replacementIds.filter(Boolean)).size !== replacementIds.filter(Boolean).length
+  const invalidReplacement = replacementIds.some(
+    (id) => !id || !savedById.has(id) || !canReplace(id)
+  )
+  const duplicateReplacement =
+    new Set(replacementIds.filter(Boolean)).size !== replacementIds.filter(Boolean).length
   const importReady =
     !!preview?.token &&
     !preview.needsPassword &&
@@ -255,11 +285,14 @@ export function ConnectionTransferModal({
     (!hasWarnings || warningsAcknowledged)
   const matchingNames = useMemo(() => {
     const counts = new Map<string, number>()
-    for (const connection of connections) counts.set(connection.name, (counts.get(connection.name) ?? 0) + 1)
+    for (const connection of connections)
+      counts.set(connection.name, (counts.get(connection.name) ?? 0) + 1)
     return counts
   }, [connections])
   const connectionLabel = (connection: ConnectionConfig): string =>
-    [connection.name, connection.host, connection.auth.username, connection.auth.authSource].filter(Boolean).join(' · ')
+    [connection.name, connection.host, connection.auth.username, connection.auth.authSource]
+      .filter(Boolean)
+      .join(' · ')
   const replacementTargets = useMemo(() => {
     const search = targetSearch.trim().toLocaleLowerCase()
     return ordered.filter(
@@ -281,7 +314,9 @@ export function ConnectionTransferModal({
       token: preview.token,
       entries: selectedRows.map((row) => ({
         index: row.index,
-        ...(choices[row.index]?.action === 'replace' ? { replaceId: choices[row.index].replaceId } : {})
+        ...(choices[row.index]?.action === 'replace'
+          ? { replaceId: choices[row.index].replaceId }
+          : {})
       })),
       acknowledgeWarnings: warningsAcknowledged
     })
@@ -316,16 +351,30 @@ export function ConnectionTransferModal({
           {mode === 'export' ? (
             <>
               {urlBased && (
-                <Button busy={busy} disabled={!exportReady} onClick={() => void onExport('clipboard')}>
+                <Button
+                  busy={busy}
+                  disabled={!exportReady}
+                  onClick={() => void onExport('clipboard')}
+                >
                   {t('connectionTransfer.copyUrls')}
                 </Button>
               )}
-              <Button variant="primary" busy={busy} disabled={!exportReady} onClick={() => void onExport('file')}>
+              <Button
+                variant="primary"
+                busy={busy}
+                disabled={!exportReady}
+                onClick={() => void onExport('file')}
+              >
                 {t('connectionTransfer.exportTitle')}
               </Button>
             </>
           ) : (
-            <Button variant="primary" busy={busy} disabled={!importReady} onClick={() => void onApply()}>
+            <Button
+              variant="primary"
+              busy={busy}
+              disabled={!importReady}
+              onClick={() => void onApply()}
+            >
               {t('connectionTransfer.importCount', {
                 count: selectedRows.length
               })}
@@ -362,16 +411,26 @@ export function ConnectionTransferModal({
                       {value === 'urls' ? (
                         <FileText size={36} strokeWidth={1.5} />
                       ) : (
-                        <img src={FORMAT_ICONS[value]} alt="" width={36} height={36} className="object-contain" />
+                        <img
+                          src={FORMAT_ICONS[value]}
+                          alt=""
+                          width={36}
+                          height={36}
+                          className="object-contain"
+                        />
                       )}
                     </span>
                     <span>{t(`connectionTransfer.formats.${value}`)}</span>
-                    {format === value && <Check size={14} className="absolute right-2 top-2" aria-hidden />}
+                    {format === value && (
+                      <Check size={14} className="absolute right-2 top-2" aria-hidden />
+                    )}
                   </Radio>
                 ))}
               </RadioGroup>
             </div>
-            <p className="m-0 text-[12px] text-muted-foreground">{t(`connectionTransfer.formatHelp.${format}`)}</p>
+            <p className="m-0 text-[12px] text-muted-foreground">
+              {t(`connectionTransfer.formatHelp.${format}`)}
+            </p>
             <div className="flex items-center justify-between gap-2">
               <span>
                 {t('connectionTransfer.selectedCount', {
@@ -383,7 +442,11 @@ export function ConnectionTransferModal({
                 size="sm"
                 disabled={busy}
                 onClick={() =>
-                  setSelectedIds(selectable.length === ordered.length ? new Set() : new Set(ordered.map((c) => c.id)))
+                  setSelectedIds(
+                    selectable.length === ordered.length
+                      ? new Set()
+                      : new Set(ordered.map((c) => c.id))
+                  )
                 }
               >
                 {t(
@@ -411,7 +474,8 @@ export function ConnectionTransferModal({
                     }
                     label={
                       <span className="break-all">
-                        {connection.name} <span className="text-muted-foreground">· {connection.host}</span>
+                        {connection.name}{' '}
+                        <span className="text-muted-foreground">· {connection.host}</span>
                       </span>
                     }
                   />
@@ -431,12 +495,20 @@ export function ConnectionTransferModal({
                 setPlaintextAcknowledged(false)
                 setResult(null)
               }}
-              label={t(urlBased ? 'connectionTransfer.includeDatabasePassword' : 'connectionTransfer.includeSecrets')}
+              label={t(
+                urlBased
+                  ? 'connectionTransfer.includeDatabasePassword'
+                  : 'connectionTransfer.includeSecrets'
+              )}
             />
             {includeSecrets && !urlBased && (
               <>
                 <label className="flex flex-col gap-2">
-                  {t(format === 'amdm' ? 'connectionTransfer.passphrase' : 'connectionTransfer.optionalPassphrase')}
+                  {t(
+                    format === 'amdm'
+                      ? 'connectionTransfer.passphrase'
+                      : 'connectionTransfer.optionalPassphrase'
+                  )}
                   <Input
                     type="password"
                     autoComplete="new-password"
@@ -449,7 +521,11 @@ export function ConnectionTransferModal({
                   />
                 </label>
                 <p className="m-0 text-[12px] text-muted-foreground">
-                  {t(format === 'amdm' ? 'connectionTransfer.amdmEncryption' : 'connectionTransfer.compassEncryption')}
+                  {t(
+                    format === 'amdm'
+                      ? 'connectionTransfer.amdmEncryption'
+                      : 'connectionTransfer.compassEncryption'
+                  )}
                 </p>
                 {format === 'amdm' && (
                   <label className="flex flex-col gap-2">
@@ -462,7 +538,9 @@ export function ConnectionTransferModal({
                       onChange={(event) => setConfirmation(event.target.value)}
                     />
                     {confirmation && confirmation !== passphrase && (
-                      <span className="text-destructive">{t('connectionTransfer.passphraseMismatch')}</span>
+                      <span className="text-destructive">
+                        {t('connectionTransfer.passphraseMismatch')}
+                      </span>
                     )}
                   </label>
                 )}
@@ -483,7 +561,9 @@ export function ConnectionTransferModal({
               <Button busy={busy} onClick={() => void onPreview(false)}>
                 {t('connectionTransfer.chooseFile')}
               </Button>
-              {preview?.fileName && <span className="min-w-0 break-all text-muted-foreground">{preview.fileName}</span>}
+              {preview?.fileName && (
+                <span className="min-w-0 break-all text-muted-foreground">{preview.fileName}</span>
+              )}
             </div>
             {preview?.error && (
               <div role="alert" className="text-destructive">
@@ -501,18 +581,25 @@ export function ConnectionTransferModal({
                     value={passphrase}
                     onChange={(event) => setPassphrase(event.target.value)}
                     onKeyDown={(event) => {
-                      if (event.key === 'Enter' && passphrase && !event.nativeEvent.isComposing) void onPreview(true)
+                      if (event.key === 'Enter' && passphrase && !event.nativeEvent.isComposing)
+                        void onPreview(true)
                     }}
                   />
                 </label>
-                <Button busy={busy} disabled={!passphrase || !preview.token} onClick={() => void onPreview(true)}>
+                <Button
+                  busy={busy}
+                  disabled={!passphrase || !preview.token}
+                  onClick={() => void onPreview(true)}
+                >
                   {t('connectionTransfer.unlock')}
                 </Button>
               </div>
             )}
             {!!preview?.rows.length && (
               <>
-                <p className="m-0 text-[12px] text-muted-foreground">{t('connectionTransfer.copyHelp')}</p>
+                <p className="m-0 text-[12px] text-muted-foreground">
+                  {t('connectionTransfer.copyHelp')}
+                </p>
                 <TransferList
                   items={preview.rows}
                   itemKey={(row) => row.index}
@@ -538,20 +625,31 @@ export function ConnectionTransferModal({
                           }
                           label={
                             <span className="break-all">
-                              {rowName} <span className="text-muted-foreground">{row.config?.host}</span>
+                              {rowName}{' '}
+                              <span className="text-muted-foreground">{row.config?.host}</span>
                             </span>
                           }
                         />
                         {!!matchingNames.get(row.name) && (
                           <span className="text-[12px] text-foreground">
-                            {t(`connectionTransfer.${choice.action === 'copy' ? 'matchingNamesCopy' : 'matchingNames'}`, {
-                              count: matchingNames.get(row.name)
-                            })}
+                            {t(
+                              `connectionTransfer.${choice.action === 'copy' ? 'matchingNamesCopy' : 'matchingNames'}`,
+                              {
+                                count: matchingNames.get(row.name)
+                              }
+                            )}
                           </span>
                         )}
-                        {!valid && <span className="text-destructive">{errorText(row.error ?? 'invalidRow')}</span>}
+                        {!valid && (
+                          <span className="text-destructive">
+                            {errorText(row.error ?? 'invalidRow')}
+                          </span>
+                        )}
                         {row.warnings.map((warning, index) => (
-                          <span key={`${warning}:${index}`} className="text-[12px] text-muted-foreground">
+                          <span
+                            key={`${warning}:${index}`}
+                            className="text-[12px] text-muted-foreground"
+                          >
                             {warningText(warning)}
                           </span>
                         ))}
@@ -578,11 +676,15 @@ export function ConnectionTransferModal({
                                   setTargetSearch('')
                                 }}
                               >
-                                {target ? connectionLabel(target) : t('connectionTransfer.chooseTarget')}
+                                {target
+                                  ? connectionLabel(target)
+                                  : t('connectionTransfer.chooseTarget')}
                               </Button>
                             )}
                             {target && choice.action === 'replace' && !canReplace(target.id) && (
-                              <span className="text-destructive">{t('connectionTransfer.disconnectFirst')}</span>
+                              <span className="text-destructive">
+                                {t('connectionTransfer.disconnectFirst')}
+                              </span>
                             )}
                           </div>
                         )}
@@ -631,18 +733,23 @@ export function ConnectionTransferModal({
                         >
                           <span className="break-all">
                             {connectionLabel(connection)}
-                            {!canReplace(connection.id) && ` · ${t('connectionTransfer.disconnectFirst')}`}
+                            {!canReplace(connection.id) &&
+                              ` · ${t('connectionTransfer.disconnectFirst')}`}
                           </span>
                         </Button>
                       )}
                     />
                     {!replacementTargets.length && (
-                      <span className="text-muted-foreground">{t('connectionTransfer.noTargets')}</span>
+                      <span className="text-muted-foreground">
+                        {t('connectionTransfer.noTargets')}
+                      </span>
                     )}
                   </div>
                 )}
                 {replacementIds.length > 0 && (
-                  <p className="m-0 text-[12px] text-muted-foreground">{t('connectionTransfer.replaceHelp')}</p>
+                  <p className="m-0 text-[12px] text-muted-foreground">
+                    {t('connectionTransfer.replaceHelp')}
+                  </p>
                 )}
                 {duplicateReplacement && (
                   <div role="alert" className="text-destructive">

@@ -72,7 +72,9 @@ describe('saved query previews', () => {
 
   it('uses the shared collapsed search header and keeps saved query code in the tooltip', () => {
     seedStoredQueries()
-    const markup = renderToStaticMarkup(createElement(SavedQueriesView, { ...props, grouping: 'folder' }))
+    const markup = renderToStaticMarkup(
+      createElement(SavedQueriesView, { ...props, grouping: 'folder' })
+    )
     expect(markup).toContain('class="side-search-heading"')
     expect(markup).toContain('class="explorer-search" inert=""')
     expect(markup).toContain('class="sq-name">active addresses')
@@ -82,7 +84,9 @@ describe('saved query previews', () => {
   it('shows the original save day, local time and connection alongside the database', () => {
     seedStoredQueries()
 
-    const markup = renderToStaticMarkup(createElement(SavedQueriesView, { ...props, grouping: 'folder' }))
+    const markup = renderToStaticMarkup(
+      createElement(SavedQueriesView, { ...props, grouping: 'folder' })
+    )
     expect(markup).toContain('Oct 1')
     expect(markup).toContain('Thu')
     expect(markup).toContain('class="sq-time">09:05')
@@ -112,11 +116,15 @@ describe('stored query lists', () => {
 
   it('groups repeated runs across local midnight, newest first, even within a minute', () => {
     const run = { ...query, ok: true, ranAt: midnight }
-    const library = groupStoredQueries([
-      { ...run, id: 'before', ranAt: midnight - 1 },
-      run,
-      { ...run, id: 'after', ranAt: midnight + 1 }
-    ], [connection], 'zh-CN')
+    const library = groupStoredQueries(
+      [
+        { ...run, id: 'before', ranAt: midnight - 1 },
+        run,
+        { ...run, id: 'after', ranAt: midnight + 1 }
+      ],
+      [connection],
+      'zh-CN'
+    )
     const { rows, ids } = storedQueryRows(library, '', new Set(), 'date')
     expect(ids).toEqual(['after', 'a', 'before'])
     expect(rows).toMatchObject([
@@ -132,13 +140,17 @@ describe('stored query lists', () => {
 
   it('starts a new run on each connection or database change, including a return to the same source', () => {
     const run = { ...query, ok: true, ranAt: midnight }
-    const library = groupStoredQueries([
-      run,
-      { ...run, id: 'b', database: 'other' },
-      { ...run, id: 'c', connectionId: 'c2' },
-      { ...run, id: 'd' },
-      { ...run, id: 'e' }
-    ], [connection, { ...connection, id: 'c2' }], 'zh-CN')
+    const library = groupStoredQueries(
+      [
+        run,
+        { ...run, id: 'b', database: 'other' },
+        { ...run, id: 'c', connectionId: 'c2' },
+        { ...run, id: 'd' },
+        { ...run, id: 'e' }
+      ],
+      [connection, { ...connection, id: 'c2' }],
+      'zh-CN'
+    )
     const { rows } = storedQueryRows(library, '', new Set(), 'date')
     expect(rows.filter((r) => r.kind === 'run').map((r) => r.count)).toEqual([1, 1, 1, 2])
     const grouped = storedQueryRows(library, '', new Set(), 'connection')
@@ -155,31 +167,53 @@ describe('stored query lists', () => {
 
   it('matches connection, database, weekday and code beyond the preview on the same run', () => {
     const run = { ...query, ok: true, ranAt: midnight }
-    const library = groupStoredQueries([
-      run,
-      { ...run, id: 'other', connectionId: 'c2' },
-      { ...run, id: 'yesterday', ranAt: midnight - 1 }
-    ], [connection, { ...connection, id: 'c2', name: 'Staging' }], 'zh-CN', midnight)
-    const { rows, ids } = storedQueryRows(library, '  LOCAL ezze 周二 CustomerId ', new Set(), 'date')
+    const library = groupStoredQueries(
+      [
+        run,
+        { ...run, id: 'other', connectionId: 'c2' },
+        { ...run, id: 'yesterday', ranAt: midnight - 1 }
+      ],
+      [connection, { ...connection, id: 'c2', name: 'Staging' }],
+      'zh-CN',
+      midnight
+    )
+    const { rows, ids } = storedQueryRows(
+      library,
+      '  LOCAL ezze 周二 CustomerId ',
+      new Set(),
+      'date'
+    )
     expect(ids).toEqual(['a'])
     expect(rows).toMatchObject([
       { kind: 'group', item: { day: '2026-12-15 周二' } },
       { kind: 'run', count: 1 },
       { kind: 'query', key: 'a', matchAt: query.code.indexOf('customerId') }
     ])
-    expect(storedQueryRows(library, '昨天 23:59 周一', new Set(), 'date').ids).toEqual(['yesterday'])
+    expect(storedQueryRows(library, '昨天 23:59 周一', new Set(), 'date').ids).toEqual([
+      'yesterday'
+    ])
     expect(storedQueryRows(library, '今天 12月15日 local', new Set(), 'date').ids).toEqual(['a'])
     expect(storedQueryRows(library, 'staging 2026-12-14', new Set(), 'date').rows).toEqual([])
   })
 
   it('keeps folder order, counts, collapse and move destinations independent of the filtered rows', () => {
-    const saved = { ...query, name: 'Paid invoices', folder: 'Finance', createdAt: midnight, updatedAt: midnight }
-    const library = groupStoredQueries([
-      { ...saved, id: 'b', folder: 'Archive' },
-      { ...saved, id: 'c', folder: undefined },
-      saved,
-      { ...saved, id: 'd', name: 'Refunds' }
-    ], [connection], 'en')
+    const saved = {
+      ...query,
+      name: 'Paid invoices',
+      folder: 'Finance',
+      createdAt: midnight,
+      updatedAt: midnight
+    }
+    const library = groupStoredQueries(
+      [
+        { ...saved, id: 'b', folder: 'Archive' },
+        { ...saved, id: 'c', folder: undefined },
+        saved,
+        { ...saved, id: 'd', name: 'Refunds' }
+      ],
+      [connection],
+      'en'
+    )
     const { rows } = storedQueryRows(library, '', new Set(['folder:Finance']), 'folder')
     expect(rows.filter((row) => row.kind === 'group')).toMatchObject([
       { key: 'folder:Archive', ids: ['b'], collapsed: false },

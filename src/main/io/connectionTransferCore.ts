@@ -216,17 +216,26 @@ function warnFields(warnings: string[], code: string, fields: string[]): void {
   const previous = index < 0 ? undefined : warnings[index]
   // Never echo values, paths, arbitrary JSON keys, or URI fragments in warnings.
   const safe = fields.every((field) => /^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(field))
-  const value = !safe || previous === code ? code : code + ':' + [...new Set([
-    ...(previous?.split(':')[1]?.split(',') ?? []), ...fields
-  ])].sort().join(',')
+  const value =
+    !safe || previous === code
+      ? code
+      : code +
+        ':' +
+        [...new Set([...(previous?.split(':')[1]?.split(',') ?? []), ...fields])].sort().join(',')
   if (index < 0) warnings.push(value)
   else warnings[index] = value
 }
 function unknownFields(value: Obj, keys: string[], warnings: string[]): void {
-  warnFields(warnings, 'unsupportedFields', Object.keys(value).filter((key) => !keys.includes(key)))
+  warnFields(
+    warnings,
+    'unsupportedFields',
+    Object.keys(value).filter((key) => !keys.includes(key))
+  )
 }
 function exportHasLoss(warnings: string[]): boolean {
-  return warnings.some((warning) => ['unsupportedOptions', 'unsupportedFields', 'unsupportedColor'].includes(warning.split(':')[0]))
+  return warnings.some((warning) =>
+    ['unsupportedOptions', 'unsupportedFields', 'unsupportedColor'].includes(warning.split(':')[0])
+  )
 }
 function emptyInput(): ConnectionInput {
   return {
@@ -476,8 +485,7 @@ export function connectionTransferWarnings(
 export function mongoUriForTransfer(input: ConnectionInput, includeSecrets: boolean): string {
   const exportWarnings: string[] = []
   const i = validateInput(input, exportWarnings)
-  if (exportHasLoss(exportWarnings))
-    fail('unsupportedOptions')
+  if (exportHasLoss(exportWarnings)) fail('unsupportedOptions')
   const extra: Record<string, string> = {}
   if (i.replicaSet && !i.useSrv) extra.replicaSet = i.replicaSet
   if (i.auth.type === 'scram') extra.authSource = i.auth.authSource || 'admin'
@@ -968,8 +976,7 @@ export async function encodeConnections(
   const clean = inputs.map((input) => {
     const warnings: string[] = []
     const validated = validateInput(input, warnings, format === 'amdm')
-    if (exportHasLoss(warnings))
-      fail('unsupportedOptions')
+    if (exportHasLoss(warnings)) fail('unsupportedOptions')
     return validated
   })
   if (format === 'amdm') {

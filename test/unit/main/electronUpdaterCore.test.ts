@@ -35,7 +35,9 @@ describe('electron updater core', () => {
       phase: 'available',
       downloadProgress: null
     })
-    expect(nextElectronUpdateState(downloading, { type: 'downloaded', version: '26.9.18' })).toMatchObject({
+    expect(
+      nextElectronUpdateState(downloading, { type: 'downloaded', version: '26.9.18' })
+    ).toMatchObject({
       phase: 'downloaded',
       availableVersion: '26.9.18',
       downloadProgress: null

@@ -18,7 +18,9 @@ function mergeSettings(stored?: Partial<AppSettings>): AppSettings {
   return {
     ...DEFAULT_SETTINGS,
     ...stored,
-    enabledResultViews: isValidResultViewSelection(stored?.enabledResultViews) ? stored.enabledResultViews : DEFAULT_SETTINGS.enabledResultViews,
+    enabledResultViews: isValidResultViewSelection(stored?.enabledResultViews)
+      ? stored.enabledResultViews
+      : DEFAULT_SETTINGS.enabledResultViews,
     defaultExportDirectory: defaultExportDirectory(stored)
   }
 }

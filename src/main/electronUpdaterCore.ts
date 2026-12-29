@@ -19,7 +19,10 @@ export function canUseElectronUpdater(
   return platform === 'linux' && Boolean(appImagePath)
 }
 
-export function nextElectronUpdateState(state: UpdateState, event: ElectronUpdaterEvent): UpdateState {
+export function nextElectronUpdateState(
+  state: UpdateState,
+  event: ElectronUpdaterEvent
+): UpdateState {
   switch (event.type) {
     case 'checking':
       return { ...state, phase: 'checking', downloadProgress: null }

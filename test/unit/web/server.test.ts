@@ -99,7 +99,12 @@ describe('AMDM Web RPC', () => {
           origin,
           ...(user ? { 'x-forwarded-user': user } : {})
         },
-        body: JSON.stringify({ method, args, clientId: '00000000-0000-4000-8000-000000000001', storageMode: 'server' })
+        body: JSON.stringify({
+          method,
+          args,
+          clientId: '00000000-0000-4000-8000-000000000001',
+          storageMode: 'server'
+        })
       })
 
     const connection: ConnectionInput = {
@@ -115,7 +120,10 @@ describe('AMDM Web RPC', () => {
     expect(savedResponse.status).toBe(200)
     const saved = (await savedResponse.json()) as { result: { id: string } }
 
-    expect(await (await call('connections.list', [], 'bob')).json()).toMatchObject({ ok: true, result: [] })
+    expect(await (await call('connections.list', [], 'bob')).json()).toMatchObject({
+      ok: true,
+      result: []
+    })
     expect((await call('session.status', [saved.result.id], 'bob')).status).toBe(400)
     expect((await call('connections.list', [], '')).status).toBe(400)
     expect((await call('connections.list', [], 'alice', 'https://evil.test')).status).toBe(400)

@@ -39,8 +39,12 @@ describe('search worker ownership', () => {
     const sync = client.sync(documents)
     client.search(request)
     await sync
-    await vi.waitFor(() => expect(FakeWorker.last.postMessage.mock.calls.at(-1)?.[0].type).toBe('search'))
-    const published = FakeWorker.last.postMessage.mock.calls.filter(([message]) => message.type === 'sync').flatMap(([message]) => message.upsert)
+    await vi.waitFor(() =>
+      expect(FakeWorker.last.postMessage.mock.calls.at(-1)?.[0].type).toBe('search')
+    )
+    const published = FakeWorker.last.postMessage.mock.calls
+      .filter(([message]) => message.type === 'sync')
+      .flatMap(([message]) => message.upsert)
     expect(published.map((entry) => entry.id)).toEqual(documents.map((entry) => entry.id))
     client.dispose()
 
@@ -48,7 +52,9 @@ describe('search worker ownership', () => {
     const pending = closing.sync(documents)
     closing.dispose()
     await pending
-    expect(FakeWorker.last.postMessage.mock.calls.some(([message]) => message.type === 'sync')).toBe(false)
+    expect(
+      FakeWorker.last.postMessage.mock.calls.some(([message]) => message.type === 'sync')
+    ).toBe(false)
   })
   it('sends only changed documents and removals', async () => {
     vi.stubGlobal('Worker', FakeWorker)
@@ -57,7 +63,11 @@ describe('search worker ownership', () => {
     await client.sync([{ ...doc }])
     expect(FakeWorker.last.postMessage).toHaveBeenCalledTimes(1)
     await client.sync([])
-    expect(FakeWorker.last.postMessage).toHaveBeenLastCalledWith({ type: 'sync', upsert: [], remove: ['q'] })
+    expect(FakeWorker.last.postMessage).toHaveBeenLastCalledWith({
+      type: 'sync',
+      upsert: [],
+      remove: ['q']
+    })
     client.dispose()
   })
 

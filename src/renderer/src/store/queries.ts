@@ -1,4 +1,10 @@
-import type { SavedQuery, SavedQueryInput, HistoryEntry, QueryDeletion, QuerySource } from '@shared/types'
+import type {
+  SavedQuery,
+  SavedQueryInput,
+  HistoryEntry,
+  QueryDeletion,
+  QuerySource
+} from '@shared/types'
 import { appNotice, errMessage, tr } from './notices'
 import type { StoreSlice } from './useAppStore'
 
@@ -22,7 +28,12 @@ export const createQueriesSlice: StoreSlice<QueriesSlice> = (set, get) => ({
       set({ savedQueries: await window.api.queries.list() })
     } catch (e) {
       get().notify(
-        appNotice('error', tr('notify.loadSavedQueriesFailed', { error: errMessage(e) }), 'system', 'queries:load')
+        appNotice(
+          'error',
+          tr('notify.loadSavedQueriesFailed', { error: errMessage(e) }),
+          'system',
+          'queries:load'
+        )
       )
     }
   },
@@ -31,10 +42,14 @@ export const createQueriesSlice: StoreSlice<QueriesSlice> = (set, get) => ({
     try {
       const saved = await window.api.queries.save(input)
       await get().loadQueries()
-      get().notify(appNotice('success', tr('notify.saveQuerySuccess', { name: saved.name }), 'query'))
+      get().notify(
+        appNotice('success', tr('notify.saveQuerySuccess', { name: saved.name }), 'query')
+      )
       return saved
     } catch (e) {
-      get().notify(appNotice('error', tr('notify.saveQueryFailed', { error: errMessage(e) }), 'query'))
+      get().notify(
+        appNotice('error', tr('notify.saveQueryFailed', { error: errMessage(e) }), 'query')
+      )
       return null
     }
   },
@@ -44,7 +59,12 @@ export const createQueriesSlice: StoreSlice<QueriesSlice> = (set, get) => ({
       set({ history: await window.api.history.list() })
     } catch (e) {
       get().notify(
-        appNotice('error', tr('notify.loadHistoryFailed', { error: errMessage(e) }), 'system', 'history:load')
+        appNotice(
+          'error',
+          tr('notify.loadHistoryFailed', { error: errMessage(e) }),
+          'system',
+          'history:load'
+        )
       )
     }
   },
@@ -55,7 +75,9 @@ export const createQueriesSlice: StoreSlice<QueriesSlice> = (set, get) => ({
       await (source === 'saved' ? get().loadQueries() : get().loadHistory())
       return batch
     } catch (e) {
-      get().notify(appNotice('error', tr('notify.deleteQueryFailed', { error: errMessage(e) }), 'query'))
+      get().notify(
+        appNotice('error', tr('notify.deleteQueryFailed', { error: errMessage(e) }), 'query')
+      )
       return null
     }
   },
@@ -65,7 +87,9 @@ export const createQueriesSlice: StoreSlice<QueriesSlice> = (set, get) => ({
       await window.api.queries.undoDelete(token)
       await (source === 'saved' ? get().loadQueries() : get().loadHistory())
     } catch (e) {
-      get().notify(appNotice('error', tr('notify.undoQueryDeletionFailed', { error: errMessage(e) }), 'query'))
+      get().notify(
+        appNotice('error', tr('notify.undoQueryDeletionFailed', { error: errMessage(e) }), 'query')
+      )
     }
   }
 })

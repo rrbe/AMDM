@@ -114,7 +114,10 @@ export function flattenCatalog(
   const byName = (x: { name: string }, y: { name: string }): number => x.name.localeCompare(y.name)
   const rows: TreeRow[] = []
   const dbsRaw = cat.databases ?? []
-  const dbs = sort === 'natural' ? dbsRaw : [...dbsRaw].sort((a, b) => sort === 'alphaDesc' ? byName(b, a) : byName(a, b))
+  const dbs =
+    sort === 'natural'
+      ? dbsRaw
+      : [...dbsRaw].sort((a, b) => (sort === 'alphaDesc' ? byName(b, a) : byName(a, b)))
 
   for (const db of dbs) {
     const dbNodeId = `${connId}:db:${db.name}`
@@ -142,7 +145,10 @@ export function flattenCatalog(
     // Otherwise it appears as the database's first child, then jumps below the
     // entire collection list when that list arrives, which looks like a re-sort.
     if (collsRaw === undefined) continue
-    const colls = sort === 'natural' ? collsRaw : [...collsRaw].sort((a, b) => sort === 'alphaDesc' ? byName(b, a) : byName(a, b))
+    const colls =
+      sort === 'natural'
+        ? collsRaw
+        : [...collsRaw].sort((a, b) => (sort === 'alphaDesc' ? byName(b, a) : byName(a, b)))
 
     for (const coll of colls) {
       const collNodeId = `${connId}:coll:${db.name}/${coll.name}`
@@ -153,7 +159,8 @@ export function flattenCatalog(
         connId,
         depth: 2,
         label: coll.name,
-        icon: coll.type === 'view' ? 'view' : coll.type === 'timeseries' ? 'timeseries' : 'collection',
+        icon:
+          coll.type === 'view' ? 'view' : coll.type === 'timeseries' ? 'timeseries' : 'collection',
         kind: 'collection',
         expandable: true,
         expanded: collExpanded,

@@ -116,7 +116,11 @@ describe('shared Schema sidebar state', () => {
   })
 
   it('publishes each stage before requesting the next and retains it if the larger sample fails', async () => {
-    const results = [Promise.withResolvers<SchemaModel>(), Promise.withResolvers<SchemaModel>(), Promise.withResolvers<SchemaModel>()]
+    const results = [
+      Promise.withResolvers<SchemaModel>(),
+      Promise.withResolvers<SchemaModel>(),
+      Promise.withResolvers<SchemaModel>()
+    ]
     const analyze = vi.fn((_target, size) => {
       return results[[1, 10, 50].indexOf(size)].promise
     })
@@ -128,9 +132,14 @@ describe('shared Schema sidebar state', () => {
 
     results[0].resolve(model(1, 1))
     await Promise.resolve()
-    expect(useAppStore.getState().schemaPanels[key]).toMatchObject({ model: model(1, 1), analyzing: true })
+    expect(useAppStore.getState().schemaPanels[key]).toMatchObject({
+      model: model(1, 1),
+      analyzing: true
+    })
     expect(analyze.mock.calls.map(([, size]) => size)).toEqual([1, 10])
-    useAppStore.getState().updateSchemaPanel(target, { expanded: new Set(['profile']), search: 'name' })
+    useAppStore
+      .getState()
+      .updateSchemaPanel(target, { expanded: new Set(['profile']), search: 'name' })
 
     results[1].resolve(model(2, 10))
     await Promise.resolve()
@@ -153,12 +162,13 @@ describe('shared Schema sidebar state', () => {
   })
 
   it('stops sampling once a stage exhausts the collection', async () => {
-    const analyze = vi.fn()
-      .mockResolvedValueOnce(model(1, 1))
-      .mockResolvedValueOnce(model(2, 6))
+    const analyze = vi.fn().mockResolvedValueOnce(model(1, 1)).mockResolvedValueOnce(model(2, 6))
     vi.stubGlobal('window', { api: { schemas: { analyze } } })
     expect(await useAppStore.getState().analyzeSchema(target)).toEqual(model(2, 6))
-    expect(analyze.mock.calls).toEqual([[target, 1], [target, 10]])
+    expect(analyze.mock.calls).toEqual([
+      [target, 1],
+      [target, 10]
+    ])
   })
 
   it('keeps the last snapshot on refresh failure and exposes the error once', async () => {

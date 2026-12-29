@@ -42,10 +42,18 @@ function preview(code: string, query: string): string {
 export class QuickSearchIndex {
   private documents = new Map<string, IndexedDocument>()
   private chunks:
-    { entries: IndexedDocument[]; fuzzy?: Fuse<string>; owners?: Map<string, IndexedDocument[]> }[] | null =
-    null
+    | {
+        entries: IndexedDocument[]
+        fuzzy?: Fuse<string>
+        owners?: Map<string, IndexedDocument[]>
+      }[]
+    | null = null
 
-  async sync(upsert: SearchDocument[], remove: string[], cancelled = (): boolean => false): Promise<void> {
+  async sync(
+    upsert: SearchDocument[],
+    remove: string[],
+    cancelled = (): boolean => false
+  ): Promise<void> {
     for (const id of remove) this.documents.delete(id)
     let started = performance.now()
     for (const doc of upsert) {
@@ -64,12 +72,17 @@ export class QuickSearchIndex {
     this.chunks = null
   }
 
-  async search(request: SearchRequest, cancelled = (): boolean => false): Promise<SearchResult | null> {
+  async search(
+    request: SearchRequest,
+    cancelled = (): boolean => false
+  ): Promise<SearchResult | null> {
     const query = request.query.trim().toLocaleLowerCase()
     const visits = new Map(request.visits.map((v) => [v.id, v.at]))
     const visitedAt = (doc: SearchDocument): number =>
       Math.max(visits.get(doc.id) ?? 0, ...(doc.visitIds ?? []).map((id) => visits.get(id) ?? 0))
-    const totals = Object.fromEntries(SEARCH_GROUPS.map((group) => [group, 0])) as SearchResult['totals']
+    const totals = Object.fromEntries(
+      SEARCH_GROUPS.map((group) => [group, 0])
+    ) as SearchResult['totals']
     const buckets = new Map(
       SEARCH_GROUPS.map((group) => [group, [] as { entry: IndexedDocument; rank: SearchRank }[]])
     )
@@ -90,7 +103,10 @@ export class QuickSearchIndex {
     let started = performance.now()
     for (const chunk of this.chunks) {
       if (cancelled()) return null
-      if (request.scope !== 'all' && !chunk.entries.some((entry) => entry.doc.group === request.scope))
+      if (
+        request.scope !== 'all' &&
+        !chunk.entries.some((entry) => entry.doc.group === request.scope)
+      )
         continue
       const literal = new Map<IndexedDocument, number>()
       for (const entry of chunk.entries) {
@@ -127,7 +143,10 @@ export class QuickSearchIndex {
         }
         for (const hit of chunk.fuzzy.search(query)) {
           for (const entry of chunk.owners!.get(hit.item)!) {
-            if (!literal.has(entry) && (request.scope === 'all' || entry.doc.group === request.scope)) {
+            if (
+              !literal.has(entry) &&
+              (request.scope === 'all' || entry.doc.group === request.scope)
+            ) {
               literal.set(entry, 4)
             }
           }

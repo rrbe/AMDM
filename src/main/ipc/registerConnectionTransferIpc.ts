@@ -27,7 +27,12 @@ const PREVIEW_LIFETIME = 20 * 60 * 1000
 const FORMATS = new Set(['amdm', 'urls', 'compass', 'studio3t', 'nosqlbooster', 'robo3t'])
 const CORE_ERRORS = new Set<string>(CONNECTION_TRANSFER_ERROR_CODES)
 const SECRET_FIELDS = ['password', 'sshPassword', 'sshPassphrase', 'jumpSshPassphrase'] as const
-const SECRET_FLAGS = ['hasPassword', 'hasSshPassword', 'hasSshPassphrase', 'hasJumpSshPassphrase'] as const
+const SECRET_FLAGS = [
+  'hasPassword',
+  'hasSshPassword',
+  'hasSshPassphrase',
+  'hasJumpSshPassphrase'
+] as const
 
 interface Preview {
   token: string
@@ -84,7 +89,8 @@ async function previewImport(
   if (owner.isDestroyed()) return null
   if (
     !request ||
-    (request.passphrase !== undefined && (typeof request.passphrase !== 'string' || request.passphrase.length > 1024))
+    (request.passphrase !== undefined &&
+      (typeof request.passphrase !== 'string' || request.passphrase.length > 1024))
   ) {
     return { token: '', fileName: '', rows: [], error: 'invalidRequest' }
   }
@@ -103,7 +109,9 @@ async function previewImport(
       properties: ['openFile'] as ['openFile'],
       filters: [{ name: 'Connection files', extensions: ['json', 'uri', 'txt'] }]
     }
-    const selection = window ? await dialog.showOpenDialog(window, options) : await dialog.showOpenDialog(options)
+    const selection = window
+      ? await dialog.showOpenDialog(window, options)
+      : await dialog.showOpenDialog(options)
     if (selection.canceled || !selection.filePaths[0] || owner.isDestroyed()) return null
     const fileName = basename(selection.filePaths[0])
     let text: string
@@ -154,7 +162,8 @@ async function previewImport(
   preview.records = undefined
   try {
     const records = await decodeConnections(preview.text, request.passphrase)
-    if (previews.get(owner) !== preview || preview.revision !== revision || owner.isDestroyed()) return null
+    if (previews.get(owner) !== preview || preview.revision !== revision || owner.isDestroyed())
+      return null
     preview.records = records
     return {
       token: preview.token,
@@ -168,7 +177,8 @@ async function previewImport(
       }))
     }
   } catch (error) {
-    if (previews.get(owner) !== preview || preview.revision !== revision || owner.isDestroyed()) return null
+    if (previews.get(owner) !== preview || preview.revision !== revision || owner.isDestroyed())
+      return null
     const code = coreError(error)
     return {
       token: preview.token,
@@ -183,8 +193,13 @@ async function previewImport(
 function applyImport(owner: WebContents, request: ConnectionImportRequest): ConnectionImportResult {
   if (owner.isDestroyed()) return { cancelled: true }
   const preview = previews.get(owner)
-  if (!preview || !request || preview.token !== request.token || !preview.records) return { error: 'expiredPreview' }
-  if (!Array.isArray(request.entries) || !request.entries.length || request.entries.length > MAX_CONNECTIONS) {
+  if (!preview || !request || preview.token !== request.token || !preview.records)
+    return { error: 'expiredPreview' }
+  if (
+    !Array.isArray(request.entries) ||
+    !request.entries.length ||
+    request.entries.length > MAX_CONNECTIONS
+  ) {
     return { error: 'invalidRequest' }
   }
   const current = connectionStore.listConnections()
@@ -194,11 +209,13 @@ function applyImport(owner: WebContents, request: ConnectionImportRequest): Conn
   const inputs: ConnectionInput[] = []
   // Preserve the source file's order for newly appended connections.
   for (const entry of [...request.entries].sort((a, b) => a?.index - b?.index)) {
-    if (!entry || !Number.isInteger(entry.index) || indices.has(entry.index)) return { error: 'invalidRequest' }
+    if (!entry || !Number.isInteger(entry.index) || indices.has(entry.index))
+      return { error: 'invalidRequest' }
     indices.add(entry.index)
     const record = preview.records[entry.index]
     if (!record || record.error) return { error: 'invalidRequest' }
-    if (record.warnings.length && request.acknowledgeWarnings !== true) return { error: 'warningsRequired' }
+    if (record.warnings.length && request.acknowledgeWarnings !== true)
+      return { error: 'warningsRequired' }
     let name = record.input.name
     if (entry.replaceId !== undefined) {
       if (
@@ -207,7 +224,8 @@ function applyImport(owner: WebContents, request: ConnectionImportRequest): Conn
         targets.has(entry.replaceId)
       )
         return { error: 'invalidRequest' }
-      if (sessionManager.getStatus(entry.replaceId).state !== 'disconnected') return { error: 'connected' }
+      if (sessionManager.getStatus(entry.replaceId).state !== 'disconnected')
+        return { error: 'connected' }
       targets.add(entry.replaceId)
     } else {
       const base = name
@@ -257,7 +275,8 @@ async function exportConnections(
   ) {
     return { error: 'invalidRequest' }
   }
-  if (request.format === 'amdm' && request.includeSecrets && !request.passphrase) return { error: 'passwordRequired' }
+  if (request.format === 'amdm' && request.includeSecrets && !request.passphrase)
+    return { error: 'passwordRequired' }
   if (exporting.has(owner)) return { error: 'busy' }
   exporting.add(owner)
   let temporary: string | undefined
@@ -275,7 +294,9 @@ async function exportConnections(
         defaultPath: `${request.format}-connections.${extension}`,
         filters: [{ name: 'Connection file', extensions: [extension] }]
       }
-      const selection = window ? await dialog.showSaveDialog(window, options) : await dialog.showSaveDialog(options)
+      const selection = window
+        ? await dialog.showSaveDialog(window, options)
+        : await dialog.showSaveDialog(options)
       if (selection.canceled || !selection.filePath) return { cancelled: true }
       path = selection.filePath
     }
@@ -286,8 +307,15 @@ async function exportConnections(
     for (const id of request.ids) {
       const config = saved.get(id)
       if (!config) return { error: 'missingConnection' }
-      const { hasPassword, hasSshPassword, hasSshPassphrase, hasJumpSshPassphrase, createdAt, updatedAt, ...input } =
-        config
+      const {
+        hasPassword,
+        hasSshPassword,
+        hasSshPassphrase,
+        hasJumpSshPassphrase,
+        createdAt,
+        updatedAt,
+        ...input
+      } = config
       const decrypted = request.includeSecrets ? connectionStore.getDecrypted(id) : null
       if (request.includeSecrets) {
         const secretCount = ['amdm', 'compass'].includes(request.format) ? SECRET_FIELDS.length : 1
@@ -299,10 +327,17 @@ async function exportConnections(
       }
       inputs.push({
         ...input,
-        ...(decrypted ? Object.fromEntries(SECRET_FIELDS.map((field) => [field, decrypted[field]])) : {})
+        ...(decrypted
+          ? Object.fromEntries(SECRET_FIELDS.map((field) => [field, decrypted[field]]))
+          : {})
       })
     }
-    const output = await encodeConnections(inputs, request.format, request.includeSecrets, request.passphrase)
+    const output = await encodeConnections(
+      inputs,
+      request.format,
+      request.includeSecrets,
+      request.passphrase
+    )
     if (owner.isDestroyed()) return { cancelled: true }
     if (Buffer.byteLength(output, 'utf8') > MAX_BYTES) return { error: 'fileTooLarge' }
     if (path) {
@@ -321,7 +356,8 @@ async function exportConnections(
     return { count: inputs.length }
   } catch (error) {
     return {
-      error: error instanceof Error && CORE_ERRORS.has(error.message) ? error.message : 'writeFailed'
+      error:
+        error instanceof Error && CORE_ERRORS.has(error.message) ? error.message : 'writeFailed'
     }
   } finally {
     exporting.delete(owner)
@@ -333,11 +369,15 @@ export function registerConnectionTransferIpc(): void {
   ipcMain.handle(IPC.connectionsExport, (event, request: ConnectionExportRequest) =>
     exportConnections(event.sender, request)
   )
-  ipcMain.handle(IPC.connectionsImportPreview, (event, request: { token?: string; passphrase?: string }) =>
-    previewImport(event.sender, request)
+  ipcMain.handle(
+    IPC.connectionsImportPreview,
+    (event, request: { token?: string; passphrase?: string }) =>
+      previewImport(event.sender, request)
   )
   ipcMain.handle(IPC.connectionsImportApply, (event, request: ConnectionImportRequest) =>
     applyImport(event.sender, request)
   )
-  ipcMain.handle(IPC.connectionsImportRelease, (event, token: string) => release(event.sender, token))
+  ipcMain.handle(IPC.connectionsImportRelease, (event, token: string) =>
+    release(event.sender, token)
+  )
 }

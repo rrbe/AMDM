@@ -95,7 +95,12 @@ describe('bounded tooltip previews', () => {
   })
 
   it('uses the requested zone for displayed BSON Date previews', () => {
-    expect(formatJsonPreview({ date: { $date: '2026-10-15T09:50:05.154Z' } }, { timeZone: 'Asia/Shanghai' })).toEqual({
+    expect(
+      formatJsonPreview(
+        { date: { $date: '2026-10-15T09:50:05.154Z' } },
+        { timeZone: 'Asia/Shanghai' }
+      )
+    ).toEqual({
       text: '{\n  "date": "2026-10-15T17:50:05.154+08:00"\n}',
       truncated: false
     })
@@ -125,7 +130,10 @@ describe('bounded tooltip previews', () => {
       truncated: false
     })
 
-    const preview = formatTextPreview('line 1\nline 2\nline 3\nline 4', { maxChars: 20, maxLines: 3 })
+    const preview = formatTextPreview('line 1\nline 2\nline 3\nline 4', {
+      maxChars: 20,
+      maxLines: 3
+    })
     expect(preview).toEqual({ text: 'line 1\nline 2\n…', truncated: true })
   })
 })
@@ -147,7 +155,9 @@ describe('JSON Array / JSONL encoding', () => {
   const documents = [{ _id: { $oid: OID }, n: { $numberInt: '5' } }]
 
   it('writes Plain JSON without EJSON wrappers', () => {
-    expect(toEncodedJsonArray(documents, 'plain')).toBe(`[\n  {\n    "_id": "${OID}",\n    "n": 5\n  }\n]`)
+    expect(toEncodedJsonArray(documents, 'plain')).toBe(
+      `[\n  {\n    "_id": "${OID}",\n    "n": 5\n  }\n]`
+    )
   })
 
   it('writes Relaxed EJSON with readable numeric values', () => {
@@ -155,7 +165,9 @@ describe('JSON Array / JSONL encoding', () => {
   })
 
   it('writes Canonical EJSON with exact numeric wrappers', () => {
-    expect(toEncodedJsonLines(documents, 'canonical')).toBe(`{"_id":{"$oid":"${OID}"},"n":{"$numberInt":"5"}}`)
+    expect(toEncodedJsonLines(documents, 'canonical')).toBe(
+      `{"_id":{"$oid":"${OID}"},"n":{"$numberInt":"5"}}`
+    )
   })
 })
 

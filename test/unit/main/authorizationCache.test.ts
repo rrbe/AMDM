@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { AuthorizationCache, authorizationCacheKey } from '../../../src/main/mongo/authorizationCache'
+import {
+  AuthorizationCache,
+  authorizationCacheKey
+} from '../../../src/main/mongo/authorizationCache'
 import type { DecryptedConnection } from '../../../src/main/mongo/uri'
 
 const dec: DecryptedConnection = {
@@ -17,7 +20,9 @@ const dec: DecryptedConnection = {
   },
   password: 'test-secret'
 }
-const result = { authorization: { users: [{ user: 'ezze', db: 'ezze' }], roles: [], privileges: [] } }
+const result = {
+  authorization: { users: [{ user: 'ezze', db: 'ezze' }], roles: [], privileges: [] }
+}
 
 describe('authorization cache', () => {
   it('expires after five minutes without extending the lifetime on reads', () => {
@@ -66,7 +71,10 @@ describe('authorization cache', () => {
   })
 
   it('keeps the same SSH account cached when connection learns a trust pin', () => {
-    const ssh = { ...dec, config: { ...dec.config, ssh: { enabled: true, host: 'jump', username: 'user' } } }
+    const ssh = {
+      ...dec,
+      config: { ...dec.config, ssh: { enabled: true, host: 'jump', username: 'user' } }
+    }
     expect(
       authorizationCacheKey({
         ...ssh,

@@ -118,7 +118,11 @@ export function Toast({
 
   const Icon = ICONS[variant]
   return (
-    <div ref={rootRef} className={`toast toast-${variant}`} role={variant === 'error' ? 'alert' : 'status'}>
+    <div
+      ref={rootRef}
+      className={`toast toast-${variant}`}
+      role={variant === 'error' ? 'alert' : 'status'}
+    >
       <Icon className="toast-icon" size={16} aria-hidden />
       <div className="toast-content">
         <div className="toast-title">

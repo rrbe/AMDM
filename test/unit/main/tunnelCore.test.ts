@@ -14,7 +14,10 @@ import {
 import type { DecryptedConnection } from '../../../src/main/mongo/uri'
 import type { ConnectionConfig, SshConfig } from '../../../src/shared/types'
 
-const cfg = (ssh: Partial<SshConfig> = {}, over: Partial<ConnectionConfig> = {}): ConnectionConfig => ({
+const cfg = (
+  ssh: Partial<SshConfig> = {},
+  over: Partial<ConnectionConfig> = {}
+): ConnectionConfig => ({
   id: 'c1',
   name: 'conn',
   useSrv: false,
@@ -28,7 +31,10 @@ const cfg = (ssh: Partial<SshConfig> = {}, over: Partial<ConnectionConfig> = {})
   ...over
 })
 
-const dec = (config: ConnectionConfig, secrets: Partial<DecryptedConnection> = {}): DecryptedConnection => ({
+const dec = (
+  config: ConnectionConfig,
+  secrets: Partial<DecryptedConnection> = {}
+): DecryptedConnection => ({
   config,
   ...secrets
 })
@@ -59,7 +65,10 @@ describe('readPrivateKey', () => {
 
 describe('buildTunnelOptions — target auth methods', () => {
   it('password: carries sshPassword, no key', () => {
-    const o = buildTunnelOptions(dec(cfg({ authMethod: 'password' }), { sshPassword: 'pw' }), stubKey)
+    const o = buildTunnelOptions(
+      dec(cfg({ authMethod: 'password' }), { sshPassword: 'pw' }),
+      stubKey
+    )
     expect(o.target).toMatchObject({
       host: 'gw.example.com',
       port: 22,
@@ -73,13 +82,18 @@ describe('buildTunnelOptions — target auth methods', () => {
   })
 
   it('defaults to password when authMethod is unset', () => {
-    const o = buildTunnelOptions(dec(cfg({ authMethod: undefined }), { sshPassword: 'pw' }), stubKey)
+    const o = buildTunnelOptions(
+      dec(cfg({ authMethod: undefined }), { sshPassword: 'pw' }),
+      stubKey
+    )
     expect(o.target.password).toBe('pw')
   })
 
   it('privateKey: reads the key path and carries the passphrase', () => {
     const o = buildTunnelOptions(
-      dec(cfg({ authMethod: 'privateKey', privateKeyPath: '/keys/id_ed25519' }), { sshPassphrase: 'pp' }),
+      dec(cfg({ authMethod: 'privateKey', privateKeyPath: '/keys/id_ed25519' }), {
+        sshPassphrase: 'pp'
+      }),
       (p) => {
         expect(p).toBe('/keys/id_ed25519')
         return Buffer.from('PRIV')
@@ -91,7 +105,9 @@ describe('buildTunnelOptions — target auth methods', () => {
   })
 
   it('privateKey without a path throws', () => {
-    expect(() => buildTunnelOptions(dec(cfg({ authMethod: 'privateKey' })), stubKey)).toThrow(/private key/i)
+    expect(() => buildTunnelOptions(dec(cfg({ authMethod: 'privateKey' })), stubKey)).toThrow(
+      /private key/i
+    )
   })
 
   it('threads the pinned host key through', () => {
@@ -161,14 +177,18 @@ describe('classifyConnError', () => {
   it('maps timeouts and DNS failures', () => {
     expect(classifyConnError({ code: 'ETIMEDOUT' }).kind).toBe('timeout')
     expect(classifyConnError({ level: 'client-timeout' }).kind).toBe('timeout')
-    expect(classifyConnError(new Error('Server selection timed out after 30000 ms'))).toMatchObject({
-      kind: 'timeout'
-    })
+    expect(classifyConnError(new Error('Server selection timed out after 30000 ms'))).toMatchObject(
+      {
+        kind: 'timeout'
+      }
+    )
     expect(classifyConnError({ code: 'ENOTFOUND' }).kind).toBe('dns')
   })
   it('classifies ssh2 auth failures by level or message', () => {
     expect(classifyConnError({ level: 'client-authentication' }).kind).toBe('auth')
-    expect(classifyConnError(new Error('All configured authentication methods failed')).kind).toBe('auth')
+    expect(classifyConnError(new Error('All configured authentication methods failed')).kind).toBe(
+      'auth'
+    )
     expect(classifyConnError(new Error('SSH authentication was rejected')).kind).toBe('auth')
   })
   it('recognizes host-key errors and falls back to other', () => {
@@ -217,18 +237,28 @@ describe('evaluateHostKey (TOFU)', () => {
 
 describe('buildTunnelOptions — guards & defaults', () => {
   it('throws for SRV/Atlas (single forwarded socket only)', () => {
-    expect(() => buildTunnelOptions(dec(cfg({ authMethod: 'password' }, { useSrv: true })), stubKey)).toThrow(/SRV/i)
+    expect(() =>
+      buildTunnelOptions(dec(cfg({ authMethod: 'password' }, { useSrv: true })), stubKey)
+    ).toThrow(/SRV/i)
   })
 
   it('defaults ssh port to 22 and dest port to 27017', () => {
-    const o = buildTunnelOptions(dec(cfg({ authMethod: 'password', port: undefined }, { port: undefined })), stubKey)
+    const o = buildTunnelOptions(
+      dec(cfg({ authMethod: 'password', port: undefined }, { port: undefined })),
+      stubKey
+    )
     expect(o.target.port).toBe(22)
     expect(o.destPort).toBe(27017)
   })
 
   it('forwards the first inline replica-set seed through the single tunnel', () => {
     const o = buildTunnelOptions(
-      dec(cfg({ authMethod: 'password' }, { host: 'db1.internal:5001,db2.internal:5002', port: undefined })),
+      dec(
+        cfg(
+          { authMethod: 'password' },
+          { host: 'db1.internal:5001,db2.internal:5002', port: undefined }
+        )
+      ),
       stubKey
     )
     expect(o).toMatchObject({ destHost: 'db1.internal', destPort: 5001 })

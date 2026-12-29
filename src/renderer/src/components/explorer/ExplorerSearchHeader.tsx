@@ -17,7 +17,16 @@ interface ExplorerSearchHeaderProps {
 }
 
 export function ExplorerSearchHeader({
-  inputRef, title, count, placeholder, search, searchOpen, onSearch, onOpenChange, onContextMenu, children
+  inputRef,
+  title,
+  count,
+  placeholder,
+  search,
+  searchOpen,
+  onSearch,
+  onOpenChange,
+  onContextMenu,
+  children
 }: ExplorerSearchHeaderProps): React.JSX.Element {
   const { t } = useTranslation()
   const localRef = useRef<HTMLInputElement>(null)
@@ -38,7 +47,10 @@ export function ExplorerSearchHeader({
   }
 
   return (
-    <div className={searchOpen ? 'side-section-head is-searching' : 'side-section-head'} onContextMenu={onContextMenu}>
+    <div
+      className={searchOpen ? 'side-section-head is-searching' : 'side-section-head'}
+      onContextMenu={onContextMenu}
+    >
       <div className="side-search-slot">
         <div className="side-search-heading" inert={searchOpen} aria-hidden={searchOpen}>
           <span className="side-section-title">{title}</span>

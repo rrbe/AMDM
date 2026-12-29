@@ -7,5 +7,8 @@ try {
   await stageImport(file, output, new AbortController().signal)
   parentPort!.postMessage({ ok: true })
 } catch (error) {
-  parentPort!.postMessage({ ok: false, error: error instanceof Error ? error.message : String(error) })
+  parentPort!.postMessage({
+    ok: false,
+    error: error instanceof Error ? error.message : String(error)
+  })
 }

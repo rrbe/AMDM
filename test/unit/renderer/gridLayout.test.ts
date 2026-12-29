@@ -12,7 +12,9 @@ import {
 
 describe('Grid layout', () => {
   it('fits complete cards and gaps inside the result container', () => {
-    expect([0, 300, 715, 716, 1067, 1068, 1420, 1772].map(gridColumnCount)).toEqual([1, 1, 1, 2, 2, 3, 4, 5])
+    expect([0, 300, 715, 716, 1067, 1068, 1420, 1772].map(gridColumnCount)).toEqual([
+      1, 1, 1, 2, 2, 3, 4, 5
+    ])
   })
 
   it('filters only own fields, preserving document order and source data', () => {
@@ -37,7 +39,9 @@ describe('Grid layout', () => {
     expect(counts).toEqual([1, 3, 0, 1, 1])
     expect(gridRowFieldCounts(counts!, 3)).toEqual([3, 1])
     expect(gridRowFieldCounts(counts!, 2)).toEqual([3, 1, 1])
-    expect(await gridDocumentFieldCounts(docs, ['b', 'missing', 'b'], signal)).toEqual([0, 1, 0, 1, 1])
+    expect(await gridDocumentFieldCounts(docs, ['b', 'missing', 'b'], signal)).toEqual([
+      0, 1, 0, 1, 1
+    ])
     expect(await gridDocumentFieldCounts(docs, [], signal)).toEqual([0, 0, 0, 1, 0])
     expect(await gridDocumentFieldCounts(docs, null, AbortSignal.abort())).toBeUndefined()
   })

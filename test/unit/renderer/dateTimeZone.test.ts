@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { formatDateInTimeZone, formatTimeZoneLabel, resolveResultTimeZone } from '@renderer/lib/dateTimeZone'
+import {
+  formatDateInTimeZone,
+  formatTimeZoneLabel,
+  resolveResultTimeZone
+} from '@renderer/lib/dateTimeZone'
 
 describe('date time zone display', () => {
   it.each([
@@ -50,7 +54,9 @@ describe('date time zone display', () => {
 
   it('localizes seasonal names and keeps UTC concise', () => {
     const date = new Date('2026-07-01')
-    expect(formatTimeZoneLabel('America/Los_Angeles', date, 'en')).toContain('Pacific Daylight Time')
+    expect(formatTimeZoneLabel('America/Los_Angeles', date, 'en')).toContain(
+      'Pacific Daylight Time'
+    )
     expect(formatTimeZoneLabel('America/Los_Angeles', date, 'zh-TW')).toContain('夏令')
     expect(formatTimeZoneLabel('UTC', date, 'zh-CN')).toBe('UTC (UTC+00:00)')
   })

@@ -3,7 +3,12 @@ import { EditorState, Transaction, type TransactionSpec } from '@codemirror/stat
 import type { EditorView } from '@codemirror/view'
 import { ExternalChange } from '@uiw/react-codemirror'
 import { describe, expect, it } from 'vitest'
-import { editorSnapshot, queryHistoryExtension, queryReplaced, queryUndo } from '@renderer/lib/queryUndo'
+import {
+  editorSnapshot,
+  queryHistoryExtension,
+  queryReplaced,
+  queryUndo
+} from '@renderer/lib/queryUndo'
 import { createTab } from '@renderer/lib/tabs'
 
 function editor(doc: string, saved?: ReturnType<typeof editorSnapshot>): EditorView {
@@ -13,7 +18,9 @@ function editor(doc: string, saved?: ReturnType<typeof editorSnapshot>): EditorV
     extensions: [history(), queryHistoryExtension(saved)]
   })
   return {
-    get state() { return state },
+    get state() {
+      return state
+    },
     dispatch(tr: Transaction | TransactionSpec) {
       state = tr instanceof Transaction ? tr.state : state.update(tr).state
     }
@@ -71,14 +78,28 @@ describe('query undo', () => {
 
   it('isolates full document overwrites from other typing and ignores partial edits and undo', () => {
     const view = editor('ab')
-    const partial = view.state.update({ changes: { from: 1, to: 2, insert: 'c' }, userEvent: 'input.type' })
+    const partial = view.state.update({
+      changes: { from: 1, to: 2, insert: 'c' },
+      userEvent: 'input.type'
+    })
     expect(partial.annotation(queryReplaced)).toBeUndefined()
     view.dispatch(partial)
-    const replace = view.state.update({ changes: { from: 0, to: 2, insert: 'd' }, userEvent: 'input.type' })
+    const replace = view.state.update({
+      changes: { from: 0, to: 2, insert: 'd' },
+      userEvent: 'input.type'
+    })
     expect(replace.annotation(queryReplaced)).toBe(true)
     view.dispatch(replace)
     expect(undoDepth(view.state)).toBe(2)
-    expect(view.state.update({ changes: { from: 0, to: 1 }, userEvent: 'undo' }).annotation(queryReplaced)).toBeUndefined()
-    expect(view.state.update({ changes: { from: 0, to: 1 }, userEvent: 'delete.cut' }).annotation(queryReplaced)).toBe(true)
+    expect(
+      view.state
+        .update({ changes: { from: 0, to: 1 }, userEvent: 'undo' })
+        .annotation(queryReplaced)
+    ).toBeUndefined()
+    expect(
+      view.state
+        .update({ changes: { from: 0, to: 1 }, userEvent: 'delete.cut' })
+        .annotation(queryReplaced)
+    ).toBe(true)
   })
 })

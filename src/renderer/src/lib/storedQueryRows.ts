@@ -14,10 +14,17 @@ export interface QueryItem {
 }
 
 export function groupStoredQueries(
-  queries: StoredQuery[], connections: ConnectionConfig[], language: string, now = Date.now()
+  queries: StoredQuery[],
+  connections: ConnectionConfig[],
+  language: string,
+  now = Date.now()
 ) {
   const labels = new Map<string, QueryItem['label']>()
-  const clock = new Intl.DateTimeFormat(language, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+  const clock = new Intl.DateTimeFormat(language, {
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23'
+  })
   const byId = new Map(connections.map((connection) => [connection.id, connection]))
   const folders = new Set<string>()
   const items = queries.map((query) => {
@@ -30,7 +37,11 @@ export function groupStoredQueries(
       labels.set(day, label)
     }
     return {
-      query, timestamp, day, label, time: clock.format(timestamp),
+      query,
+      timestamp,
+      day,
+      label,
+      time: clock.format(timestamp),
       connection: query.connectionId ? byId.get(query.connectionId) : undefined
     }
   })
@@ -58,17 +69,27 @@ interface QueryRun extends RowBase {
   endIndex: number
 }
 
-export type StoredQueryRow = QueryGroup | QueryRun
+export type StoredQueryRow =
+  | QueryGroup
+  | QueryRun
   | (RowBase & { kind: 'day' })
   | (RowBase & { kind: 'query'; runIndex: number; matchAt: number })
 
 // Words can match different fields. Return the first code hit for the preview,
 // -1 for a metadata-only match, or null to leave this query out.
-function matchQuery({ query, connection, day, label, time }: QueryItem, terms: string[]): number | null {
+function matchQuery(
+  { query, connection, day, label, time }: QueryItem,
+  terms: string[]
+): number | null {
   if (!terms.length) return -1
   const fields = [
-    connection?.name ?? query.connectionId, query.database, day, time,
-    label.relative, label.date, label.date.replaceAll(' ', '')
+    connection?.name ?? query.connectionId,
+    query.database,
+    day,
+    time,
+    label.relative,
+    label.date,
+    label.date.replaceAll(' ', '')
   ]
   if ('name' in query) fields.push(query.name, query.folder)
   else fields.push(query.summary)
@@ -120,9 +141,14 @@ export function storedQueryRows(
     const groupIndex = rows.length
     const initiallyClosed = grouping === 'connection' && !terms.length
     const group: QueryGroup = {
-      kind: 'group', key, grouping, groupIndex, item: matches[0].item,
+      kind: 'group',
+      key,
+      grouping,
+      groupIndex,
+      item: matches[0].item,
       ids: matches.map(({ item }) => item.query.id),
-      collapsed: initiallyClosed !== toggled.has(key), endIndex: groupIndex + 1
+      collapsed: initiallyClosed !== toggled.has(key),
+      endIndex: groupIndex + 1
     }
     rows.push(group)
     for (const id of group.ids) ids.push(id)
@@ -136,7 +162,8 @@ export function storedQueryRows(
       if (item.day !== day) {
         day = item.day
         run = undefined
-        if (grouping !== 'date') rows.push({ kind: 'day', key: `day:${key}:${day}`, item, groupIndex })
+        if (grouping !== 'date')
+          rows.push({ kind: 'day', key: `day:${key}:${day}`, item, groupIndex })
       }
       if ('ranAt' in query) {
         const last = run?.item.query

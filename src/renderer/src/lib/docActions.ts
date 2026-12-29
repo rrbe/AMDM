@@ -30,7 +30,9 @@ export function docActionContext(
 
 /** Whether a specific document supports actions (must be an object with _id). */
 export function docHasId(doc: unknown): doc is Dict & { _id: unknown } {
-  return isPlainObject(doc) && Object.prototype.hasOwnProperty.call(doc, '_id') && doc._id !== undefined
+  return (
+    isPlainObject(doc) && Object.prototype.hasOwnProperty.call(doc, '_id') && doc._id !== undefined
+  )
 }
 
 /**

@@ -30,9 +30,13 @@ const api: Api = {
     connect: (connectionId) => ipcRenderer.invoke(IPC.sessionConnect, connectionId),
     disconnect: (connectionId) => ipcRenderer.invoke(IPC.sessionDisconnect, connectionId),
     status: (connectionId) => ipcRenderer.invoke(IPC.sessionStatus, connectionId),
-    authorization: (connectionId, input) => ipcRenderer.invoke(IPC.sessionAuthorization, connectionId, input),
+    authorization: (connectionId, input) =>
+      ipcRenderer.invoke(IPC.sessionAuthorization, connectionId, input),
     onStatusChanged: (listener) => {
-      const handle = (_event: Electron.IpcRendererEvent, status: Parameters<typeof listener>[0]): void => {
+      const handle = (
+        _event: Electron.IpcRendererEvent,
+        status: Parameters<typeof listener>[0]
+      ): void => {
         listener(status)
       }
       ipcRenderer.on(IPC.sessionStatusChanged, handle)
@@ -83,11 +87,15 @@ const api: Api = {
     delete: (request) => ipcRenderer.invoke(IPC.docDelete, request)
   },
   io: {
-    chooseExportDirectory: (useDefault) => ipcRenderer.invoke(IPC.ioChooseExportDirectory, useDefault),
+    chooseExportDirectory: (useDefault) =>
+      ipcRenderer.invoke(IPC.ioChooseExportDirectory, useDefault),
     export: (request) => ipcRenderer.invoke(IPC.ioExport, request),
     cancelExport: (taskId) => ipcRenderer.invoke(IPC.ioExportCancel, taskId),
     onExportProgress: (listener) => {
-      const handle = (_event: Electron.IpcRendererEvent, progress: Parameters<typeof listener>[0]): void => {
+      const handle = (
+        _event: Electron.IpcRendererEvent,
+        progress: Parameters<typeof listener>[0]
+      ): void => {
         listener(progress)
       }
       ipcRenderer.on(IPC.ioExportProgress, handle)
@@ -109,7 +117,10 @@ const api: Api = {
     showAvailableUpdate: () => ipcRenderer.invoke(IPC.updatesShowAvailable),
     cancelDownload: () => ipcRenderer.invoke(IPC.updatesCancelDownload),
     onStateChanged: (listener) => {
-      const handle = (_event: Electron.IpcRendererEvent, state: Parameters<typeof listener>[0]): void => {
+      const handle = (
+        _event: Electron.IpcRendererEvent,
+        state: Parameters<typeof listener>[0]
+      ): void => {
         listener(state)
       }
       ipcRenderer.on(IPC.updatesStateChanged, handle)

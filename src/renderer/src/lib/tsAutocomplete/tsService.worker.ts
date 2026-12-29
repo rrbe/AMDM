@@ -19,7 +19,11 @@ scope.onmessage = (e): void => {
     return
   }
   if (msg.type === 'diagnose') {
-    scope.postMessage({ type: 'diagnostics', seq: msg.seq, diagnostics: diagnose(msg.code, msg.context) })
+    scope.postMessage({
+      type: 'diagnostics',
+      seq: msg.seq,
+      diagnostics: diagnose(msg.code, msg.context)
+    })
     return
   }
   if (msg.type === 'complete') {

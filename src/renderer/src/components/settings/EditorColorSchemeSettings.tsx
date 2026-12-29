@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
-import { PINE_COLOR_SCHEME_ID, type EditorColorPalette, type EditorColorScheme } from '@shared/types'
+import {
+  PINE_COLOR_SCHEME_ID,
+  type EditorColorPalette,
+  type EditorColorScheme
+} from '@shared/types'
 import { Button } from '@renderer/components/common/Button'
 import { Modal } from '@renderer/components/common/Modal'
 import { Field } from '@renderer/components/ui/Field'
@@ -70,7 +74,8 @@ export function EditorColorSchemeSettings(): React.JSX.Element {
   useEffect(() => {
     if (typeof BroadcastChannel === 'undefined') return
     const channel = new BroadcastChannel(EDITOR_PALETTE_PREVIEW_CHANNEL)
-    const clear = (): void => channel.postMessage({ palette: null } satisfies EditorPalettePreviewMessage)
+    const clear = (): void =>
+      channel.postMessage({ palette: null } satisfies EditorPalettePreviewMessage)
     previewChannel.current = channel
     window.addEventListener('pagehide', clear)
     return () => {
@@ -168,7 +173,9 @@ export function EditorColorSchemeSettings(): React.JSX.Element {
     if (isBuiltIn || editorColorSchemeNameError(renameName, customSchemes, savedScheme.id)) return
     const name = renameName.trim()
     await updateSettings({
-      editorColorSchemes: customSchemes.map((scheme) => (scheme.id === savedScheme.id ? { ...scheme, name } : scheme))
+      editorColorSchemes: customSchemes.map((scheme) =>
+        scheme.id === savedScheme.id ? { ...scheme, name } : scheme
+      )
     })
     setRenameOpen(false)
   }
@@ -238,25 +245,32 @@ export function EditorColorSchemeSettings(): React.JSX.Element {
                 className="h-7 w-9 shrink-0 cursor-pointer rounded border-0 bg-transparent p-0"
               />
             )}
-            <span className="min-w-0 flex-1 truncate text-foreground">{t(`settings.editorColors.${label}`)}</span>
+            <span className="min-w-0 flex-1 truncate text-foreground">
+              {t(`settings.editorColors.${label}`)}
+            </span>
             <code className="text-[11px] text-muted-foreground">{palette[key]}</code>
           </div>
         ))}
       </div>
 
       <div className="mt-4">
-        <div className="mb-1.5 text-[11px] font-medium text-muted-foreground">{t('settings.editorColors.preview')}</div>
+        <div className="mb-1.5 text-[11px] font-medium text-muted-foreground">
+          {t('settings.editorColors.preview')}
+        </div>
         <pre
           className="overflow-x-auto rounded-[var(--radius-control)] border border-border p-4 font-mono text-[12px] leading-5"
           style={previewStyle}
         >
-          <span style={{ color: palette.comment }}>// {t('settings.editorColors.previewComment')}</span>
+          <span style={{ color: palette.comment }}>
+            // {t('settings.editorColors.previewComment')}
+          </span>
           {'\n'}
-          <span style={{ color: palette.keyword }}>db.orders</span>.<span style={{ color: palette.number }}>find</span>(
-          {'{'}
+          <span style={{ color: palette.keyword }}>db.orders</span>.
+          <span style={{ color: palette.number }}>find</span>({'{'}
           {'\n  '}status: <span style={{ color: palette.string }}>'paid'</span>,{'\n  '}total: {'{'}{' '}
-          <span style={{ color: palette.type }}>$gte</span>: <span style={{ color: palette.number }}>100</span> {'}'},
-          {'\n  '}active: <span style={{ color: palette.keyword }}>true</span>,{'\n  '}_id:{' '}
+          <span style={{ color: palette.type }}>$gte</span>:{' '}
+          <span style={{ color: palette.number }}>100</span> {'}'},{'\n  '}active:{' '}
+          <span style={{ color: palette.keyword }}>true</span>,{'\n  '}_id:{' '}
           <span style={{ color: palette.type }}>ObjectId</span>(
           <span style={{ color: palette.string }}>'507f1f77bcf86cd799439011'</span>){'\n})'}
         </pre>
@@ -294,13 +308,22 @@ export function EditorColorSchemeSettings(): React.JSX.Element {
               <Button type="button" variant="ghost" onClick={() => setCreateOpen(false)}>
                 {t('settings.editorColors.cancel')}
               </Button>
-              <Button type="button" variant="primary" disabled={!!createError} onClick={() => void create()}>
+              <Button
+                type="button"
+                variant="primary"
+                disabled={!!createError}
+                onClick={() => void create()}
+              >
                 {t('settings.editorColors.create')}
               </Button>
             </>
           }
         >
-          <Field label={t('settings.editorColors.name')} error={nameErrorText(createError)} className="mb-0">
+          <Field
+            label={t('settings.editorColors.name')}
+            error={nameErrorText(createError)}
+            className="mb-0"
+          >
             <Input
               autoFocus
               value={createName}
@@ -325,13 +348,22 @@ export function EditorColorSchemeSettings(): React.JSX.Element {
               <Button type="button" variant="ghost" onClick={() => setRenameOpen(false)}>
                 {t('settings.editorColors.cancel')}
               </Button>
-              <Button type="button" variant="primary" disabled={!!renameError} onClick={() => void rename()}>
+              <Button
+                type="button"
+                variant="primary"
+                disabled={!!renameError}
+                onClick={() => void rename()}
+              >
                 {t('settings.editorColors.rename')}
               </Button>
             </>
           }
         >
-          <Field label={t('settings.editorColors.name')} error={nameErrorText(renameError)} className="mb-0">
+          <Field
+            label={t('settings.editorColors.name')}
+            error={nameErrorText(renameError)}
+            className="mb-0"
+          >
             <Input
               autoFocus
               value={renameName}

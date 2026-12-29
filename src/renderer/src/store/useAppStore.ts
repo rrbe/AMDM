@@ -1,8 +1,10 @@
 import { create, type StoreApi } from 'zustand'
 import { randomUuid } from '@renderer/lib/randomUuid'
 import {
-  dismissNotification as removeNotification, enqueueNotification,
-  type AppNotification, type NotificationInput
+  dismissNotification as removeNotification,
+  enqueueNotification,
+  type AppNotification,
+  type NotificationInput
 } from '@renderer/lib/notifications'
 import { createConnectionsSlice, type ConnectionsSlice } from './connections'
 import { createCatalogSlice, type CatalogSlice } from './catalog'
@@ -19,9 +21,17 @@ export { emptyCatalog, type CatalogState, type NodeKind, type NodePayload } from
 export { statusFor } from './connections'
 export type { QueryTab, ResultTab, ResultView } from '@renderer/lib/tabs'
 
-export interface AppState extends
-  ConnectionsSlice, CatalogSlice, WorkspaceSlice, ExecutionSlice, DocumentsSlice,
-  QueriesSlice, SchemaSlice, IoSlice, SettingsSlice {
+export interface AppState
+  extends
+    ConnectionsSlice,
+    CatalogSlice,
+    WorkspaceSlice,
+    ExecutionSlice,
+    DocumentsSlice,
+    QueriesSlice,
+    SchemaSlice,
+    IoSlice,
+    SettingsSlice {
   initializing: boolean
   notifications: AppNotification[]
   bootstrap(): Promise<void>

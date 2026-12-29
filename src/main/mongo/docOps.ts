@@ -18,7 +18,12 @@ function dbFor(connectionId: string, database: string) {
 
 export async function updateDocument(req: DocUpdateRequest): Promise<DocMutateResult> {
   try {
-    return await replaceDocumentOnDb(dbFor(req.connectionId, req.database), req.collection, req.id, req.documentEjson)
+    return await replaceDocumentOnDb(
+      dbFor(req.connectionId, req.database),
+      req.collection,
+      req.id,
+      req.documentEjson
+    )
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : String(e) }
   }
@@ -26,7 +31,13 @@ export async function updateDocument(req: DocUpdateRequest): Promise<DocMutateRe
 
 export async function setDocumentField(req: DocSetFieldRequest): Promise<DocMutateResult> {
   try {
-    return await setFieldOnDb(dbFor(req.connectionId, req.database), req.collection, req.id, req.path, req.valueEjson)
+    return await setFieldOnDb(
+      dbFor(req.connectionId, req.database),
+      req.collection,
+      req.id,
+      req.path,
+      req.valueEjson
+    )
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : String(e) }
   }

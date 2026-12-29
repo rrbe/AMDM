@@ -41,7 +41,10 @@ export function isPlainObject(value: unknown): value is Dict {
 }
 
 /** Strings name literal fields; arrays explicitly address nested fields. */
-export function cellValue(doc: unknown, column: TableColumnPath): { present: boolean; value: unknown } {
+export function cellValue(
+  doc: unknown,
+  column: TableColumnPath
+): { present: boolean; value: unknown } {
   const path = typeof column === 'string' ? [column] : column
   if (!isPlainObject(doc)) {
     return path.length === 1 && path[0] === '(value)'
@@ -63,7 +66,11 @@ export function cellValue(doc: unknown, column: TableColumnPath): { present: boo
 }
 
 /** Derive the ordered column list for a set of documents. */
-export function deriveColumns(docs: ResultRows, sort: CollectionSort = 'alpha', idFirst = false): string[] {
+export function deriveColumns(
+  docs: ResultRows,
+  sort: CollectionSort = 'alpha',
+  idFirst = false
+): string[] {
   const seen = new Set<string>()
   const cols: string[] = []
   let sawNonObject = false
@@ -91,26 +98,35 @@ export function deriveTableColumnGroups(
   idFirst = false,
   fields?: string[]
 ): TableColumnGroup[] {
-  const column = (path: string[]): TableColumn => ({ id: JSON.stringify(path), label: path[path.length - 1], path })
-  return (fields ? orderFieldNames(fields, sort, idFirst) : deriveColumns(docs, sort, idFirst)).map((key) => {
-    const single = { key, columns: [column([key])] }
-    if (display === 'inline' || key === '_id') return single
-    const children = new Set<string>()
-    for (const doc of docs) {
-      const { present, value } = cellValue(doc, key)
-      if (!present) continue
-      // Mixed scalars, arrays and BSON wrappers retain their complete original cell.
-      if (!isPlainObject(value) || isExtended(value)) return single
-      for (const child of Object.keys(value)) {
-        children.add(child)
-        // Once this field needs a preview, later documents cannot change that decision.
-        if (display === 'auto' && children.size > 3) return single
+  const column = (path: string[]): TableColumn => ({
+    id: JSON.stringify(path),
+    label: path[path.length - 1],
+    path
+  })
+  return (fields ? orderFieldNames(fields, sort, idFirst) : deriveColumns(docs, sort, idFirst)).map(
+    (key) => {
+      const single = { key, columns: [column([key])] }
+      if (display === 'inline' || key === '_id') return single
+      const children = new Set<string>()
+      for (const doc of docs) {
+        const { present, value } = cellValue(doc, key)
+        if (!present) continue
+        // Mixed scalars, arrays and BSON wrappers retain their complete original cell.
+        if (!isPlainObject(value) || isExtended(value)) return single
+        for (const child of Object.keys(value)) {
+          children.add(child)
+          // Once this field needs a preview, later documents cannot change that decision.
+          if (display === 'auto' && children.size > 3) return single
+        }
+      }
+      const keys = [...children]
+      if (keys.length === 0) return single
+      return {
+        key,
+        columns: orderFieldNames(keys, sort, idFirst).map((child) => column([key, child]))
       }
     }
-    const keys = [...children]
-    if (keys.length === 0) return single
-    return { key, columns: orderFieldNames(keys, sort, idFirst).map((child) => column([key, child])) }
-  })
+  )
 }
 
 /** Keep the document identity first, then apply the tab's order to other fields. */
@@ -131,14 +147,21 @@ export function orderTableColumns(columns: string[], order: string[], idFirst = 
  * time, strings naturally, and so on). Null, undefined, and missing fields stay
  * at the end in both directions. Equal values retain server order.
  */
-export function sortTableRows(docs: ResultRows, sort: TableSortState | null, locale?: string): TableRow[] {
+export function sortTableRows(
+  docs: ResultRows,
+  sort: TableSortState | null,
+  locale?: string
+): TableRow[] {
   const rows = Array.from(docs, (doc, sourceIndex) => ({ doc, sourceIndex }))
   if (!sort) return rows
 
   const collator = new Intl.Collator(locale, { numeric: true, sensitivity: 'base' })
   // Build every sort key once. In particular, container keys are shallow and
   // bounded; Array.sort never walks/stringifies a nested value per comparison.
-  const prepared = rows.map((row) => ({ ...row, key: prepareSortKey(cellValue(row.doc, sort.column)) }))
+  const prepared = rows.map((row) => ({
+    ...row,
+    key: prepareSortKey(cellValue(row.doc, sort.column))
+  }))
   prepared.sort((left, right) => {
     const leftEmpty = left.key.kind === 'empty'
     const rightEmpty = right.key.kind === 'empty'
@@ -214,7 +237,8 @@ function prepareSortKey(cell: { present: boolean; value: unknown }): SortKey {
   }
   if (typeof value === 'boolean') return { kind: 'boolean', value: Number(value) }
   if (Array.isArray(value)) return { kind: 'array', value: value.length }
-  if (isPlainObject(value) && !isExtended(value)) return { kind: 'object', value: Object.keys(value).length }
+  if (isPlainObject(value) && !isExtended(value))
+    return { kind: 'object', value: Object.keys(value).length }
   return { kind: 'other', value: formatScalar(value).text }
 }
 
@@ -298,7 +322,11 @@ type ParsedNumber =
   | { special: 'negativeInfinity' | 'positiveInfinity' | 'nan' }
   | { special: 'finite'; sign: -1 | 0 | 1; digits: string; exponent: number }
 
-function compareNumericSortKeys(left: NumericSortKey, right: NumericSortKey, collator: Intl.Collator): number {
+function compareNumericSortKeys(
+  left: NumericSortKey,
+  right: NumericSortKey,
+  collator: Intl.Collator
+): number {
   const a = left.parsed
   const b = right.parsed
   if (!a || !b) return collator.compare(left.text, right.text)

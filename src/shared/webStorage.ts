@@ -1,27 +1,22 @@
-import { buildMongoUri } from "./connectionUri";
-import type {
-  ConnectionConfig,
-  ConnectionInput,
-  SavedQuery,
-  SavedQueryInput,
-} from "./types";
+import { buildMongoUri } from './connectionUri'
+import type { ConnectionConfig, ConnectionInput, SavedQuery, SavedQueryInput } from './types'
 
-export type WebStorageMode = "server" | "browser";
+export type WebStorageMode = 'server' | 'browser'
 
 export interface WebRpcRequest {
-  method: string;
-  args: unknown[];
-  clientId: string;
-  storageMode: WebStorageMode;
-  storageOwner?: string;
-  queryTimeoutMS?: number;
+  method: string
+  args: unknown[]
+  clientId: string
+  storageMode: WebStorageMode
+  storageOwner?: string
+  queryTimeoutMS?: number
 }
 
 export function browserConnection(
   input: ConnectionInput,
   id: string,
   now: number,
-  existing?: ConnectionConfig,
+  existing?: ConnectionConfig
 ): ConnectionConfig {
   return {
     id,
@@ -39,26 +34,26 @@ export function browserConnection(
       type: input.auth.type,
       username: input.auth.username,
       authSource: input.auth.authSource,
-      mechanism: input.auth.mechanism,
+      mechanism: input.auth.mechanism
     },
     ssh: { enabled: false },
     tls: {
       enabled: input.tls.enabled,
       allowInvalidCertificates: input.tls.allowInvalidCertificates,
       caFile: input.tls.caFile,
-      certificateKeyFile: input.tls.certificateKeyFile,
+      certificateKeyFile: input.tls.certificateKeyFile
     },
     hasPassword: false,
     createdAt: existing?.createdAt ?? now,
-    updatedAt: now,
-  };
+    updatedAt: now
+  }
 }
 
 export function webSavedQuery(
   input: SavedQueryInput,
   id: string,
   now: number,
-  existing?: SavedQuery,
+  existing?: SavedQuery
 ): SavedQuery {
   return {
     id: existing?.id ?? id,
@@ -68,16 +63,16 @@ export function webSavedQuery(
     database: input.database,
     folder: input.folder?.trim() || undefined,
     createdAt: existing?.createdAt ?? now,
-    updatedAt: now,
-  };
+    updatedAt: now
+  }
 }
 
 export function webConnectionUri(
   input: ConnectionInput,
   password: string | undefined,
-  includePassword: boolean,
+  includePassword: boolean
 ): string {
-  const scram = input.auth.type === "scram" && !!input.auth.username?.trim();
+  const scram = input.auth.type === 'scram' && !!input.auth.username?.trim()
   return buildMongoUri({
     useSrv: input.useSrv,
     host: input.host.trim(),
@@ -86,11 +81,11 @@ export function webConnectionUri(
     defaultDatabase: input.defaultDatabase?.trim() || undefined,
     authType: input.auth.type,
     username: input.auth.username?.trim() || undefined,
-    password: scram ? (includePassword ? password : "<password>") : undefined,
+    password: scram ? (includePassword ? password : '<password>') : undefined,
     encodePassword: !scram || includePassword,
     authSource: input.auth.authSource?.trim() || undefined,
     tlsEnabled: input.tls.enabled,
     tlsAllowInvalid: !!input.tls.allowInvalidCertificates,
-    options: input.options,
-  });
+    options: input.options
+  })
 }

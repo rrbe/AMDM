@@ -1,4 +1,8 @@
-import type { NotificationInput, NotificationSource, NotificationVariant } from '@renderer/lib/notifications'
+import type {
+  NotificationInput,
+  NotificationSource,
+  NotificationVariant
+} from '@renderer/lib/notifications'
 import i18n from '@renderer/i18n'
 
 /** Shorthand for translating notification / error strings in the store. */

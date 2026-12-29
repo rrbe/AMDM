@@ -33,33 +33,64 @@ function cacheFor(value: unknown, options: Options): JsonCache {
   const key = typeof value === 'object' && value !== null ? value : undefined
   const cached = key && caches.get(key)
   if (cached && cached.sort === options.sort && cached.idFirst === options.idFirst) return cached
-  const cache = { sort: options.sort, idFirst: options.idFirst, shapes: new WeakMap<object, Shape>() }
+  const cache = {
+    sort: options.sort,
+    idFirst: options.idFirst,
+    shapes: new WeakMap<object, Shape>()
+  }
   if (key) caches.set(key, cache)
   return cache
 }
 
-export function cachedResultJsonLines(docs: unknown, fields: readonly string[] | null, options: Options): JsonLineSource<JsonLine> | undefined {
+export function cachedResultJsonLines(
+  docs: unknown,
+  fields: readonly string[] | null,
+  options: Options
+): JsonLineSource<JsonLine> | undefined {
   const cache = typeof docs === 'object' && docs !== null ? caches.get(docs) : undefined
-  return cache?.sort === options.sort && cache.idFirst === options.idFirst && cache.fields === fields && cache.timeZone === options.timeZone
-    ? cache.source : undefined
+  return cache?.sort === options.sort &&
+    cache.idFirst === options.idFirst &&
+    cache.fields === fields &&
+    cache.timeZone === options.timeZone
+    ? cache.source
+    : undefined
 }
 
 export async function createResultJsonLines(
-  docs: unknown, fields: readonly string[] | null, options: Options, signal: AbortSignal
+  docs: unknown,
+  fields: readonly string[] | null,
+  options: Options,
+  signal: AbortSignal
 ): Promise<JsonLineSource<JsonLine>> {
   const existing = cachedResultJsonLines(docs, fields, options)
   if (existing) return existing
   const cache = cacheFor(docs, options)
   const selected = fields === null ? null : new Set(fields)
-  function* prepare(value: unknown, depth: number, shapes: WeakMap<object, Shape>): Generator<void, Shape | undefined> {
+  function* prepare(
+    value: unknown,
+    depth: number,
+    shapes: WeakMap<object, Shape>
+  ): Generator<void, Shape | undefined> {
     if (typeof value !== 'object' || value === null || isExtended(value)) return undefined
     const filtered = depth === 1 && !Array.isArray(value) && selected !== null
     const selectionRoot = depth === 0 && selected !== null
     const cached = shapes.get(value)
     if (cached && !filtered && !selectionRoot) return cached
     const array = Array.isArray(value)
-    const keys = filtered && selected.size === 0 ? [] : cached?.keys ?? (array ? Array.from({ length: value.length }, (_, index) => String(index)) : orderFieldNames(Object.keys(value), options.sort, options.idFirst))
-    const shape: Shape = { value: value as Shape['value'], keys: filtered ? [] : keys, starts: [], children: new Map(), length: !filtered && keys.length ? 2 : 1 }
+    const keys =
+      filtered && selected.size === 0
+        ? []
+        : (cached?.keys ??
+          (array
+            ? Array.from({ length: value.length }, (_, index) => String(index))
+            : orderFieldNames(Object.keys(value), options.sort, options.idFirst)))
+    const shape: Shape = {
+      value: value as Shape['value'],
+      keys: filtered ? [] : keys,
+      starts: [],
+      children: new Map(),
+      length: !filtered && keys.length ? 2 : 1
+    }
     for (let index = 0; index < keys.length; index++) {
       if (index % 256 === 0) yield
       if (filtered && !selected.has(keys[index])) continue
@@ -68,7 +99,10 @@ export async function createResultJsonLines(
         if (shape.keys.length === 0) shape.length = 2
         shape.keys.push(keys[index])
       }
-      const child = cached && filtered ? cached.children.get(index) : yield* prepare((value as Record<string, unknown>)[keys[index]], depth + 1, shapes)
+      const child =
+        cached && filtered
+          ? cached.children.get(index)
+          : yield* prepare((value as Record<string, unknown>)[keys[index]], depth + 1, shapes)
       shape.starts.push(shape.length - 1)
       if (child) shape.children.set(projectedIndex, child)
       shape.length += child?.length ?? 1
@@ -85,8 +119,8 @@ export async function createResultJsonLines(
     let start = 0
     for (const page of pages) {
       const entry = cacheFor(page, options)
-      const shape = entry.fields === fields && entry.root
-        ? entry.root : yield* prepare(page, 0, entry.shapes)
+      const shape =
+        entry.fields === fields && entry.root ? entry.root : yield* prepare(page, 0, entry.shapes)
       if (!shape) return
       if (entry.fields !== fields) entry.source = undefined
       entry.fields = fields
@@ -132,21 +166,47 @@ export async function createResultJsonLines(
     while (true) {
       const array = Array.isArray(shape.value)
       const prefix = key === null ? '' : `${key}: `
-      const keyTokens = key === null ? [] : [{ text: key, cls: 'json-key' }, { text: ': ', cls: 'json-punct' }]
+      const keyTokens =
+        key === null
+          ? []
+          : [
+              { text: key, cls: 'json-key' },
+              { text: ': ', cls: 'json-punct' }
+            ]
       const suffix = comma ? ',' : ''
       if (shape.keys.length === 0) {
         const text = array ? '[]' : '{}'
-        line = { depth, text: prefix + text + suffix, tokens: [...keyTokens, { text, cls: 'json-punct' }, ...(comma ? [{ text: ',', cls: 'json-punct' }] : [])] }
+        line = {
+          depth,
+          text: prefix + text + suffix,
+          tokens: [
+            ...keyTokens,
+            { text, cls: 'json-punct' },
+            ...(comma ? [{ text: ',', cls: 'json-punct' }] : [])
+          ]
+        }
         break
       }
       if (index === start) {
         const closeText = (array ? ']' : '}') + suffix
-        line = { depth, text: prefix + (array ? '[' : '{'), tokens: [...keyTokens, { text: array ? '[' : '{', cls: 'json-punct' }], fold: { end: depth === 0 ? length - 1 : start + shape.length - 1, closeText } }
+        line = {
+          depth,
+          text: prefix + (array ? '[' : '{'),
+          tokens: [...keyTokens, { text: array ? '[' : '{', cls: 'json-punct' }],
+          fold: { end: depth === 0 ? length - 1 : start + shape.length - 1, closeText }
+        }
         break
       }
       if (index === start + shape.length - 1) {
         const text = array ? ']' : '}'
-        line = { depth, text: text + suffix, tokens: [{ text, cls: 'json-punct' }, ...(comma ? [{ text: ',', cls: 'json-punct' }] : [])] }
+        line = {
+          depth,
+          text: text + suffix,
+          tokens: [
+            { text, cls: 'json-punct' },
+            ...(comma ? [{ text: ',', cls: 'json-punct' }] : [])
+          ]
+        }
         break
       }
       let low = 0
@@ -166,13 +226,23 @@ export async function createResultJsonLines(
         shape = child
         continue
       }
-      const scalar = toJsonLines((shape.value as Record<string, unknown>)[childKey], options.timeZone, options.sort, options.idFirst)[0]
+      const scalar = toJsonLines(
+        (shape.value as Record<string, unknown>)[childKey],
+        options.timeZone,
+        options.sort,
+        options.idFirst
+      )[0]
       const scalarPrefix = key === null ? '' : `${key}: `
       line = {
         depth,
         text: scalarPrefix + scalar.text + (comma ? ',' : ''),
         tokens: [
-          ...(key === null ? [] : [{ text: key, cls: 'json-key' }, { text: ': ', cls: 'json-punct' }]),
+          ...(key === null
+            ? []
+            : [
+                { text: key, cls: 'json-key' },
+                { text: ': ', cls: 'json-punct' }
+              ]),
           ...scalar.tokens,
           ...(comma ? [{ text: ',', cls: 'json-punct' }] : [])
         ]
@@ -198,7 +268,8 @@ export async function createResultJsonLines(
       const visit = (shape: Shape, start: number, depth: number): void => {
         if (!shape.keys.length) return
         if (depth > 0 || (includeRoot && start === 0)) indexes.push(start)
-        for (const [index, child] of shape.children) visit(child, start + shape.starts[index], depth + 1)
+        for (const [index, child] of shape.children)
+          visit(child, start + shape.starts[index], depth + 1)
       }
       for (const { shape, start } of roots) visit(shape, start, 0)
       return indexes

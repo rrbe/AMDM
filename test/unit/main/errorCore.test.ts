@@ -5,7 +5,9 @@ describe('classifyOperationFailure', () => {
   it('recognizes driver and server query timeouts', () => {
     expect(classifyOperationFailure({ name: 'MongoOperationTimeoutError' })).toBe('timeout')
     expect(classifyOperationFailure({ code: 50, codeName: 'MaxTimeMSExpired' })).toBe('timeout')
-    expect(classifyOperationFailure(new Error('Server selection timed out after 30000 ms'))).toBe('timeout')
+    expect(classifyOperationFailure(new Error('Server selection timed out after 30000 ms'))).toBe(
+      'timeout'
+    )
   })
 
   it('distinguishes cancellation, DNS, authentication and network failures', () => {

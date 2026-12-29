@@ -12,7 +12,8 @@ import type { CatalogState } from '../../../src/renderer/src/store/useAppStore'
 const testStore = vi.hoisted(() => ({ state: {} as Record<string, unknown> }))
 
 vi.mock('@renderer/store/useAppStore', () => ({
-  useAppStore: (selector: (state: Record<string, unknown>) => unknown): unknown => selector(testStore.state)
+  useAppStore: (selector: (state: Record<string, unknown>) => unknown): unknown =>
+    selector(testStore.state)
 }))
 
 const connection = {
@@ -124,25 +125,24 @@ describe('explorer search grouping', () => {
       ...flattenCatalog('c1', catalog, 'alpha', true)
     ]
     const visible = (): Row[] => filterExplorerRows(rows, 'orders')
-    expect(visible().map((row) => (row.type === 'connection' ? row.conn.name : row.label))).toEqual([
-      'Development',
-      'shop',
-      'orders',
-      'Indexes'
-    ])
+    expect(visible().map((row) => (row.type === 'connection' ? row.conn.name : row.label))).toEqual(
+      ['Development', 'shop', 'orders', 'Indexes']
+    )
     expect(visible().map((row) => row.expanded)).toEqual([true, true, true, false])
     expect(filterExplorerRows(rows, 'orders', undefined, new Map([['c1', false]]))).toHaveLength(1)
     expect(
       filterExplorerRows(rows, 'orders', undefined, new Map([['c1:coll:shop/orders', false]]))
     ).toHaveLength(3)
     expect(
-      filterExplorerRows(rows, 'orders', undefined, new Map([['c1:idx:shop/orders', true]])).at(-1)?.id
+      filterExplorerRows(rows, 'orders', undefined, new Map([['c1:idx:shop/orders', true]])).at(-1)
+        ?.id
     ).toBe('c1:idx:shop/orders:customer_1')
     expect(actions.toggleNode).not.toHaveBeenCalled()
     expect(catalog.expanded).toEqual(new Set(['c1:coll:shop/orders']))
     const collectionRow = visible()[2]
     const indexesRow = visible()[3]
-    if (collectionRow.type !== 'tree' || indexesRow.type !== 'tree') throw new Error('Expected catalog rows')
+    if (collectionRow.type !== 'tree' || indexesRow.type !== 'tree')
+      throw new Error('Expected catalog rows')
     catalogRowActions(collectionRow, actions).onToggle?.()
     catalogRowActions(indexesRow, actions).onClick?.()
     catalogRowActions(collectionRow, actions).onDoubleClick?.()
@@ -196,11 +196,29 @@ describe('explorer catalog rows', () => {
     const catalog: CatalogState = {
       owner: Symbol(),
       databases: [{ name: 'a' }, { name: 'z' }],
-      collections: { a: [{ name: 'a', type: 'collection' }, { name: 'z', type: 'collection' }] },
-      indexes: {}, users: {}, expanded: new Set(), loading: new Set()
+      collections: {
+        a: [
+          { name: 'a', type: 'collection' },
+          { name: 'z', type: 'collection' }
+        ]
+      },
+      indexes: {},
+      users: {},
+      expanded: new Set(),
+      loading: new Set()
     }
-    const actions = { toggleNode: vi.fn(), setActiveConnection: vi.fn(), browseCollection: vi.fn(), inspectIndex: vi.fn() }
-    expect(flattenCatalog('c1', catalog, 'alphaDesc', true).map((row) => row.label)).toEqual(['z', 'a', 'z', 'a'])
+    const actions = {
+      toggleNode: vi.fn(),
+      setActiveConnection: vi.fn(),
+      browseCollection: vi.fn(),
+      inspectIndex: vi.fn()
+    }
+    expect(flattenCatalog('c1', catalog, 'alphaDesc', true).map((row) => row.label)).toEqual([
+      'z',
+      'a',
+      'z',
+      'a'
+    ])
     expect(catalog.databases?.map((db) => db.name)).toEqual(['a', 'z'])
   })
 

@@ -40,7 +40,9 @@ async function prepare(file: string, output: string, signal: AbortSignal): Promi
   const directory = dirname(output)
   let started = false
   let worker: Worker | undefined
-  const stop = (): void => { void worker?.terminate() }
+  const stop = (): void => {
+    void worker?.terminate()
+  }
   let response: { ok: boolean; error?: string }
   try {
     worker = new Worker(new URL('./import.worker.js', import.meta.url), {
@@ -103,7 +105,11 @@ async function insertSnapshot(file: string, collection: Collection, signal: Abor
   return { inserted, failures }
 }
 
-async function importFile(filePath: string, collection: Collection, signal: AbortSignal): Promise<DataOpResult> {
+async function importFile(
+  filePath: string,
+  collection: Collection,
+  signal: AbortSignal
+): Promise<DataOpResult> {
   const format = detectImportFileFormat(filePath)
   const directory = await mkdtemp(join(tmpdir(), 'amdm-import-'))
   try {
@@ -111,10 +117,17 @@ async function importFile(filePath: string, collection: Collection, signal: Abor
     await prepare(filePath, snapshot, signal)
     const { inserted, failures } = await insertSnapshot(snapshot, collection, signal)
     if (signal.aborted) return { ok: false, cancelled: true, count: inserted, filePath }
-    const empty = format === 'bson' ? 'No documents found in the file.' : 'No rows found in the file.'
+    const empty =
+      format === 'bson' ? 'No documents found in the file.' : 'No rows found in the file.'
     return {
-      ok: true, filePath, count: inserted,
-      warning: failures ? `${failures} document(s) were skipped (e.g. duplicate _id).` : inserted ? undefined : empty
+      ok: true,
+      filePath,
+      count: inserted,
+      warning: failures
+        ? `${failures} document(s) were skipped (e.g. duplicate _id).`
+        : inserted
+          ? undefined
+          : empty
     }
   } finally {
     await rm(directory, { recursive: true, force: true })
@@ -126,7 +139,8 @@ export async function importData(
   win: BrowserWindow | null,
   owner: WebContents
 ): Promise<DataOpResult> {
-  if (!req.taskId || tasks.has(req.taskId)) return { ok: false, error: 'Invalid or duplicate import task id.' }
+  if (!req.taskId || tasks.has(req.taskId))
+    return { ok: false, error: 'Invalid or duplicate import task id.' }
   const controller = new AbortController()
   const { signal } = controller
   const stop = (): void => controller.abort()
@@ -140,10 +154,18 @@ export async function importData(
     try {
       const options = {
         properties: ['openFile' as const],
-        filters: [{ name: 'Supported data files', extensions: ['json', 'jsonl', 'ndjson', 'csv', 'tsv', 'xlsx', 'bson', 'gz'] }]
+        filters: [
+          {
+            name: 'Supported data files',
+            extensions: ['json', 'jsonl', 'ndjson', 'csv', 'tsv', 'xlsx', 'bson', 'gz']
+          }
+        ]
       }
-      const picked = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
-      if (picked.canceled || !picked.filePaths.length || signal.aborted) return { ok: false, cancelled: true }
+      const picked = win
+        ? await dialog.showOpenDialog(win, options)
+        : await dialog.showOpenDialog(options)
+      if (picked.canceled || !picked.filePaths.length || signal.aborted)
+        return { ok: false, cancelled: true }
       filePath = picked.filePaths[0]
       const collection = client.db(req.database).collection(req.collection)
       task.running = importFile(filePath, collection, signal)

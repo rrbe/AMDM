@@ -52,7 +52,12 @@ const report = {
   },
   boundary:
     'Native Electron key/input event timestamp through completed UI paint; database and Shell timings excluded. Main IPC fixtures supply synthetic metadata and empty results; tabs are created through UI actions.',
-  machine: { platform: process.platform, arch: process.arch, cpu: cpus()[0]?.model, node: process.version },
+  machine: {
+    platform: process.platform,
+    arch: process.arch,
+    cpu: cpus()[0]?.model,
+    node: process.version
+  },
   fixture: {
     catalogCollections: 10000,
     queryTabs: 100,
@@ -112,7 +117,8 @@ try {
   )
   application = await launchPackaged(root, profile)
   renderer = await DebuggerClient.connect(
-    (await waitForTarget(application.rendererPort, (target) => target.type === 'page')).webSocketDebuggerUrl
+    (await waitForTarget(application.rendererPort, (target) => target.type === 'page'))
+      .webSocketDebuggerUrl
   )
   const main = await DebuggerClient.connect(
     (await waitForTarget(application.mainPort, () => true)).webSocketDebuggerUrl
@@ -146,7 +152,10 @@ try {
     return true;
   })()`)
   await clickElement(renderer, 'document.querySelector(".conn-item")', 2)
-  await waitForExpression(renderer, '!!document.querySelector(".conn-status[aria-label=Connected]")')
+  await waitForExpression(
+    renderer,
+    '!!document.querySelector(".conn-status[aria-label=Connected]")'
+  )
   await clickElement(renderer, 'document.querySelector(".tree-node")')
   await clickElement(
     renderer,
@@ -231,7 +240,10 @@ try {
   await searchQuickly(renderer, 'search_bench')
   const capture = async (theme, scope) => {
     await updateRendererSettings(renderer, { theme })
-    await waitForExpression(renderer, `document.documentElement.dataset.theme === ${JSON.stringify(theme)}`)
+    await waitForExpression(
+      renderer,
+      `document.documentElement.dataset.theme === ${JSON.stringify(theme)}`
+    )
     await renderer.evaluate(
       'new Promise(resolve => setTimeout(() => requestAnimationFrame(() => resolve(true)), 220))'
     )
@@ -275,7 +287,9 @@ try {
     `document.querySelector('[data-quick-search] [role=listbox]').scrollTop > ${beforeScroll}`
   )
   assert.ok(
-    await renderer.evaluate('document.querySelectorAll("[data-quick-search] [role=option]").length < 30')
+    await renderer.evaluate(
+      'document.querySelectorAll("[data-quick-search] [role=option]").length < 30'
+    )
   )
   for (const theme of ['light', 'dark']) {
     await capture(theme, 'connections')
@@ -298,7 +312,8 @@ try {
   report.error = error.stack
   if (renderer) {
     const screenshot = await renderer.call('Page.captureScreenshot').catch(() => undefined)
-    if (screenshot) await writeFile(join(output, 'failure.png'), Buffer.from(screenshot.data, 'base64'))
+    if (screenshot)
+      await writeFile(join(output, 'failure.png'), Buffer.from(screenshot.data, 'base64'))
   }
   throw error
 } finally {

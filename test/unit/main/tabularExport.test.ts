@@ -77,7 +77,9 @@ describe('tabular export streaming core', () => {
     )
 
     expect(count).toBe(2)
-    expect(await readFile(file, 'utf8')).toBe(`${OID}\t"{""a"":1}"\tx,y\n${OID}\t[1,2]\t"line\nbreak"\n`)
+    expect(await readFile(file, 'utf8')).toBe(
+      `${OID}\t"{""a"":1}"\tx,y\n${OID}\t[1,2]\t"line\nbreak"\n`
+    )
   })
 
   it('writes a supported custom delimiter', async () => {
@@ -129,7 +131,9 @@ describe('tabular export streaming core', () => {
     const controller = new AbortController()
     controller.abort(new DOMException('cancelled', 'AbortError'))
 
-    await expect(exportTabularToFile(request('csv'), file, controller.signal)).rejects.toMatchObject({
+    await expect(
+      exportTabularToFile(request('csv'), file, controller.signal)
+    ).rejects.toMatchObject({
       name: 'AbortError'
     })
     expect(existsSync(file)).toBe(false)

@@ -14,7 +14,12 @@ import { queryStore } from '../../../src/main/store/queryStore'
 import { settingsStore } from '../../../src/main/store/settingsStore'
 import { connectionStore } from '../../../src/main/store/connectionStore'
 import { schemaStore } from '../../../src/main/store/schemaStore'
-import type { ConnectionInput, EditorColorScheme, SchemaAnalysis, SchemaTarget } from '../../../src/shared/types'
+import type {
+  ConnectionInput,
+  EditorColorScheme,
+  SchemaAnalysis,
+  SchemaTarget
+} from '../../../src/shared/types'
 
 let dir = ''
 
@@ -284,7 +289,11 @@ describe('schemaStore', () => {
     schemaStore.saveAnalysis(target, analysis('first', 1), 1)
     schemaStore.init()
     expect(schemaStore.get(target)?.analysis.generated).toHaveProperty('properties.first')
-    const complete = schemaStore.saveAnalysis(target, { ...analysis('final', 2), sampleSize: 50 }, 50)
+    const complete = schemaStore.saveAnalysis(
+      target,
+      { ...analysis('final', 2), sampleSize: 50 },
+      50
+    )
     expect(complete.draft).toHaveProperty('properties.final')
     expect(schemaStore.saveAnalysis(target, analysis('preview', 3), 1)).toBe(complete)
   })
@@ -293,7 +302,11 @@ describe('schemaStore', () => {
     schemaStore.saveAnalysis(target, analysis('first', 1), 1)
     const draft = { bsonType: 'object', description: 'custom draft' }
     schemaStore.saveDraft(target, draft)
-    const complete = schemaStore.saveAnalysis(target, { ...analysis('final', 2), sampleSize: 50 }, 50)
+    const complete = schemaStore.saveAnalysis(
+      target,
+      { ...analysis('final', 2), sampleSize: 50 },
+      50
+    )
     expect(complete.draft).toEqual(draft)
   })
 

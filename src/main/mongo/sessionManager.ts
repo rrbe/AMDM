@@ -1,5 +1,10 @@
 import { MongoClient, type TopologyDescriptionChangedEvent } from 'mongodb'
-import type { AuthorizationResult, ConnectionStatus, FailureKind, TestResult } from '../../shared/types'
+import type {
+  AuthorizationResult,
+  ConnectionStatus,
+  FailureKind,
+  TestResult
+} from '../../shared/types'
 import { SshTunnel } from '../ssh/tunnel'
 import { buildTunnelOptions, classifyConnError } from '../ssh/tunnelCore'
 import { buildClientArgs, type DecryptedConnection } from './uri'
@@ -106,7 +111,11 @@ export class SessionManager {
       const admin = client.db('admin')
       const hello = (await admin.command({ hello: 1 })) as Record<string, unknown>
       const build = (await admin.command({ buildInfo: 1 })) as Record<string, unknown>
-      const topology = hello.setName ? 'ReplicaSet' : hello.msg === 'isdbgrid' ? 'Sharded' : 'Single'
+      const topology = hello.setName
+        ? 'ReplicaSet'
+        : hello.msg === 'isdbgrid'
+          ? 'Sharded'
+          : 'Single'
       return { topology, serverVersion: build.version as string | undefined }
     } catch {
       return {}
@@ -168,7 +177,11 @@ export class SessionManager {
       }
       this.pending.delete(id)
       const session: Session = {
-        client: connectedClient, authorizationKey: authorizationCacheKey(dec), tunnel, status, stopMonitoring: () => {}
+        client: connectedClient,
+        authorizationKey: authorizationCacheKey(dec),
+        tunnel,
+        status,
+        stopMonitoring: () => {}
       }
       const onTopologyChanged = (event: TopologyDescriptionChangedEvent): void => {
         if (this.sessions.get(id) !== session) return
@@ -194,7 +207,8 @@ export class SessionManager {
         this.publishStatus(session.status)
       }
       connectedClient.on('topologyDescriptionChanged', onTopologyChanged)
-      session.stopMonitoring = () => connectedClient.removeListener('topologyDescriptionChanged', onTopologyChanged)
+      session.stopMonitoring = () =>
+        connectedClient.removeListener('topologyDescriptionChanged', onTopologyChanged)
       this.sessions.set(id, session)
       // TOFU: persist the host key(s) learned on first connect so later connects verify them.
       if (tunnel?.learnedHostKey) {
@@ -261,7 +275,12 @@ export class SessionManager {
       const info = await this.probe(client)
       const authorization = await readAuthorization(client)
       this.authorizationCache.set(key, authorization)
-      return { ok: true, topology: info.topology, serverVersion: info.serverVersion, ...authorization }
+      return {
+        ok: true,
+        topology: info.topology,
+        serverVersion: info.serverVersion,
+        ...authorization
+      }
     } catch (err) {
       this.authorizationCache.set(key, {})
       return {
@@ -277,7 +296,9 @@ export class SessionManager {
 
   async closeAll(): Promise<void> {
     const ids = new Set([
-      ...this.pending.keys(), ...this.sessions.keys(), ...this.disconnecting.keys()
+      ...this.pending.keys(),
+      ...this.sessions.keys(),
+      ...this.disconnecting.keys()
     ])
     const results = await Promise.allSettled([...ids].map((id) => this.disconnect(id)))
     this.authorizationCache.clear()

@@ -45,13 +45,23 @@ export function ExplainView({ plan, fontSize, folding }: ExplainViewProps): Reac
     <div className="explain-view">
       <div className="explain-summary">
         <SummaryStat label="nReturned" value={fmtNum(parsed.summary.nReturned)} />
-        <SummaryStat label={t('explain.docsExamined')} value={fmtNum(parsed.summary.docsExamined)} />
-        <SummaryStat label={t('explain.keysExamined')} value={fmtNum(parsed.summary.keysExamined)} />
+        <SummaryStat
+          label={t('explain.docsExamined')}
+          value={fmtNum(parsed.summary.docsExamined)}
+        />
+        <SummaryStat
+          label={t('explain.keysExamined')}
+          value={fmtNum(parsed.summary.keysExamined)}
+        />
         <SummaryStat
           label={t('explain.time')}
           value={parsed.summary.timeMs === undefined ? '—' : `${parsed.summary.timeMs} ms`}
         />
-        <SummaryStat label={t('explain.index')} value={parsed.winningIndex ?? t('explain.none')} mono />
+        <SummaryStat
+          label={t('explain.index')}
+          value={parsed.winningIndex ?? t('explain.none')}
+          mono
+        />
       </div>
 
       <div className="explain-stages">
@@ -69,7 +79,10 @@ export function ExplainView({ plan, fontSize, folding }: ExplainViewProps): Reac
       </div>
 
       <details className="explain-raw">
-        <summary>{t('explain.rawJson')}<span className="explain-fold-action" ref={setFoldControls} /></summary>
+        <summary>
+          {t('explain.rawJson')}
+          <span className="explain-fold-action" ref={setFoldControls} />
+        </summary>
         <div className="explain-raw-box" style={{ height: rawHeight }}>
           <FoldableJsonLines
             folding={folding}
@@ -83,7 +96,15 @@ export function ExplainView({ plan, fontSize, folding }: ExplainViewProps): Reac
   )
 }
 
-function SummaryStat({ label, value, mono }: { label: string; value: string; mono?: boolean }): React.JSX.Element {
+function SummaryStat({
+  label,
+  value,
+  mono
+}: {
+  label: string
+  value: string
+  mono?: boolean
+}): React.JSX.Element {
   return (
     <div className="explain-stat">
       <span className="explain-stat-label">{label}</span>

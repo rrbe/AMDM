@@ -26,7 +26,13 @@ const base = (): MongoJsonSchema => ({
 
 describe('Schema structured editing', () => {
   it('flattens nested objects and array items', () => {
-    expect(flattenSchema(base()).map((row) => row.name)).toEqual(['user', 'name', 'tags', '[items]', 'value'])
+    expect(flattenSchema(base()).map((row) => row.name)).toEqual([
+      'user',
+      'name',
+      'tags',
+      '[items]',
+      'value'
+    ])
   })
 
   it('renames and removes fields while keeping required in sync', () => {
@@ -45,7 +51,9 @@ describe('Schema structured editing', () => {
     const changed = flattenSchema(schema).find((row) => row.name === 'name')!.schema
     expect(changed.bsonType).toEqual(['string', 'null'])
     expect(changed.enum).toEqual(['a', 'b'])
-    expect(() => setSchemaTypes(base(), name.path, ['not-a-bson-type'])).toThrow('Unknown BSON type')
+    expect(() => setSchemaTypes(base(), name.path, ['not-a-bson-type'])).toThrow(
+      'Unknown BSON type'
+    )
   })
 
   it('adds a field inside array object items', () => {

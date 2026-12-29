@@ -113,7 +113,12 @@ export interface ConnectionConfig {
  */
 export interface ConnectionInput extends Omit<
   ConnectionConfig,
-  'hasPassword' | 'hasSshPassword' | 'hasSshPassphrase' | 'hasJumpSshPassphrase' | 'createdAt' | 'updatedAt'
+  | 'hasPassword'
+  | 'hasSshPassword'
+  | 'hasSshPassphrase'
+  | 'hasJumpSshPassphrase'
+  | 'createdAt'
+  | 'updatedAt'
 > {
   /** Create a new connection, inheriting unchanged secrets from this saved connection. */
   copyFromId?: string
@@ -155,7 +160,15 @@ export type ConnectionState = 'disconnected' | 'connecting' | 'connected' | 'err
 
 /** Stable failure categories carried across IPC; UI copy must not parse driver messages. */
 export type FailureKind =
-  'timeout' | 'network' | 'dns' | 'auth' | 'hostkey' | 'cancelled' | 'execution' | 'ipc' | 'unknown'
+  | 'timeout'
+  | 'network'
+  | 'dns'
+  | 'auth'
+  | 'hostkey'
+  | 'cancelled'
+  | 'execution'
+  | 'ipc'
+  | 'unknown'
 
 export interface ConnectionStatus {
   id: string
@@ -223,7 +236,13 @@ export interface UserInfo {
 // Schema analysis / local modeling
 // ---------------------------------------------------------------------------
 
-export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue }
+export type JsonValue =
+  | string
+  | number
+  | boolean
+  | null
+  | JsonValue[]
+  | { [key: string]: JsonValue }
 
 /** MongoDB-flavoured JSON Schema kept as plain JSON for IPC + local storage. */
 export interface MongoJsonSchema {
@@ -542,7 +561,9 @@ export interface CachedResultExportRequest extends ExportOptions, ResultRange {
   source: 'cachedResult'
 }
 
-export type ExportFileRequest = (ExportRequest | CachedResultExportRequest) & { destination: ExportDestination }
+export type ExportFileRequest = (ExportRequest | CachedResultExportRequest) & {
+  destination: ExportDestination
+}
 
 export interface ImportRequest {
   taskId: string
@@ -613,13 +634,23 @@ export const PINE_COLOR_SCHEME_ID = 'pine'
 export type Language = 'system' | 'en' | 'zh-CN' | 'zh-TW'
 
 export type KeyboardShortcutId =
-  'newConnection' | 'newQuery' | 'tabSearch' | 'quickSearch' | 'contextualTabs' | 'resultView' | 'openSettings'
+  | 'newConnection'
+  | 'newQuery'
+  | 'tabSearch'
+  | 'quickSearch'
+  | 'contextualTabs'
+  | 'resultView'
+  | 'openSettings'
 export const RESULT_VIEWS = ['tree', 'json', 'table', 'grid', 'chart'] as const
 export type ResultView = (typeof RESULT_VIEWS)[number]
 
 export function isValidResultViewSelection(value: unknown): value is ResultView[] {
-  return Array.isArray(value) && value.length > 0 && value.length === new Set(value).size
-    && value.every((view) => RESULT_VIEWS.includes(view))
+  return (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.length === new Set(value).size &&
+    value.every((view) => RESULT_VIEWS.includes(view))
+  )
 }
 
 export type TableNestedDisplay = 'inline' | 'grouped' | 'auto'
@@ -713,7 +744,19 @@ export interface UpdateState {
 
 export type ResultPageMode = 'scroll' | 'all'
 export type ResultPageSize = number | ResultPageMode
-export const QUERY_LIMITS: readonly ResultPageSize[] = [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 'scroll', 'all']
+export const QUERY_LIMITS: readonly ResultPageSize[] = [
+  5,
+  10,
+  20,
+  50,
+  100,
+  200,
+  500,
+  1000,
+  2000,
+  'scroll',
+  'all'
+]
 export const QUERY_TIMEOUTS_MS = [0, 10_000, 30_000, 60_000, 300_000] as const
 export const HISTORY_LIMITS = [50, 100, 200, 500, 1000] as const
 

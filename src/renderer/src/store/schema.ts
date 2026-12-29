@@ -8,7 +8,10 @@ export interface SchemaSlice {
   /** Bounded session cache shared by the Schema sidebar and model editor. */
   schemaPanels: Record<string, SchemaPanelState>
 
-  updateSchemaPanel(target: SchemaTarget, patch: Pick<Partial<SchemaPanelState>, 'search' | 'expanded' | 'scrollTop'>): void
+  updateSchemaPanel(
+    target: SchemaTarget,
+    patch: Pick<Partial<SchemaPanelState>, 'search' | 'expanded' | 'scrollTop'>
+  ): void
   loadSchemaModel(target: SchemaTarget): Promise<SchemaModel | null>
   analyzeSchema(target: SchemaTarget): Promise<SchemaModel | null>
   saveSchemaDraft(target: SchemaTarget, draft: MongoJsonSchema): Promise<SchemaModel | null>
@@ -37,9 +40,16 @@ export const createSchemaSlice: StoreSlice<SchemaSlice> = (set, get) => ({
       return model
     } catch (e) {
       if (get().schemaPanels[key]?.owner !== owner) return null
-      set((s) => ({ schemaPanels: patchSchemaPanel(s.schemaPanels, target, { error: errMessage(e) }) }))
+      set((s) => ({
+        schemaPanels: patchSchemaPanel(s.schemaPanels, target, { error: errMessage(e) })
+      }))
       get().notify(
-        appNotice('error', tr('notify.loadSchemaFailed', { error: errMessage(e) }), 'document', 'schema:load')
+        appNotice(
+          'error',
+          tr('notify.loadSchemaFailed', { error: errMessage(e) }),
+          'document',
+          'schema:load'
+        )
       )
       return null
     }
@@ -49,7 +59,9 @@ export const createSchemaSlice: StoreSlice<SchemaSlice> = (set, get) => ({
     const key = schemaPanelKey(target)
     const pending = get().schemaPanels[key]?.analysisRequest
     if (pending) return pending
-    set((s) => ({ schemaPanels: patchSchemaPanel(s.schemaPanels, target, { analyzing: true, error: null }) }))
+    set((s) => ({
+      schemaPanels: patchSchemaPanel(s.schemaPanels, target, { analyzing: true, error: null })
+    }))
     const owner = get().schemaPanels[key].owner
     const analysisRequest = Promise.resolve().then(async () => {
       try {
@@ -64,12 +76,21 @@ export const createSchemaSlice: StoreSlice<SchemaSlice> = (set, get) => ({
         return model
       } catch (e) {
         if (get().schemaPanels[key]?.owner !== owner) return null
-        set((s) => ({ schemaPanels: patchSchemaPanel(s.schemaPanels, target, { error: errMessage(e) }) }))
-        get().notify(appNotice('error', tr('notify.analyzeSchemaFailed', { error: errMessage(e) }), 'document'))
+        set((s) => ({
+          schemaPanels: patchSchemaPanel(s.schemaPanels, target, { error: errMessage(e) })
+        }))
+        get().notify(
+          appNotice('error', tr('notify.analyzeSchemaFailed', { error: errMessage(e) }), 'document')
+        )
         return null
       } finally {
         if (get().schemaPanels[key]?.owner === owner) {
-          set((s) => ({ schemaPanels: patchSchemaPanel(s.schemaPanels, target, { analyzing: false, analysisRequest: undefined }) }))
+          set((s) => ({
+            schemaPanels: patchSchemaPanel(s.schemaPanels, target, {
+              analyzing: false,
+              analysisRequest: undefined
+            })
+          }))
         }
       }
     })
@@ -88,7 +109,9 @@ export const createSchemaSlice: StoreSlice<SchemaSlice> = (set, get) => ({
       get().notify(appNotice('success', tr('notify.schemaSaved'), 'document'))
       return model
     } catch (e) {
-      get().notify(appNotice('error', tr('notify.saveSchemaFailed', { error: errMessage(e) }), 'document'))
+      get().notify(
+        appNotice('error', tr('notify.saveSchemaFailed', { error: errMessage(e) }), 'document')
+      )
       return null
     }
   },
@@ -104,7 +127,9 @@ export const createSchemaSlice: StoreSlice<SchemaSlice> = (set, get) => ({
       get().notify(appNotice('success', tr('notify.schemaOverwritten'), 'document'))
       return model
     } catch (e) {
-      get().notify(appNotice('error', tr('notify.overwriteSchemaFailed', { error: errMessage(e) }), 'document'))
+      get().notify(
+        appNotice('error', tr('notify.overwriteSchemaFailed', { error: errMessage(e) }), 'document')
+      )
       return null
     }
   }

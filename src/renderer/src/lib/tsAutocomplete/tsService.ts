@@ -72,9 +72,18 @@ export function complete(
 // checks would reject valid runtime code. Report unresolved names and members,
 // and attempts to call non-functions, alongside all parser diagnostics.
 const SEMANTIC_ERRORS = new Set([
-  1104, 1105, 1107, 1108, // Invalid continue, break, or return.
-  1155, 2451, 2588, // Uninitialized/redeclared constants and constant assignment.
-  2304, 2339, 2349, 2551, 2552 // Unresolved names/members and non-callable values.
+  1104,
+  1105,
+  1107,
+  1108, // Invalid continue, break, or return.
+  1155,
+  2451,
+  2588, // Uninitialized/redeclared constants and constant assignment.
+  2304,
+  2339,
+  2349,
+  2551,
+  2552 // Unresolved names/members and non-callable values.
 ])
 const MAX_DIAGNOSTICS = 100
 const COLLECTION_RESERVED = new Set(methods.Collection)
@@ -148,31 +157,33 @@ export function diagnose(code: string, context: TsDiagnosticContext): TsDiagnost
   switches.sort((a, b) => a.from - b.from)
   const diagnostics: TsDiagnostic[] = [
     ...service.getSyntacticDiagnostics(MAIN),
-    ...service
-      .getSemanticDiagnostics(MAIN)
-      .filter((item) => {
-        if (!SEMANTIC_ERRORS.has(item.code)) return false
-        if (item.code !== 2339 && item.code !== 2551) return true
-        const member = members.get(item.start!)
-        if (!member) return true
-        // Shell automatically awaits API results, including values assigned to
-        // locals. Only suppress members that exist on the resolved value.
-        const type = checker.getTypeAtLocation(member.expression)
-        const awaited = checker.getAwaitedType(type)
-        const property = awaited && awaited !== type
+    ...service.getSemanticDiagnostics(MAIN).filter((item) => {
+      if (!SEMANTIC_ERRORS.has(item.code)) return false
+      if (item.code !== 2339 && item.code !== 2551) return true
+      const member = members.get(item.start!)
+      if (!member) return true
+      // Shell automatically awaits API results, including values assigned to
+      // locals. Only suppress members that exist on the resolved value.
+      const type = checker.getTypeAtLocation(member.expression)
+      const awaited = checker.getAwaitedType(type)
+      const property =
+        awaited && awaited !== type
           ? checker.getPropertyOfType(awaited, member.name.text)
           : undefined
-        if (property) {
-          const called = ts.isCallExpression(member.parent) && member.parent.expression === member
-          return called && checker.getTypeOfSymbolAtLocation(property, member).getCallSignatures().length === 0
-        }
-        // Non-called Collection properties extend the namespace in Mongosh's
-        // proxy, e.g. db.system.views refers to the collection system.views.
+      if (property) {
+        const called = ts.isCallExpression(member.parent) && member.parent.expression === member
         return (
-          collectionPath(member) === undefined ||
-          (ts.isCallExpression(member.parent) && member.parent.expression === member)
+          called &&
+          checker.getTypeOfSymbolAtLocation(property, member).getCallSignatures().length === 0
         )
-      })
+      }
+      // Non-called Collection properties extend the namespace in Mongosh's
+      // proxy, e.g. db.system.views refers to the collection system.views.
+      return (
+        collectionPath(member) === undefined ||
+        (ts.isCallExpression(member.parent) && member.parent.expression === member)
+      )
+    })
   ]
     .filter((item) => item.start !== undefined)
     .slice(0, MAX_DIAGNOSTICS)
@@ -189,7 +200,8 @@ export function diagnose(code: string, context: TsDiagnosticContext): TsDiagnost
     })
   const names = new Set(context.collections ?? [])
   const checkCollection = (node: ts.Node, name: string): void => {
-    if (context.collections === null || names.has(name) || diagnostics.length >= MAX_DIAGNOSTICS) return
+    if (context.collections === null || names.has(name) || diagnostics.length >= MAX_DIAGNOSTICS)
+      return
     let database: string | undefined = context.database
     for (const command of switches) {
       if (command.from >= node.getStart(source)) break
@@ -210,7 +222,8 @@ export function diagnose(code: string, context: TsDiagnosticContext): TsDiagnost
       ts.isPropertyAccessExpression(node) &&
       collectionPath(node) !== undefined &&
       !(
-        ts.isPropertyAccessExpression(node.parent) && collectionPath(node.parent) !== undefined &&
+        ts.isPropertyAccessExpression(node.parent) &&
+        collectionPath(node.parent) !== undefined &&
         !(ts.isCallExpression(node.parent.parent) && node.parent.parent.expression === node.parent)
       ) &&
       !(ts.isCallExpression(node.parent) && node.parent.expression === node)
