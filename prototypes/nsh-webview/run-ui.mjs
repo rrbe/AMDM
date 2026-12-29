@@ -29,9 +29,9 @@ export async function runWebView(home, scenario, { iterations, backup }) {
       join(runtime, 'credential-key.cjs'),
       'module.exports = async () => Buffer.alloc(32, 1);'
     )
-    const picker = 'return FileDialog.openFile(options);'
+    const picker = 'FileDialog.openFile(options)'
     assert.ok(entry.includes(picker))
-    entry = entry.replace(picker, () => 'return ' + JSON.stringify(backup) + ';')
+    entry = entry.replace(picker, () => JSON.stringify(backup))
   }
   const handler = 'onMessage={titleBar}'
   assert.ok(entry.includes(handler))
