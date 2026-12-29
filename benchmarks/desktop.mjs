@@ -69,7 +69,15 @@ try {
   await mongo.connect()
   await seedBenchmark(mongo)
   await mkdir(profile, { recursive: true })
-  const config = { language: 'en', theme: 'dark', automaticUpdateChecks: false, confirmBeforeQuit: false }
+  // Keep field39 at the right edge even on narrow desktops. Alphabetical
+  // sorting puts field4 through field9 after it and can virtualize it away.
+  const config = {
+    language: 'en',
+    theme: 'dark',
+    resultFieldSort: 'natural',
+    automaticUpdateChecks: false,
+    confirmBeforeQuit: false,
+  }
   await writeFile(join(profile, 'settings.json'), JSON.stringify({ version: 1, settings: config }))
   await writeFile(
     join(profile, 'connections.json'),
