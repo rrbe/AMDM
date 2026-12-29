@@ -71,11 +71,14 @@ async function openDesktop(t, dir) {
         headers,
         body: JSON.stringify(args),
       });
+      assert.equal(response.status, 200, args[0] + " HTTP " + response.status);
       const body = await response.json();
       assert.equal(body.error, undefined, JSON.stringify(body));
       return body.value;
     },
     async close() {
+      // Keep the event stream alive for the window lifetime, including across GC.
+      await events.body.cancel();
       child.stdin.end();
       assert.deepEqual(await exit, [0, null], logs);
       assert.doesNotMatch(logs, /Worker unavailable/);

@@ -56,20 +56,22 @@ connection transfer, shutdown and profile persistence. Tests supply picker
 paths over the host pipe and use a disposable key provider for the credential
 round trip.
 
+Keep the desktop unlocked and the window visible during the UI test.
+WKWebView can suspend animation frames while the screen is locked.
 The UI test runs the packaged renderer and Node runtime in an isolated NSH
 test host. It checks the dark editor, Explorer navigation, a query entered in
 CodeMirror, result views, scrolling, pagination and opening the settings window.
 See the [desktop benchmark](../../benchmarks/README.md#desktop-comparison)
 for repeated measurements on both hosts.
 
-The initial macOS comparison used AMDM 26.12.3, Electron 44.9.1, Node 26.15.1 and
+The macOS comparison used AMDM 26.12.3, Electron 44.9.1, Node 26.15.1 and
 NSH 0.11.1 with a tailored runner on Apple silicon. Both ZIPs used `ditto -c -k --keepParent`.
 App sizes sum logical file sizes.
 
 | Artifact |   Electron |        NSH | Reduction |
 | -------- | ---------: | ---------: | --------: |
-| App      | 329.34 MiB | 190.55 MiB |     42.1% |
-| ZIP      | 130.81 MiB |  59.54 MiB |     54.5% |
+| App      | 329.34 MiB | 183.20 MiB |     44.4% |
+| ZIP      | 130.81 MiB |  58.58 MiB |     55.2% |
 
 ## Updates
 
