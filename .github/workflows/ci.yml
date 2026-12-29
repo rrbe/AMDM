@@ -47,10 +47,10 @@ jobs:
       # mongodb-memory-server's postinstall is intentionally not allowed
       # (allowBuilds); it would otherwise try to download mongod.
       - name: Install
-        run: pnpm install --frozen-lockfile
+        run: pnpm install -r --frozen-lockfile
 
       - name: Typecheck
-        run: pnpm typecheck
+        run: pnpm typecheck && pnpm typecheck:electron
 
       - name: Unit + contract tests
         run: pnpm test:unit
@@ -59,7 +59,7 @@ jobs:
         run: pnpm test:integration
 
       - name: Production build
-        run: pnpm build
+        run: pnpm build:electron
 
       - name: Web production build
         run: pnpm build:web
@@ -138,11 +138,14 @@ jobs:
         run: |
           curl --fail --location --max-time 120 -o cli https://github.com/longbridge/nsh/releases/download/v0.11.1/${{ matrix.archive }}
           node -e "require('assert').equal(require('crypto').hash('sha256',require('fs').readFileSync('cli')), '${{ matrix.sha256 }}')"
-          if [[ "$RUNNER_OS" == Windows ]]; then tar.exe -xf cli; else tar -xzf cli; fi
+          if [[ "$RUNNER_OS" == Windows ]]; then python -m zipfile -e cli .; else tar -xzf cli; fi
           echo "$RUNNER_TEMP/nsh/bin" >> "$GITHUB_PATH"
       - run: pnpm install --frozen-lockfile
       - name: Build and verify NSH
         run: |
+          for package in electron electron-builder electron-updater electron-vite; do
+            test ! -e "node_modules/$package"
+          done
           # Use the release's prebuilt host independently of the runner's Rust toolchain.
           PATH="$(dirname "$(command -v node)"):$(dirname "$(command -v nsh)"):/usr/bin:/bin:/usr/sbin:/sbin" node prototypes/nsh-webview/build.mjs
           pnpm exec tsc -p out/nsh
@@ -159,9 +162,10 @@ jobs:
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
         run: |
+          pnpm install -r --frozen-lockfile
           pnpm exec install-electron
           pnpm prepare:sparkle
-          pnpm build
+          pnpm build:electron
           pnpm package:dir
       - name: Verify Electron and NSH profile compatibility
         if: runner.os == 'macOS'

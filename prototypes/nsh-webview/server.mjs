@@ -55,10 +55,12 @@ const origin = "http://" + host;
 const token = randomBytes(32).toString("hex");
 const cookie = "amdm=" + randomBytes(32).toString("hex");
 
+let nextOwnerId = 0;
 function subscribe(id, res) {
   if (windows.has(id) || windows.size >= 2) return res.writeHead(409).end();
   const sender = Object.assign(new EventEmitter(), {
-    id,
+    id: ++nextOwnerId,
+    page: id,
     isDestroyed: () => res.destroyed || res.writableEnded,
     send: (channel, data) =>
       res.write("data: " + JSON.stringify([channel, data]) + "\n\n"),

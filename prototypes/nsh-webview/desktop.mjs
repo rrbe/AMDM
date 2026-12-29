@@ -49,14 +49,24 @@ export const safeStorage = {
   },
 };
 
+/**
+ * @typedef {import('node:events').EventEmitter & {
+ *   id: number, page: string, isDestroyed(): boolean, send(channel: string, data: unknown): void
+ * }} WebContents
+ * @typedef {{webContents: WebContents, isDestroyed(): boolean}} BrowserWindow
+ * @typedef {{title?: string, defaultPath?: string, properties: string[], filters?: {name: string, extensions: string[]}[]}} OpenDialogOptions
+ * @typedef {{type: string, title: string, message: string, detail: string, buttons: string[], defaultId: number, cancelId: number, noLink: boolean}} MessageBoxOptions
+ */
+/** @type {Map<string, BrowserWindow>} */
 export const windows = new Map();
 export const handlers = new Map();
 export const ipcMain = {
+  /** @param {(event: {sender: WebContents}, ...args: any[]) => unknown} handler */
   handle: (channel, handler) => handlers.set(channel, handler),
 };
 export const BrowserWindow = {
   getAllWindows: () => Array.from(windows.values()),
-  fromWebContents: (sender) => windows.get(sender.id),
+  fromWebContents: (sender) => windows.get(sender.page) ?? null,
   getFocusedWindow: () => null,
 };
 
@@ -89,6 +99,7 @@ export function native(method, options) {
 }
 
 export const dialog = {
+  /** @returns {Promise<{canceled: boolean, filePaths: string[]}>} */
   async showOpenDialog(...args) {
     const { properties, title, filters, defaultPath } = args.at(-1);
     const folder = properties.includes("openDirectory");

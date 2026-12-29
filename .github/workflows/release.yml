@@ -82,7 +82,7 @@ jobs:
       # allowBuilds 放行了 electron + esbuild,这里需要它们的二进制来打包。
       # mongodb-memory-server 的 postinstall 仍被拦截(不会联网下载 mongod)。
       - name: Install
-        run: pnpm install --frozen-lockfile
+        run: pnpm install -r --frozen-lockfile
 
       # 强约束:tag(去掉前导 v)必须等于 package.json 的 version,否则产物版本会与
       # Release tag 漂移。漂移时直接快速失败,提示用 `pnpm version` 先 bump。
@@ -105,7 +105,7 @@ jobs:
         shell: bash
         run: |
           if [ "${{ matrix.platform }}" = "mac" ]; then pnpm prepare:sparkle; fi
-          pnpm run build
+          pnpm run build:electron
           pnpm exec electron-builder --${{ matrix.platform }} --publish never
 
       - name: Verify macOS ad-hoc signature
