@@ -117,7 +117,6 @@ function SearchableSelectInner<T extends string, Multiple extends boolean = fals
                 aria-hidden
               />
               <Combobox.Input
-                autoCorrect="off"
                 ref={inputRef}
                 placeholder={placeholder}
                 aria-label={placeholder}
