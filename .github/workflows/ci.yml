@@ -115,7 +115,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Build and verify NSH
         run: |
-          pnpm build:nsh
+          # Exercise the pinned prebuilt host, independently of the runner's Rust toolchain.
+          PATH="$(dirname "$(command -v node)"):$RUNNER_TEMP/nsh/bin:/usr/bin:/bin:/usr/sbin:/sbin" node prototypes/nsh-webview/build.mjs
           pnpm exec tsc -p out/nsh
           codesign --verify --deep --strict "dist/nsh/AMDM Desktop Preview.app"
       - name: Test packaged Node runtime and WKWebView
@@ -127,6 +128,8 @@ jobs:
           pnpm exec install-electron
           pnpm build
           pnpm package:dir
+      - name: Verify Electron and NSH profile compatibility
+        run: pnpm test:packaged --nsh
       - name: Measure desktop interactions
         run: |
           pnpm bench:desktop --host nsh

@@ -64,6 +64,12 @@ CodeMirror, result views, scrolling, pagination and opening the settings window.
 See the [desktop benchmark](../../benchmarks/README.md#desktop-comparison)
 for repeated measurements on both hosts.
 
+With both packaged apps available, run `pnpm test:packaged --nsh` to open the
+same temporary profile in sequence. Electron writes settings, a passwordless
+connection, saved queries, history and a Schema draft. WKWebView reads them
+through the NSH bridge and the test compares all five values. This check
+leaves the installed apps' profiles and Keychain items untouched.
+
 The macOS comparison used AMDM 26.12.3, Electron 44.9.1, Node 26.15.1 and
 NSH 0.11.1 with a tailored runner on Apple silicon. Both ZIPs used `ditto -c -k --keepParent`.
 App sizes sum logical file sizes.

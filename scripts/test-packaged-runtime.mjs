@@ -14,7 +14,9 @@ const diagnostics = join(root, 'dist', 'runtime-validation')
 assert.equal(JSON.parse(await readFile(join(root, 'package.json'), 'utf8')).type, 'module')
 await mkdir(diagnostics, { recursive: true })
 
-const profile = await mkdtemp(join(tmpdir(), 'amdm-esm-ci-'))
+const verifyNsh = process.argv.includes('--nsh')
+const home = await mkdtemp(join(tmpdir(), 'amdm-esm-ci-'))
+const profile = verifyNsh ? join(home, 'Library/Application Support/AMDM Preview') : home
 let replicaSet, mongo, application
 const debuggers = []
 const report = { platform: process.platform, arch: process.arch }
@@ -154,6 +156,25 @@ try {
     .filter(event => event.method === 'Runtime.exceptionThrown')
   assert.deepEqual(report.exceptions, [])
   assertRuntimeHealthy(debuggers, application)
+  if (verifyNsh) {
+    const { runWebView } = await import('../prototypes/nsh-webview/run-ui.mjs')
+    // Use exactly the same disposable profile, with only one writer at a time.
+    const saved = await renderer.evaluate(`(async () => {
+      const target = { connectionId: 'esm-ci', database: 'esm_ci', collection: 'items' }
+      await window.api.settings.update({ theme: 'dark', language: 'en' })
+      await window.api.queries.save({ ...target, name: 'Items', code: 'db.items.find()' })
+      await window.api.schemas.analyze(target)
+      await window.api.schemas.saveDraft(target, { bsonType: 'object', required: ['n'] })
+      return (${readProfile})()
+    })()`)
+    assert.ok(saved.history.length && saved.queries.length && saved.connections.length)
+    assert.deepEqual(saved.schema.draft.required, ['n'])
+    for (const client of debuggers) client.close()
+    await application.stop()
+    const reopened = await runWebView(home, readProfile)
+    assert.deepEqual(reopened, saved)
+    report.nshProfile = true
+  }
   console.log(JSON.stringify(report, null, 2))
 } finally {
   for (const client of debuggers) client.close()
@@ -162,5 +183,18 @@ try {
   await writeFile(join(diagnostics, 'report.json'), JSON.stringify(report, null, 2))
   await mongo?.close()
   await replicaSet?.stop()
-  await rm(profile, { recursive: true, force: true })
+  await rm(home, { recursive: true, force: true })
+}
+
+// Executed in both renderers, using the shared public desktop contract.
+async function readProfile() {
+  const { api } = window
+  const target = { connectionId: 'esm-ci', database: 'esm_ci', collection: 'items' }
+  return {
+    settings: await api.settings.get(),
+    connections: await api.connections.list(),
+    history: await api.history.list(),
+    queries: await api.queries.list(),
+    schema: await api.schemas.get(target),
+  }
 }
