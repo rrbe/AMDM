@@ -1,9 +1,12 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "jsPlugins": ["./scripts/oxlint/input.mjs"],
   "categories": {
     "correctness": "warn"
   },
   "rules": {
+    "amdm/no-spellcheck": "error",
+    "amdm/no-autocorrect": "error",
     "no-unused-vars": [
       "warn",
       {

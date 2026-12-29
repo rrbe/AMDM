@@ -92,6 +92,15 @@ test(
         renderer,
         '!!document.querySelector(".cm-content") && !!document.querySelector(".side-foot-version")?.textContent.trim()'
       )
+      const fields =
+        await renderer.evaluate(`['.explorer-search input', '.cm-content'].map(selector => {
+        const field = document.querySelector(selector)
+        return { selector, spellcheck: field.spellcheck, autocorrect: field.getAttribute('autocorrect') }
+      })`)
+      for (const field of fields) {
+        assert.equal(field.spellcheck, false, field.selector)
+        assert.equal(field.autocorrect, 'off', field.selector)
+      }
       await delay(1500)
       const initial = renderer.events
         .filter((e) => e.method === 'Network.responseReceived')
