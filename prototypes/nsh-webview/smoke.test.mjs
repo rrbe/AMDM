@@ -40,6 +40,7 @@ async function openDesktop(t, dir) {
       openFile: join(dir, "items.json"),
       saveFile: join(dir, "items.json"),
       openFolder: dir,
+      update: true,
     }[method];
     assert.ok(result, method);
     child.stdin.write(JSON.stringify({ id, result }) + "\n");
@@ -86,6 +87,23 @@ async function openDesktop(t, dir) {
     },
   };
 }
+
+test("manual and automatic checks follow the packaged update feed", async (t) => {
+  const dir = await isolatedRuntime(t);
+  const { call, close } = await openDesktop(t, dir);
+  const state = await call("updates:getState");
+  const built = JSON.parse(await readFile("out/nsh/nsh.json", "utf8"));
+  assert.equal(state.available, Boolean(built.updater?.publicKey));
+  assert.equal(await call("updates:check"), state.available);
+  const enabled = await call("updates:setAutomaticChecks", true);
+  assert.equal(enabled.automaticallyChecksForUpdates, state.available);
+  await call("updates:setAutomaticChecks", false);
+  await close();
+  const reopened = await openDesktop(t, dir);
+  const saved = await reopened.call("updates:getState");
+  assert.equal(saved.automaticallyChecksForUpdates, false);
+  await reopened.close();
+});
 
 test(
   "packaged desktop connects through SSH, imports, queries, exports and reopens its profile",

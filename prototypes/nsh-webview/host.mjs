@@ -1,7 +1,8 @@
-import { cp, readFile, writeFile } from "node:fs/promises";
+import { cp, writeFile } from "node:fs/promises";
 import { delimiter, join, resolve } from "node:path";
 
 import { nodeName } from "./platform.mjs";
+import pkg from "../../package.json" with { type: "json" };
 import configFile from "./nsh.json" with { type: "json" };
 
 const source = import.meta.dirname;
@@ -19,7 +20,10 @@ export const nshEnv = {
 };
 
 export async function stageHost(stage, local) {
-  const config = JSON.parse(await readFile(join(source, "nsh.json"), "utf8"));
+  const config = structuredClone(configFile);
+  config.version = pkg.version;
+  const publicKey = process.env.NSH_UPDATE_PUBLIC_KEY?.trim();
+  if (!local && publicKey) config.updater = { github: "rrbe/AMDM", publicKey };
   // Development hosts serve assets over HTTP. Only grant execution of the
   // local runtime used by this host, never paths supplied by a WebView.
   if (local) {

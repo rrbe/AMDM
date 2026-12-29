@@ -41,6 +41,7 @@ interface Request {
     buttons: string[];
     cancelId: number;
     quiet: boolean;
+    locale?: string;
   };
 }
 
@@ -152,7 +153,7 @@ function App() {
         return action == null ? options.cancelId : Number(action);
       }
       case "update":
-        await promptForUpdate({ quiet: options.quiet });
+        await promptForUpdate({ quiet: options.quiet, locale: options.locale });
         return true;
     }
   }
@@ -160,7 +161,6 @@ function App() {
     const message = JSON.parse(line);
     if (message.method === "ready") {
       ready.set(message);
-      if (message.checkUpdates) void promptForUpdate({ quiet: true });
     } else if (message.method === "quit") void finish(message.confirm);
     else
       void handle(message).then(

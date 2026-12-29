@@ -180,6 +180,5 @@ console.log(
     method: "ready",
     origin,
     token,
-    checkUpdates: __HAS_FEED__ && settingsStore.get().automaticUpdateChecks,
   }),
 );

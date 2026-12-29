@@ -24,6 +24,7 @@ allowBuilds:
   mongodb-memory-server: false
   os-dns-native: false
   ssh2: false
+  win-export-certificate-and-key: false
 
 patchedDependencies:
   exceljs@4.4.0: patches/exceljs@4.4.0.patch
