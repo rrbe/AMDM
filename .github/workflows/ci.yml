@@ -84,3 +84,58 @@ jobs:
           name: e2e-smoke-${{ runner.os }}-${{ runner.arch }}
           path: dist/e2e-validation/smoke-shell/
           if-no-files-found: ignore
+
+  nsh:
+    name: NSH desktop (macOS arm64)
+    runs-on: macos-15
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      MONGOMS_VERSION: 8.2.1
+      MONGOMS_DOWNLOAD_DIR: ${{ github.workspace }}/.cache/mongodb-binaries
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/cache@v6
+        with:
+          path: ${{ env.MONGOMS_DOWNLOAD_DIR }}
+          key: mongodb-${{ runner.os }}-${{ runner.arch }}-8.2.1
+      - name: Install NSH CLI
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --location --max-time 120 -o nsh.tar.gz https://github.com/longbridge/nsh/releases/download/v0.11.1/nsh-macos-arm64.tar.gz
+          echo 'd9256eac09a4ace10a65efadf1b0251a7bd8da655676c7fa828d42bcad7ecbbd  nsh.tar.gz' | shasum -a 256 -c -
+          tar -xzf nsh.tar.gz
+          echo "$PWD/nsh/bin" >> "$GITHUB_PATH"
+      - run: pnpm install --frozen-lockfile
+      - name: Build and verify NSH
+        run: |
+          pnpm build:nsh
+          pnpm exec tsc -p out/nsh
+          codesign --verify --deep --strict "dist/nsh/AMDM Desktop Preview.app"
+      - name: Test packaged Node runtime and WKWebView
+        run: pnpm test:nsh
+      - name: Package Electron for comparison
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+        run: |
+          pnpm exec install-electron
+          pnpm build
+          pnpm package:dir
+      - name: Measure desktop interactions
+        run: |
+          pnpm bench:desktop --host nsh
+          pnpm bench:desktop --host electron
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: desktop-macos-${{ runner.arch }}
+          path: |
+            dist/e2e-validation/nsh/
+            dist/benchmarks/desktop-*/
+          if-no-files-found: ignore
