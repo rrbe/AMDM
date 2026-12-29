@@ -208,10 +208,10 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
   const [previewResources, setPreviewResources] = useState(editing?.previewResources ?? true)
   const [cdnPrefix, setCdnPrefix] = useState(editing?.cdnPrefix ?? '')
   const [defaultDatabase, setDefaultDatabase] = useState(editing?.defaultDatabase ?? '')
-  const [readPreference, setReadPreference] = useState(() => splitConnectionOptions(editing?.options).readPreference)
-  const [customOptions, setCustomOptions] = useState<OptionRow[]>(() =>
-    optionRows(splitConnectionOptions(editing?.options).custom)
-  )
+  const [initialOptions] = useState(() => splitConnectionOptions(editing?.options))
+  const [readPreference, setReadPreference] = useState(initialOptions.readPreference)
+  const [directConnection, setDirectConnection] = useState(initialOptions.directConnection)
+  const [customOptions, setCustomOptions] = useState<OptionRow[]>(() => optionRows(initialOptions.custom))
 
   // ---- Auth ----
   const [username, setUsername] = useState(editing?.auth.username ?? '')
@@ -321,6 +321,7 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
       setAllowInvalid(p.tlsAllowInvalid)
       const parsedOptions = splitConnectionOptions(p.extraOptions)
       setReadPreference(parsedOptions.readPreference)
+      setDirectConnection(parsedOptions.directConnection)
       setCustomOptions(optionRows(parsedOptions.custom))
       setFromError(null)
       setFromText('')
@@ -340,7 +341,17 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
   const hasPasswordAuth = authType === 'scram' && !!username.trim()
   const host = useMemo(() => (useSrv ? srvHost.trim() : formatConnectionMembers(members)), [useSrv, srvHost, members])
   const membersValid = useMemo(() => connectionMembersAreValid(members), [members])
-  const options = useMemo(() => buildConnectionOptions(readPreference, customOptions), [readPreference, customOptions])
+  const loadBalanced = customOptions.some(({ key, value }) =>
+    key.trim().toLowerCase() === 'loadbalanced' && value.trim() === 'true'
+  )
+  const canConnectDirectly = !useSrv && members.length === 1 && !loadBalanced
+  const direct = canConnectDirectly && directConnection
+  const duplicateDirect = customOptions.some(({ key }) => key.trim().toLowerCase() === 'directconnection')
+  const options = useMemo(
+    () => buildConnectionOptions(readPreference, direct, customOptions),
+    [readPreference, direct, customOptions]
+  )
+  const submitDisabled = !host || (!useSrv && !membersValid) || !!sshError || !!authError || duplicateDirect
 
   const refreshToUri = async (includePassword: boolean): Promise<void> => {
     setToBuilding(true)
@@ -577,6 +588,7 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
             type="button"
             variant="ghost"
             size="sm"
+            disabled={duplicateDirect}
             onClick={(event) => {
               urlReturnFocusRef.current = event.currentTarget
               openToUrl()
@@ -604,7 +616,7 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
         <>
           <Button
             busy={testing}
-            disabled={!host.trim() || (!useSrv && !membersValid) || !!sshError || !!authError}
+            disabled={submitDisabled}
             onClick={() => void runTest()}
           >
             {tFn('connection.action.test')}
@@ -644,7 +656,7 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
           <Button
             variant="primary"
             busy={saving}
-            disabled={!host.trim() || (!useSrv && !membersValid) || !!sshError || !!authError}
+            disabled={submitDisabled}
             onClick={() => void submit()}
           >
             {tFn('connection.action.save')}
@@ -718,8 +730,26 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
                 </Button>
               )}
             </div>
-            <div className="form-row">
+            <div className="form-row flex flex-wrap items-center gap-x-6 gap-y-2">
               <Checkbox checked={useSrv} onCheckedChange={setUseSrv} label={tFn('connection.general.useSrv')} />
+              <Tooltip
+                content={tFn(
+                  sshEnabled
+                    ? 'connection.general.directConnectionSsh'
+                    : canConnectDirectly
+                      ? 'connection.general.directConnectionHint'
+                      : 'connection.general.directConnectionUnavailable'
+                )}
+              >
+                <span className="inline-flex">
+                  <Checkbox
+                    checked={sshEnabled || direct}
+                    disabled={sshEnabled || !canConnectDirectly}
+                    onCheckedChange={setDirectConnection}
+                    label={tFn('connection.general.directConnection')}
+                  />
+                </span>
+              </Tooltip>
             </div>
 
             {useSrv ? (
@@ -856,6 +886,9 @@ export function ConnectionForm({ editing, copyFromId, onClose }: ConnectionFormP
                   {tFn('connection.general.addOption')}
                 </Button>
               </div>
+              {duplicateDirect && (
+                <div className="text-[12px] text-destructive">{tFn('connection.general.directConnectionDuplicate')}</div>
+              )}
               <div className="overflow-visible">
                 <div className="-m-[3px] max-h-[157px] overflow-y-auto scroll-pb-[3px] scroll-pt-7 p-[3px]">
                   {customOptions.length > 0 && (

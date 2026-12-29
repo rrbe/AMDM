@@ -299,6 +299,7 @@ export function SettingsWindow({ onClose }: { onClose?: () => void }): React.JSX
             aria-hidden
           />
           <input
+            autoCorrect="off"
             type="search"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}

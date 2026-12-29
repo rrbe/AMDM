@@ -459,6 +459,7 @@ export function SchemaModelModal({ target, onClose }: Props): React.JSX.Element 
                 <StructuredEditor schema={draft} onChange={applyDraft} onError={setError} />
               ) : (
                 <textarea
+                  autoCorrect="off"
                   className="min-h-0 flex-1 resize-none rounded-[var(--radius-control)] border border-[var(--separator)] bg-[var(--surface-control)] p-3 font-mono text-[12px] leading-5 text-foreground outline-none focus:border-[var(--separator-strong)] focus:[outline:3px_solid_var(--focus-soft)]"
                   spellCheck={false}
                   value={jsonText}
