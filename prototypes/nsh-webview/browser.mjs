@@ -1,4 +1,4 @@
-// The shared preload supplies the only API exposed to React.
+import { createDesktopApi } from "../../src/preload/desktopApi";
 const page = crypto.randomUUID();
 const listeners = new EventTarget();
 const events = new EventSource("/events/" + page);
@@ -30,27 +30,17 @@ async function invoke(channel, ...args) {
   if (error) throw new Error(error);
   return value;
 }
-const callbacks = new WeakMap();
-export const ipcRenderer = {
+window.api = createDesktopApi({
   invoke,
   send: (...args) => {
     void invoke(...args).catch(console.error);
   },
-  on(channel, fn) {
-    const cb = (e) => fn(e, e.detail);
-    callbacks.set(fn, cb);
-    listeners.addEventListener(channel, cb);
+  subscribe(channel, listener) {
+    const notify = (event) => listener(event.detail);
+    listeners.addEventListener(channel, notify);
+    return () => listeners.removeEventListener(channel, notify);
   },
-  removeListener(channel, fn) {
-    listeners.removeEventListener(channel, callbacks.get(fn));
-    callbacks.delete(fn);
-  },
-};
-export const contextBridge = {
-  exposeInMainWorld(name, api) {
-    window[name] = api;
-  },
-};
+});
 
 // WKWebView leaves Electron's draggable regions to the native host.
 function dragRegion(target) {

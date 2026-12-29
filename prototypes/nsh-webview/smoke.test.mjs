@@ -9,15 +9,12 @@ import { createInterface } from "node:readline";
 import test from "node:test";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import ssh2 from "ssh2";
+import { packagedRuntime } from "./host.mjs";
 
 async function isolatedRuntime(t) {
   const dir = await mkdtemp(join(tmpdir(), "amdm-nsh-test-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
-  await cp(
-    "dist/nsh/AMDM Desktop Preview.app/Contents/Resources/nsh/assets/runtime",
-    join(dir, "runtime"),
-    { recursive: true },
-  );
+  await cp(packagedRuntime, join(dir, "runtime"), { recursive: true });
   return dir;
 }
 

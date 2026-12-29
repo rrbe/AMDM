@@ -5,6 +5,7 @@ import { createServer } from "node:http";
 import { join } from "node:path";
 import { serveStatic } from "../../src/web/server";
 import { IPC } from "../../src/shared/ipc";
+import { registerUpdatesIpc } from "./updates.mjs";
 import { registerIpc } from "../../src/main/ipc/registerIpc";
 import { connectionStore } from "../../src/main/store/connectionStore";
 import { queryStore } from "../../src/main/store/queryStore";
@@ -40,6 +41,7 @@ if (
 registerIpc(() => {
   void native("settings").catch(console.error);
 });
+registerUpdatesIpc();
 handlers.set(IPC.appWorkspaceChanged, (event, hasContent) => {
   event.sender.hasContent = hasContent === true;
 });

@@ -7,6 +7,10 @@
 - pnpm v12 blocks dependency build scripts by default. When adding a package that compiles native code or downloads a binary, review and update `allowBuilds`.
 - Documentation must reference scripts that exist in the current `package.json#scripts`. Check Markdown and workflows whenever a script is added, renamed, or removed.
 
+## NSH desktop preview
+
+On macOS, use `pnpm dev:nsh` for the native preview. See the [NSH guide](../prototypes/nsh-webview/README.md) for prerequisites, `pnpm build:nsh` and `pnpm test:nsh`. Use the [desktop benchmark](../benchmarks/README.md#desktop-comparison) to compare interaction timings with packaged Electron.
+
 ## Running tests locally
 
 Use the [validation table](#validation-by-change-type) to select checks. Test files are outside the application tsconfig. When running a single integration file that uses Mongosh, build the runtime first because direct Vitest invocations skip the package pre-script:

@@ -9,6 +9,7 @@ import {
 } from "nsh/desktop";
 import { promptForUpdate } from "nsh/updater";
 import { spawn } from "process";
+import { runtime } from "./runtime";
 
 interface Session {
   origin: string;
@@ -69,7 +70,7 @@ function App() {
   const ready = signal<Session>();
   const failure = signal("");
   Application.setQuitMode("explicit");
-  const server = spawn("asset:/runtime/node", ["asset:/runtime/server.js"], {
+  const server = spawn(runtime.node, [runtime.server], {
     lines: true,
     stdin: "pipe",
   });

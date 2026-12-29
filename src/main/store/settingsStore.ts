@@ -1,7 +1,7 @@
 import { writeJson } from './writeJson'
 import { readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { app } from 'electron'
+import { app } from '#desktop'
 import { DEFAULT_SETTINGS, isValidResultViewSelection, type AppSettings } from '../../shared/types'
 
 interface SettingsFile {

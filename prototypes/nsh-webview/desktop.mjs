@@ -15,7 +15,6 @@ export const app = {
   getPath: (name) =>
     name === "downloads" ? join(homedir(), "Downloads") : profile,
   getLocale: () => Intl.DateTimeFormat().resolvedOptions().locale,
-  isPackaged: false, // Sparkle belongs to the Electron bundle.
 };
 
 let key;

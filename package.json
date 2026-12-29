@@ -6,11 +6,20 @@
   "author": "shawn",
   "license": "GPL-3.0-only",
   "type": "module",
+  "imports": {
+    "#desktop": {
+      "nsh": "./prototypes/nsh-webview/desktop.mjs",
+      "default": "./src/main/electronDesktop.ts"
+    }
+  },
   "packageManager": "pnpm@12.31.0",
   "scripts": {
     "predev": "install-electron",
     "dev": "electron-vite dev --watch",
     "start": "electron-vite preview",
+    "dev:nsh": "node prototypes/nsh-webview/build.mjs --dev",
+    "build:nsh": "node prototypes/nsh-webview/build.mjs",
+    "test:nsh": "node --test prototypes/nsh-webview/smoke.test.mjs && node benchmarks/desktop.mjs --host nsh --iterations 1 --output dist/e2e-validation/nsh",
     "build": "electron-vite build",
     "build:mongosh-runtime": "node scripts/build-mongosh-runtime.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.node.json --composite false && tsc --noEmit -p tsconfig.web.json --composite false",
@@ -22,6 +31,7 @@
     "test:packaged": "node scripts/test-packaged-runtime.mjs",
     "test:e2e": "node --test --test-concurrency=1 test/e2e/*.test.mjs",
     "test:e2e:smoke": "node --test --test-concurrency=1 test/e2e/smoke.test.mjs",
+    "bench:desktop": "node benchmarks/desktop.mjs",
     "bench:build": "node benchmarks/build.mjs",
     "bench:runtime": "node benchmarks/runtime.mjs",
     "bench:search": "node benchmarks/quick-search.mjs",

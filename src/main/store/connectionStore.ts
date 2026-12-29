@@ -2,7 +2,7 @@ import { writeJson } from './writeJson'
 import { randomUUID } from 'node:crypto'
 import { readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { app, safeStorage } from 'electron'
+import { app, safeStorage } from '#desktop'
 import type { ConnectionConfig, ConnectionInput } from '../../shared/types'
 
 interface StoredSecrets {

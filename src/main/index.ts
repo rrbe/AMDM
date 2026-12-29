@@ -9,6 +9,8 @@ import { windowStateStore } from './store/windowStateStore'
 import { resolveWindowBounds } from './store/windowStateCore'
 import { registerAppLifecycle, trackMainWindow } from './appLifecycle'
 import { registerIpc } from './ipc/registerIpc'
+import { registerUpdatesIpc } from './ipc/registerUpdatesIpc'
+import { updateSparkleLanguage } from './sparkle'
 import { startUpdates } from './updater'
 import { bringWindowToFront } from './windowOpenCore'
 
@@ -178,7 +180,8 @@ app.whenReady().then(() => {
   schemaStore.init()
   windowStateStore.init()
   registerAppLifecycle()
-  registerIpc(openSettingsWindow)
+  registerIpc(openSettingsWindow, updateSparkleLanguage)
+  registerUpdatesIpc()
   createWindow()
   startUpdates()
 
