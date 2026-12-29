@@ -10,6 +10,7 @@ import { MongoMemoryReplSet } from 'mongodb-memory-server'
 import { benchmarkConnection, seedBenchmark } from './fixture.mjs'
 import { environmentMetadata, statistics, writeReport } from './report.mjs'
 import { desktopScenario } from './desktop-scenario.mjs'
+import { isolatedEnv, profilePath } from '../prototypes/nsh-webview/platform.mjs'
 import { packagedRuntime } from '../prototypes/nsh-webview/host.mjs'
 import { runWebView } from '../prototypes/nsh-webview/run-ui.mjs'
 
@@ -58,7 +59,7 @@ async function runElectron(profile) {
 }
 
 const home = await mkdtemp(join(tmpdir(), 'amdm-desktop-bench-'))
-const profile = join(home, 'Library/Application Support/AMDM Preview')
+const profile = profilePath(home, isolatedEnv(home))
 let replicaSet, mongo
 try {
   replicaSet = await MongoMemoryReplSet.create({

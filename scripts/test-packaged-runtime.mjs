@@ -9,6 +9,8 @@ import {
   assertRuntimeHealthy, DebuggerClient, launchPackaged, waitForTarget, waitForUi
 } from '../test/helpers/packagedElectron.mjs'
 
+import { isolatedEnv, profilePath } from '../prototypes/nsh-webview/platform.mjs'
+
 const root = resolve(import.meta.dirname, '..')
 const diagnostics = join(root, 'dist', 'runtime-validation')
 assert.equal(JSON.parse(await readFile(join(root, 'package.json'), 'utf8')).type, 'module')
@@ -16,7 +18,7 @@ await mkdir(diagnostics, { recursive: true })
 
 const verifyNsh = process.argv.includes('--nsh')
 const home = await mkdtemp(join(tmpdir(), 'amdm-esm-ci-'))
-const profile = verifyNsh ? join(home, 'Library/Application Support/AMDM Preview') : home
+const profile = verifyNsh ? profilePath(home, isolatedEnv(home)) : home
 let replicaSet, mongo, application
 const debuggers = []
 const report = { platform: process.platform, arch: process.arch }

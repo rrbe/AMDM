@@ -1,37 +1,36 @@
 // Build-time platform adapter for the desktop stores and registered IPC handlers.
-import { execFile, execFileSync } from "node:child_process";
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { profilePath } from "./platform.mjs";
+import { dirname, isAbsolute, join } from "node:path";
 import { createInterface } from "node:readline";
-import { promisify } from "node:util";
 
-const run = promisify(execFile);
-export const profile = join(
-  homedir(),
-  "Library/Application Support/AMDM Preview",
-);
+export const profile = profilePath(homedir(), process.env);
 export const app = {
   getPath: (name) =>
     name === "downloads" ? join(homedir(), "Downloads") : profile,
   getLocale: () => Intl.DateTimeFormat().resolvedOptions().locale,
 };
 
-let key;
+let key, pendingKey;
 export async function loadKey(create) {
-  if (!key) {
-    const result = await run(
-      join(import.meta.dirname, "keychain"),
-      [create ? "create" : "read"],
-      { encoding: "buffer", timeout: 30000 },
-    );
-    if (result.stdout.length !== 32) throw new Error("Invalid Keychain item");
-    key = result.stdout;
+  if (key) return;
+  // Serialize first use so concurrent saves never create different keys.
+  pendingKey ??= import("./credential-key.cjs").then(({ default: load }) =>
+    load(create),
+  );
+  try {
+    const bytes = await pendingKey;
+    if (bytes.length !== 32)
+      throw new Error("Invalid connection encryption key");
+    key = bytes;
+  } finally {
+    pendingKey = undefined;
   }
 }
 export const safeStorage = {
   isEncryptionAvailable() {
-    if (!key) throw new Error("Keychain unavailable");
+    if (!key) throw new Error("Credential store unavailable");
     return true;
   },
   encryptString(text) {
@@ -98,7 +97,7 @@ export const dialog = {
     const path = await native(folder ? "openFolder" : "openFile", {
       title,
       filters,
-      directory: directory?.startsWith("/") ? directory : undefined,
+      directory: directory && isAbsolute(directory) ? directory : undefined,
     });
     return { canceled: !path, filePaths: path ? [path] : [] };
   },
@@ -119,16 +118,14 @@ export const dialog = {
   },
 };
 export const clipboard = {
-  writeText(text) {
-    execFileSync("/usr/bin/pbcopy", [], { input: text, timeout: 5000 });
-  },
+  writeText: (text) => native("copy", { text }),
 };
 export const shell = {
   async openPath(path) {
-    await run("/usr/bin/open", [path], { timeout: 5000 });
+    await native("openPath", { path });
     return "";
   },
   showItemInFolder(path) {
-    run("/usr/bin/open", ["-R", path], { timeout: 5000 }).catch(console.error);
+    native("revealPath", { path }).catch(console.error);
   },
 };

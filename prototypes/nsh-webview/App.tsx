@@ -1,9 +1,11 @@
-import { mount, signal, Text, WebView } from "nsh";
+import { Clipboard, mount, signal, Text, WebView } from "nsh";
 import { AlertDialog } from "nsh/base";
 import {
   Application,
   currentWindow,
   FileDialog,
+  openPath,
+  revealPath,
   Window,
   type FileFilter,
 } from "nsh/desktop";
@@ -18,8 +20,18 @@ interface Session {
 interface Request {
   id: number;
   method:
-    "openFile" | "openFolder" | "saveFile" | "confirm" | "settings" | "update";
+    | "openFile"
+    | "openFolder"
+    | "saveFile"
+    | "confirm"
+    | "settings"
+    | "update"
+    | "copy"
+    | "openPath"
+    | "revealPath";
   options: {
+    text: string;
+    path: string;
     title?: string;
     directory?: string;
     filters?: FileFilter[];
@@ -113,6 +125,14 @@ function App() {
           titleBar: { style: "hidden", controlsOffset: { x: 13, y: 13 } },
         }).focus();
         return;
+      case "copy":
+        if ((await Clipboard.writeText(options.text)) === "failed")
+          throw new Error("Clipboard write failed");
+        return;
+      case "openPath":
+        return openPath(options.path);
+      case "revealPath":
+        return revealPath(options.path);
       case "openFile":
         return FileDialog.openFile(options);
       case "openFolder":

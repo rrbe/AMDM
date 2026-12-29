@@ -316,7 +316,7 @@ async function exportConnections(
       if (owner.isDestroyed()) return { cancelled: true }
       await rename(temporary, path)
     } else {
-      clipboard.writeText(output)
+      await clipboard.writeText(output)
     }
     return { count: inputs.length }
   } catch (error) {

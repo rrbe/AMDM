@@ -1,5 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { cp, mkdir, rm, readFile, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { nodeName, target } from "./platform.mjs";
 import { dirname, join } from "node:path";
 import { build } from "esbuild";
 import { stageHost, nshEnv } from "./host.mjs";
@@ -28,9 +30,12 @@ if (!dev) {
         process.versions.node +
         " pnpm build:nsh",
     );
-  await cp(process.execPath, join(runtime, "node"));
+  await cp(process.execPath, join(runtime, nodeName));
   await cp(
-    join(dirname(process.execPath), "../LICENSE"),
+    join(
+      dirname(process.execPath),
+      process.platform === "win32" ? "LICENSE" : "../LICENSE",
+    ),
     join(runtime, "node-LICENSE"),
   );
 }
@@ -56,10 +61,18 @@ await build({
   minify: true,
   outfile: join(web, "preload.js"),
 });
-execFileSync(
-  "swiftc",
-  ["-O", join(source, "keychain.swift"), "-o", join(runtime, "keychain")],
-  { stdio: "inherit" },
+const require = createRequire(import.meta.url);
+const os = process.platform;
+const abi = os === "win32" ? "-msvc" : os === "linux" ? "-gnu" : "";
+const binding = require.resolve(`@napi-rs/keyring-${os}-${process.arch}${abi}`);
+await cp(binding, join(runtime, "keyring.node"));
+await cp(
+  join(dirname(require.resolve("@napi-rs/keyring")), "LICENSE"),
+  join(runtime, "keyring-LICENSE"),
+);
+await cp(
+  join(source, "credential-key.cjs"),
+  join(runtime, "credential-key.cjs"),
 );
 execFileSync(process.execPath, ["scripts/build-mongosh-runtime.mjs", runtime], {
   stdio: "inherit",
@@ -82,7 +95,7 @@ await build({
         !!(config.updater.url || config.updater.github),
     ),
   },
-  external: ["cpu-features", "@aws-sdk/client-s3"],
+  external: ["./credential-key.cjs", "cpu-features", "@aws-sdk/client-s3"],
   format: "esm",
   splitting: true,
   minify: true,
@@ -101,20 +114,20 @@ execFileSync(
     "package",
     stage,
     "--target",
-    "macos",
+    target,
     "--icon",
     "build/icon.png",
-    "--sign",
-    "-",
+    ...(os === "darwin" ? ["--sign", "-"] : []),
     "--out",
     "dist/nsh",
   ],
   { stdio: "inherit", env: nshEnv },
 );
-execFileSync("ditto", [
-  "-c",
-  "-k",
-  "--keepParent",
-  "dist/nsh/AMDM Desktop Preview.app",
-  "dist/nsh/AMDM Desktop Preview.zip",
-]);
+if (os === "darwin")
+  execFileSync("ditto", [
+    "-c",
+    "-k",
+    "--keepParent",
+    "dist/nsh/AMDM Desktop Preview.app",
+    "dist/nsh/AMDM Desktop Preview.zip",
+  ]);

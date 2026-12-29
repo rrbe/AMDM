@@ -3,6 +3,7 @@ import { cp, readFile, writeFile, appendFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import assert from "node:assert/strict";
+import { isolatedEnv, nodeName, target } from "./platform.mjs";
 import { packagedRuntime, stageHost, nshEnv } from "./host.mjs";
 
 export async function runWebView(home, scenario, iterations) {
@@ -13,11 +14,11 @@ export async function runWebView(home, scenario, iterations) {
   const server = join(runtime, "isolated.mjs");
   await writeFile(
     server,
-    "process.env.HOME = " +
-      JSON.stringify(home) +
-      '; await import("./server.js")',
+    "Object.assign(process.env, " +
+      JSON.stringify(isolatedEnv(home)) +
+      '); await import("./server.js")',
   );
-  await stageHost(stage, { node: join(runtime, "node"), server });
+  await stageHost(stage, { node: join(runtime, nodeName), server });
   // Report via the test host only. The installed app has no test endpoint or
   // script evaluation capability. Mark completion after receiving the result.
   const host = join(stage, "App.tsx");
@@ -50,7 +51,7 @@ export async function runWebView(home, scenario, iterations) {
 })()
 `,
   );
-  const run = promisify(execFile)("nsh", ["test", "--target", "macos", host], {
+  const run = promisify(execFile)("nsh", ["test", "--target", target, host], {
     env: nshEnv,
     timeout: 40000,
   });

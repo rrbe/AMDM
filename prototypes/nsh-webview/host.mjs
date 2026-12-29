@@ -1,12 +1,21 @@
 import { cp, readFile, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { delimiter, join, resolve } from "node:path";
+
+import { nodeName } from "./platform.mjs";
+import configFile from "./nsh.json" with { type: "json" };
 
 const source = import.meta.dirname;
 export const packagedRuntime =
-  "dist/nsh/AMDM Desktop Preview.app/Contents/Resources/nsh/assets/runtime";
+  process.platform === "darwin"
+    ? join(
+        "dist/nsh",
+        configFile.name + ".app",
+        "Contents/Resources/nsh/assets/runtime",
+      )
+    : join("dist/nsh", configFile.name, "nsh/assets/runtime");
 export const nshEnv = {
   ...process.env,
-  PATH: process.env.PATH + ":" + resolve("out/nsh-tools/nsh/bin"),
+  PATH: process.env.PATH + delimiter + resolve("out/nsh-tools/nsh/bin"),
 };
 
 export async function stageHost(stage, local) {
@@ -21,7 +30,7 @@ export async function stageHost(stage, local) {
   await cp(join(source, "App.tsx"), join(stage, "App.tsx"));
   await writeFile(join(stage, "nsh.json"), JSON.stringify(config));
   const runtime = local ?? {
-    node: "asset:/runtime/node",
+    node: "asset:/runtime/" + nodeName,
     server: "asset:/runtime/server.js",
   };
   await writeFile(

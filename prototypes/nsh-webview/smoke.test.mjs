@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
 import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { connect } from "node:net";
@@ -9,6 +9,7 @@ import { createInterface } from "node:readline";
 import test from "node:test";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import ssh2 from "ssh2";
+import { nodeName, profilePath, isolatedEnv } from "./platform.mjs";
 import { packagedRuntime } from "./host.mjs";
 
 async function isolatedRuntime(t) {
@@ -20,9 +21,9 @@ async function isolatedRuntime(t) {
 
 async function openDesktop(t, dir) {
   const runtime = join(dir, "runtime");
-  const child = spawn(join(runtime, "node"), [join(runtime, "server.js")], {
+  const child = spawn(join(runtime, nodeName), [join(runtime, "server.js")], {
     cwd: dir,
-    env: { HOME: dir, TMPDIR: dir },
+    env: { ...process.env, ...isolatedEnv(dir) },
   });
   t.after(() => child.kill());
   const exit = once(child, "exit");
@@ -198,10 +199,19 @@ test(
   { timeout: 30000 },
   async (t) => {
     const dir = await isolatedRuntime(t);
-    // Stub the key provider in the disposable copy to keep the login Keychain untouched.
+    // Load the packaged native binding from outside the source tree.
+    execFileSync(
+      join(dir, "runtime", nodeName),
+      [
+        "-e",
+        "require('node:assert/strict').equal(typeof require('./keyring.node').AsyncEntry,'function')",
+      ],
+      { cwd: join(dir, "runtime"), timeout: 10000 },
+    );
+    // Stub the key provider in the disposable copy to keep the OS credential store untouched.
     await writeFile(
-      join(dir, "runtime/keychain"),
-      "#!/bin/sh\nprintf %032d 1\n",
+      join(dir, "runtime/credential-key.cjs"),
+      "module.exports = async () => Buffer.alloc(32, 1);",
     );
     const { call, close } = await openDesktop(t, dir);
     const saved = await call("connections:save", {
@@ -217,7 +227,7 @@ test(
     assert.equal(saved.hasPassword, true);
     assert.equal(saved.password, undefined);
     const raw = await readFile(
-      join(dir, "Library/Application Support/AMDM Preview/connections.json"),
+      join(profilePath(dir, isolatedEnv(dir)), "connections.json"),
       "utf8",
     );
     assert.doesNotMatch(raw, /sample-password|plain:/);
