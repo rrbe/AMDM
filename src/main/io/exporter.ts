@@ -5,7 +5,7 @@ import { copyFile, link, lstat, mkdtemp, rename, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { createInterface } from 'node:readline'
-import { app, dialog, shell, type BrowserWindow, type MessageBoxOptions, type WebContents } from 'electron'
+import { app, dialog, shell, type BrowserWindow, type MessageBoxOptions, type OpenDialogOptions, type WebContents } from '#desktop'
 import { EJSON } from 'bson'
 import ExcelJS from 'exceljs'
 import type { Document } from 'mongodb'
@@ -168,7 +168,7 @@ export async function chooseExportDirectory(
     exportDirectories.set(owner, selection)
     return selection
   }
-  const options: Electron.OpenDialogOptions = {
+  const options: OpenDialogOptions = {
     title: directoryDialogTitle(),
     defaultPath,
     properties: ['openDirectory', 'createDirectory']

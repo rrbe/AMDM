@@ -82,7 +82,7 @@ jobs:
       # allowBuilds 放行了 electron + esbuild,这里需要它们的二进制来打包。
       # mongodb-memory-server 的 postinstall 仍被拦截(不会联网下载 mongod)。
       - name: Install
-        run: pnpm install --frozen-lockfile
+        run: pnpm install -r --frozen-lockfile
 
       # 强约束:tag(去掉前导 v)必须等于 package.json 的 version,否则产物版本会与
       # Release tag 漂移。漂移时直接快速失败,提示用 `pnpm version` 先 bump。
@@ -105,7 +105,7 @@ jobs:
         shell: bash
         run: |
           if [ "${{ matrix.platform }}" = "mac" ]; then pnpm prepare:sparkle; fi
-          pnpm run build
+          pnpm run build:electron
           pnpm exec electron-builder --${{ matrix.platform }} --publish never
 
       - name: Verify macOS ad-hoc signature
@@ -159,6 +159,26 @@ jobs:
             test -f dist/latest-linux.yml || { echo "::error::Missing latest-linux.yml"; exit 1; }
           fi
 
+      - uses: ./.github/actions/setup-nsh
+        if: vars.NSH_UPDATE_PUBLIC_KEY != ''
+      - name: Build NSH update archive
+        if: vars.NSH_UPDATE_PUBLIC_KEY != ''
+        shell: bash
+        env:
+          NSH_UPDATE_PUBLIC_KEY: ${{ vars.NSH_UPDATE_PUBLIC_KEY }}
+        run: |
+          PATH="$(dirname "$(command -v node)"):$(dirname "$(command -v nsh)"):/usr/bin:/bin:/usr/sbin:/sbin" node prototypes/nsh-webview/build.mjs
+          if [[ "$RUNNER_OS" == macOS ]]; then codesign --verify --deep --strict "dist/nsh/AMDM Desktop Preview.app"; fi
+      - uses: actions/upload-artifact@v7
+        if: vars.NSH_UPDATE_PUBLIC_KEY != ''
+        with:
+          name: dist-nsh-${{ matrix.name }}
+          if-no-files-found: error
+          path: |
+            dist/nsh/*-macos-*.tar.gz
+            dist/nsh/*-linux-*.tar.gz
+            dist/nsh/*-windows-*.zip
+
       # 只上传面向用户的安装包,不传体积巨大的 unpacked 目录。
       # 每个平台只命中自己那几个 glob,未命中的 glob 自动忽略。
       - name: Upload installers
@@ -194,6 +214,20 @@ jobs:
           pattern: dist-*
           path: artifacts
           merge-multiple: true   # 三个 job 的产物拍平到 artifacts/ 下
+
+      - uses: actions/checkout@v6
+        if: vars.NSH_UPDATE_PUBLIC_KEY != ''
+        with:
+          path: source
+          persist-credentials: false
+      - uses: ./source/.github/actions/setup-nsh
+        if: vars.NSH_UPDATE_PUBLIC_KEY != ''
+      - name: Sign NSH update manifest
+        if: vars.NSH_UPDATE_PUBLIC_KEY != ''
+        env:
+          NSH_UPDATE_PUBLIC_KEY: ${{ vars.NSH_UPDATE_PUBLIC_KEY }}
+          NSH_UPDATE_PRIVATE_KEY: ${{ secrets.NSH_UPDATE_PRIVATE_KEY }}
+        run: node source/prototypes/nsh-webview/sign-updates.mjs
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3

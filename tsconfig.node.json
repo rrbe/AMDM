@@ -23,6 +23,7 @@
     "src/shared/**/*",
     "src/web/**/*",
     "electron.vite.config.ts",
+    "vite.desktop.config.ts",
     "vite.web.config.mts",
     "vite.web-server.config.mts"
   ]

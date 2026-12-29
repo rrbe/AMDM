@@ -24,8 +24,13 @@ allowBuilds:
   mongodb-memory-server: false
   os-dns-native: false
   ssh2: false
+  win-export-certificate-and-key: false
 
 patchedDependencies:
   exceljs@4.4.0: patches/exceljs@4.4.0.patch
   node-gyp@12.4.0: patches/node-gyp@12.4.0.patch
   unzipper@0.12.5: patches/unzipper@0.12.5.patch
+
+packages:
+  - tools/electron
+recursiveInstall: false

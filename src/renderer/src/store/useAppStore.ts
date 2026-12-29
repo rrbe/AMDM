@@ -55,7 +55,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       get().loadConnections(),
       get().loadQueries(),
       get().loadHistory(),
-      get().loadSettings(),
+      __WEB__ && get().loadSettings(),
       get().loadUpdateState()
     ])
     set({ initializing: false })

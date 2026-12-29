@@ -2,7 +2,7 @@
 
 [English](./README.md) | [中文](./README_CN.md)
 
-一个精简、性能优先的 MongoDB 桌面 GUI，Electron 驱动
+一个精简、性能优先的 MongoDB 桌面客户端，默认使用 NSH、系统 WebView 和 Node.js。
 
 ![AMDM 浅色主题：聚合查询、表格结果与集合结构](./docs/screenshots/table-light.png)
 
@@ -25,15 +25,15 @@
 
 ## 运行
 
+先按 [NSH 构建说明](prototypes/nsh-webview/README.md)准备 CLI 和独立版 Node.js。默认配置保存在独立的预览目录。连接真实数据库后，写入会生效。
+
 ```bash
-pnpm install                         # 安装依赖
-pnpm dev                             # 启动应用并热重载
-pnpm typecheck                       # 检查主进程与渲染进程类型
+pnpm install --frozen-lockfile
+pnpm dev                             # 启动 NSH，修改源码后重启
+pnpm typecheck                       # 检查共享代码和渲染层类型
 pnpm test:unit                       # 运行单元与契约测试
-pnpm build                           # 生产构建到 ./out
-pnpm dist:dir --mac --arm64          # 打包未安装的 Apple Silicon 应用
-pnpm install:mac                     # 打包、替换 /Applications/AMDM.app 并启动
-pnpm clean                           # 清理构建产物
+pnpm build                           # 打包到 dist/nsh
+pnpm test:nsh                        # 运行包内与桌面交互测试
 ```
 
 ## 功能

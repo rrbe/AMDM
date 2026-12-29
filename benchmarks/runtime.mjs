@@ -15,6 +15,7 @@ import {
   waitForTarget,
   waitForUi,
 } from '../test/helpers/packagedElectron.mjs'
+import { benchmarkConnection, seedBenchmark } from './fixture.mjs'
 import { environmentMetadata, statistics, writeReport } from './report.mjs'
 
 const root = resolve(import.meta.dirname, '..')
@@ -103,18 +104,7 @@ async function sampleLaunch(uri, phase, iteration) {
     await main.call('NodeWorker.enable', { waitForDebuggerOnStart: false })
     // Keep the production lazy-load boundary: do not enable cache for main at startup.
     await main.evaluate(`process.env.NODE_COMPILE_CACHE = ${JSON.stringify(cache)}`)
-    const url = new URL(uri)
-    const connection = {
-      id: 'benchmark',
-      name: 'Benchmark',
-      useSrv: false,
-      host: url.host,
-      replicaSet: url.searchParams.get('replicaSet'),
-      defaultDatabase: 'amdm_benchmark',
-      auth: { type: 'none' },
-      ssh: { enabled: false },
-      tls: { enabled: false },
-    }
+    const connection = benchmarkConnection(uri)
     await renderer.evaluate(`window.api.connections.save(${JSON.stringify(connection)})`)
     await renderer.evaluate('window.api.session.connect("benchmark")')
     const request = {
@@ -191,19 +181,7 @@ try {
   mongo = new MongoClient(replicaSet.getUri())
   await mongo.connect()
   metadata.mongoVersion = (await mongo.db('admin').command({ buildInfo: 1 })).version
-  await mongo
-    .db('amdm_benchmark')
-    .collection('items')
-    .insertMany(
-      Array.from({ length: 200 }, (_, n) => ({
-        n,
-        nested: { tags: ['one', 'two'], value: n },
-        ...Object.fromEntries(
-          Array.from({ length: 40 }, (_, k) => [`field${k}`, `value-${n}-${k}`]),
-        ),
-      })),
-    )
-  await mongo.db('amdm_benchmark').collection('items').createIndex({ n: 1 })
+  await seedBenchmark(mongo)
   // Warm the newly packaged executable once; exclude this sample from statistics.
   const warmup = await sampleLaunch(replicaSet.getUri(), 'warmup', 0)
   for (const phase of ['fresh-cache', 'reused-cache']) {

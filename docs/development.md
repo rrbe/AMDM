@@ -7,6 +7,14 @@
 - pnpm v12 blocks dependency build scripts by default. When adding a package that compiles native code or downloads a binary, review and update `allowBuilds`.
 - Documentation must reference scripts that exist in the current `package.json#scripts`. Check Markdown and workflows whenever a script is added, renamed, or removed.
 
+## NSH desktop preview
+
+Run `pnpm install --frozen-lockfile` to install the desktop and Web dependencies. The default `pnpm dev` and `pnpm build` scripts use NSH on macOS, Linux and Windows. See the [NSH guide](../prototypes/nsh-webview/README.md) for prerequisites, `pnpm build:nsh` and `pnpm test:nsh`. Use the [desktop benchmark](../benchmarks/README.md#desktop-comparison) to compare interaction timings with packaged Electron.
+
+## Electron comparison and existing release targets
+
+The optional `tools/electron` workspace contains the Electron runtime and packaging tools. Run `pnpm install -r --frozen-lockfile` to include them, then `pnpm exec install-electron`. Use `pnpm dev:electron`, `pnpm typecheck:electron` and `pnpm build:electron` for this target. The original packaged E2E suite, CDP benchmarks, `dist`, `dist:dir`, `package:dir` and `install:mac` use this workspace.
+
 ## Running tests locally
 
 Use the [validation table](#validation-by-change-type) to select checks. Test files are outside the application tsconfig. When running a single integration file that uses Mongosh, build the runtime first because direct Vitest invocations skip the package pre-script:
@@ -27,7 +35,7 @@ pnpm dist:dir --mac --arm64 --config.electronDist=node_modules/electron/dist
 pnpm test:packaged
 ```
 
-To package an existing build, run `pnpm build`, `pnpm prepare:sparkle` on macOS, then `pnpm package:dir` with the Electron binary installed. For repeatable performance comparisons and CDP measurement boundaries, see the [benchmark guide](../benchmarks/README.md).
+To package an existing Electron build, run `pnpm build:electron`, `pnpm prepare:sparkle` on macOS, then `pnpm package:dir` with the Electron binary installed. For repeatable performance comparisons and CDP measurement boundaries, see the [benchmark guide](../benchmarks/README.md).
 
 [CI](../.github/workflows/ci.yml) runs core checks for pull requests and master. [Daily checks](../.github/workflows/daily.yml) runs cross-platform regression and can be triggered manually with `gh workflow run daily.yml --ref <branch>`.
 
@@ -35,7 +43,7 @@ To package an existing build, run `pnpm build`, `pnpm prepare:sparkle` on macOS,
 
 The minimum supported macOS version is 13 Ventura for both arm64 and x64. The app bundle declares `minimumSystemVersion: "13.0"` in `electron-builder.yml`, and the native Sparkle addon uses `-mmacosx-version-min=13.0` for both architectures.
 
-`pnpm install:mac` builds and installs the arm64 app using the Electron distribution already installed in `node_modules/electron/dist`. Install dependencies first with `pnpm install` on an Apple Silicon Mac. This local command avoids Electron archive downloads and online checksum requests during packaging; it still builds the app and signs the bundle. Sparkle is downloaded only when its prepared framework is missing or its pinned version changes.
+`pnpm install:mac` builds and installs the arm64 app using the Electron distribution already installed in `node_modules/electron/dist`. Install dependencies first with `pnpm install -r --frozen-lockfile` on an Apple Silicon Mac. This local command avoids Electron archive downloads and online checksum requests during packaging; it still builds the app and signs the bundle. Sparkle is downloaded only when its prepared framework is missing or its pinned version changes.
 
 ## Main-process dependency packaging
 
