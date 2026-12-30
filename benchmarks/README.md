@@ -43,3 +43,15 @@ Install Chrome and run `pnpm build` first. These checks use headless Chrome with
 - `pnpm bench:search --iterations 25` measures opening Quick Search, typing and navigating results. The benchmark supplies synthetic catalog and query responses for 10,000 collections, 100 query tabs, 800 results, 1,000 saved queries and 1,000 history entries. Opening and input-to-paint p95 limits are 100 ms and 150 ms respectively.
 
 Reports go to `dist/benchmarks/runtime` and `dist/benchmarks/search` by default. Use `--output` to preserve a comparison run.
+
+### Desktop PR comparison
+
+The macOS PR job measures the candidate and builds the base commit on the same runner. Compare two saved runs with at least ten iterations each using:
+
+```sh
+node benchmarks/compare-desktop.mjs dist/benchmarks/desktop-base dist/benchmarks/desktop-nsh
+```
+
+The job summary compares medians and P95 for metrics present in the base. A timing increase exceeding both 20% and 5 ms produces a warning. The first query has only one observation and is excluded. The returnToTable metric starts when switching back to the paged Table result and ends one frame after its rows reappear.
+
+The report also includes sample.motion with frame callback times and selection positions for Tree, JSON and Table. A transition with no positions between 5% and 95% of the distance produces a warning unless reduced motion is enabled. Review the raw samples and repeat on the same machine before attributing a change to the PR. Functional checks such as restored results, focus and selection geometry fail the job.

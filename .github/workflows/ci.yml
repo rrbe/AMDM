@@ -140,9 +140,28 @@ jobs:
       - name: Desktop shell smoke test
         if: runner.os == 'Linux'
         run: pnpm test:e2e:smoke
+      - name: Check Query clipboard shortcuts in Chrome
+        run: node --test --test-name-pattern='Query context menu editing' test/e2e/shell.test.mjs
       - name: Measure desktop interactions
         if: runner.os == 'macOS'
         run: pnpm bench:desktop
+      - name: Check out PR base for desktop comparison
+        if: runner.os == 'macOS' && github.event_name == 'pull_request'
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: out/pr-base
+          persist-credentials: false
+      - name: Measure PR base on the same runner
+        if: runner.os == 'macOS' && github.event_name == 'pull_request'
+        working-directory: out/pr-base
+        run: |
+          pnpm install --frozen-lockfile
+          PATH="$(dirname "$(command -v node)"):$(dirname "$(command -v nsh)"):/usr/bin:/bin:/usr/sbin:/sbin" node prototypes/nsh-webview/build.mjs
+          pnpm bench:desktop --output "$GITHUB_WORKSPACE/dist/benchmarks/desktop-base"
+      - name: Compare desktop timings
+        if: runner.os == 'macOS' && github.event_name == 'pull_request'
+        run: node benchmarks/compare-desktop.mjs dist/benchmarks/desktop-base dist/benchmarks/desktop-nsh
       - uses: actions/upload-artifact@v7
         if: always()
         with:
