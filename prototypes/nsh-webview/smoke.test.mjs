@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { request as httpRequest } from 'node:http'
 import { connect } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -33,7 +34,7 @@ async function openDesktop(t, dir) {
   const [first] = await once(lines, 'line', {
     signal: AbortSignal.timeout(5000)
   })
-  const { origin, token } = JSON.parse(first)
+  const { origin, token, placement } = JSON.parse(first)
   lines.on('line', (line) => {
     const { id, method } = JSON.parse(line)
     if (method === 'quit') return
@@ -65,6 +66,50 @@ async function openDesktop(t, dir) {
     assert.equal((await request(path, { method: 'POST', headers: unauthorized })).status, 403)
   }
   return {
+    placement,
+    disconnect: () => events.body.cancel(),
+    async watchPreview() {
+      const peer = await request('/events/' + crypto.randomUUID(), { headers: { cookie } })
+      const reader = peer.body.pipeThrough(new TextDecoderStream()).getReader()
+      let pending = ''
+      return {
+        async next() {
+          while (!pending.includes('data: ') || !pending.split('data: ')[1].includes('\n\n')) {
+            const { done, value } = await reader.read()
+            assert.equal(done, false)
+            pending += value
+          }
+          const start = pending.indexOf('data: ') + 6
+          const end = pending.indexOf('\n\n', start)
+          const message = JSON.parse(pending.slice(start, end))
+          pending = pending.slice(end + 2)
+          return message
+        },
+        close: () => reader.cancel()
+      }
+    },
+    async abortSave(metadata) {
+      const upload = httpRequest(origin + '/save/' + id, {
+        method: 'POST',
+        headers: { ...headers, 'content-type': 'application/octet-stream' },
+        signal: AbortSignal.timeout(5000)
+      })
+      const disconnected = once(upload, 'error')
+      upload.write(JSON.stringify(metadata) + '\npartial body', () => upload.destroy())
+      const [error] = await disconnected
+      assert.equal(error.code, 'ECONNRESET')
+    },
+    async save(metadata, code) {
+      const response = await request('/save/' + id, {
+        method: 'POST',
+        headers: { ...headers, 'content-type': 'application/octet-stream' },
+        body: new Blob([JSON.stringify(metadata), '\n', code])
+      })
+      const body = await response.json()
+      assert.equal(body.error, undefined)
+      assert.equal(body.value.code, undefined)
+      return body.value
+    },
     async call(...args) {
       const response = await request(path, {
         method: 'POST',
@@ -76,12 +121,13 @@ async function openDesktop(t, dir) {
       assert.equal(body.error, undefined, JSON.stringify(body))
       return body.value
     },
-    async quitPrompt() {
+    async quitPrompt(bounds, expected) {
       const reply = once(lines, 'line', { signal: AbortSignal.timeout(5000) })
-      child.stdin.write('{"method":"quit"}\n')
+      child.stdin.write(JSON.stringify({ method: 'quit', placement: bounds }) + '\n')
       const [line] = await reply
       const message = JSON.parse(line)
       assert.equal(message.method, 'quit')
+      if (expected) assert.equal(message.prompt.detail, expected)
       return message.confirm
     },
     async close() {
@@ -93,6 +139,81 @@ async function openDesktop(t, dir) {
     }
   }
 }
+
+test('large query bodies survive a restart with Unicode and line breaks intact', async (t) => {
+  const dir = await isolatedRuntime(t)
+  const first = await openDesktop(t, dir)
+  const code = 'a'.repeat(32 * 1024 * 1024) + '\n查询😀\r\n'
+  const saved = await first.save({ name: 'Example' }, code)
+  await first.abortSave({ id: saved.id, name: 'Interrupted' })
+  assert.equal((await first.call('queries:list'))[0].name, 'Example')
+  await first.close()
+  const second = await openDesktop(t, dir)
+  const [query] = await second.call('queries:list')
+  assert.equal(query.id, saved.id)
+  assert.ok(query.code === code)
+  await second.close()
+})
+
+test('palette previews are transient and reset when the settings window closes', async (t) => {
+  const first = await openDesktop(t, await isolatedRuntime(t))
+  const peer = await first.watchPreview()
+  const channel = 'amdm-editor-palette-preview'
+  const preview = { palette: { background: '#bc2134' } }
+  const original = await first.call('settings:get')
+  await first.call(channel, preview)
+  assert.deepEqual(await peer.next(), [channel, preview])
+  await first.call(channel, { palette: null })
+  assert.deepEqual(await peer.next(), [channel, { palette: null }])
+  assert.deepEqual(await first.call('settings:get'), original)
+  await first.call(channel, preview)
+  assert.deepEqual(await peer.next(), [channel, preview])
+  await first.disconnect()
+  assert.deepEqual(await peer.next(), [channel, { palette: null }])
+  await peer.close()
+  await first.close()
+})
+
+test('recent visits survive restarts and contain only identifiers and timestamps', async (t) => {
+  const dir = await isolatedRuntime(t)
+  const first = await openDesktop(t, dir)
+  const visit = { id: '["saved","example"]', at: 42 }
+  await first.call('app:saveSearchVisits', [{ ...visit, code: 'private' }])
+  await first.close()
+  const next = await openDesktop(t, dir)
+  assert.deepEqual(await next.call('app:loadSearchVisits'), [visit])
+  await next.close()
+})
+
+test('desktop restores the profile window and uses the selected quit language', async (t) => {
+  const dir = await isolatedRuntime(t)
+  const first = await openDesktop(t, dir)
+  const placement = {
+    mode: 'maximized',
+    bounds: { origin: { x: 35, y: 50 }, size: { width: 1111, height: 703 } }
+  }
+  await first.call('app:workspaceChanged', true)
+  await first.call('settings:update', { language: 'zh-CN' })
+  assert.equal(
+    await first.quitPrompt(
+      placement,
+      '将断开所有数据库连接并取消正在执行的查询。已打开的标签页和未保存的内容不会恢复。'
+    ),
+    true
+  )
+  await first.call('settings:update', { language: 'zh-TW' })
+  assert.equal(
+    await first.quitPrompt(
+      undefined,
+      '將中斷所有資料庫連線並取消正在執行的查詢。已開啟的分頁和未儲存的內容不會還原。'
+    ),
+    true
+  )
+  await first.close()
+  const next = await openDesktop(t, dir)
+  assert.deepEqual(next.placement, placement)
+  await next.close()
+})
 
 test('quit confirmation follows workspace content and the saved preference', async (t) => {
   const { call, quitPrompt, close } = await openDesktop(t, await isolatedRuntime(t))
@@ -288,7 +409,28 @@ test(
     const dir = await isolatedRuntime(t)
     const profile = join(dir, 'Library/Application Support/amdm')
     await mkdir(profile, { recursive: true })
-    await mkdir(join(dir, 'Library/Application Support/AMDM Preview'))
+    const preview = join(dir, 'Library/Application Support/AMDM Preview')
+    await mkdir(preview)
+    const previewFile = join(preview, 'settings.json')
+    const preference = JSON.stringify({ version: 1, settings: { theme: 'light' } })
+    await writeFile(previewFile, preference)
+    assert.equal(profilePath(dir, isolatedEnv(dir)), preview)
+    await writeFile(
+      join(profile, 'settings.json'),
+      JSON.stringify({ version: 1, settings: { theme: 'dark' } })
+    )
+    await writeFile(
+      join(profile, 'queries.json'),
+      JSON.stringify({
+        version: 1,
+        queries: [{ id: 'saved', name: 'Saved', code: 'db.items.find()' }],
+        history: [{ id: 'previous', code: 'db.items.countDocuments()' }]
+      })
+    )
+    const mongo = await MongoMemoryServer.create({
+      auth: { enable: true, customRootName: 'fixture', customRootPwd: 'sample-password' }
+    })
+    t.after(() => mongo.stop())
     assert.equal(profilePath(dir, isolatedEnv(dir)), profile)
     const provider = join(dir, 'runtime/credential-key.cjs')
     const stub = 'module.exports = async () => Buffer.alloc(32, 1);'
@@ -304,7 +446,7 @@ test(
         {
           id: 'one',
           name: 'Local',
-          host: '127.0.0.1:27017',
+          host: new URL(mongo.getUri()).host,
           useSrv: false,
           auth: { type: 'scram', username: 'fixture' },
           tls: { enabled: false },
@@ -318,6 +460,9 @@ test(
     })
     await writeFile(file, original)
     const first = await openDesktop(t, dir)
+    assert.equal((await first.call('settings:get')).theme, 'dark')
+    assert.equal((await first.call('session:connect', 'one')).state, 'connected')
+    await first.call('queries:save', { id: 'saved', name: 'Edited', code: 'db.items.findOne()' })
     await first.close()
     assert.equal(await readFile(join(profile, 'connections.electron.json'), 'utf8'), original)
     const converted = await readFile(file, 'utf8')
@@ -325,6 +470,16 @@ test(
     assert.doesNotMatch(converted, /sample-password/)
     await writeFile(provider, stub)
     const second = await openDesktop(t, dir)
+    assert.equal((await second.call('session:connect', 'one')).state, 'connected')
+    assert.deepEqual(
+      (await second.call('queries:list')).map((q) => q.name),
+      ['Edited']
+    )
+    assert.deepEqual(
+      (await second.call('history:list')).map((q) => q.id),
+      ['previous']
+    )
+    assert.equal(await readFile(previewFile, 'utf8'), preference)
     const [connection] = await second.call('connections:list')
     const uri = await second.call('connections:buildUri', connection, { includePassword: true })
     assert.equal(new URL(uri).password, 'sample-password')

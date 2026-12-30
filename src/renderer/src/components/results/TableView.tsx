@@ -61,7 +61,7 @@ import i18n from '@renderer/i18n'
 import { CellInput } from './CellInput'
 import { DocEditor } from './DocEditor'
 import { JsonPreviewModal, type JsonPreviewSource } from './JsonPreviewModal'
-import { Tooltip } from '@renderer/components/ui/Tooltip'
+import { CellTooltip, Tooltip } from '@renderer/components/ui/Tooltip'
 import { resourcePreview } from '@renderer/lib/resourcePreview'
 import { ResourcePreview, useResourcePreviewSettings } from './ResourcePreview'
 import { AdvancedJsonCopyModal } from './AdvancedJsonCopyModal'
@@ -872,6 +872,7 @@ function Cell({
 }): React.JSX.Element {
   const timeZone = useResultTimeZone()
   const previewSettings = useResourcePreviewSettings()
+  const [hovered, setHovered] = useState(false)
   const { present, value } = cellValue(doc, column.path)
   const cellCls = `tbl-td${column.path[0] === '_id' ? ' tbl-pinned-id' : ''}${selected ? ' selected' : ''}`
 
@@ -899,17 +900,40 @@ function Cell({
   const tokens = expandable ? toInlineJsonTokens(value, timeZone) : null
   const scalar = tokens ? null : formatScalar(value, timeZone)
   const resource = resourcePreview(value, previewSettings)
+  const scalarContent = scalar && (
+    <span className={`v-${scalar.type}`}>
+      {column.path[0] === '_id' && scalar.type === 'objectId'
+        ? plainScalarText(value)
+        : scalar.text}
+    </span>
+  )
+  // Keep the cell mounted across pointer entry. Only the hovered scalar needs
+  // a tooltip trigger; keyboard-focusable values keep their focus trigger.
+  if (scalar && !resource) {
+    return (
+      <div
+        className={cellCls}
+        style={style}
+        onPointerEnter={(event) => {
+          if (event.pointerType === 'mouse') setHovered(true)
+        }}
+        onClick={onClick}
+        onContextMenu={onContextMenu}
+      >
+        {scalarContent}
+        {hovered && scalar.text.trim() && <CellTooltip text={scalar.text} />}
+      </div>
+    )
+  }
   return (
     <Tooltip
       content={
         resource
           ? () => <ResourcePreview key={resource.url} resource={resource} />
-          : expandable
-            ? () => formatJsonPreview(value, { timeZone }).text
-            : scalar!.text
+          : () => formatJsonPreview(value, { timeZone }).text
       }
       footer={expandable ? openPreviewHint : undefined}
-      variant={resource ? 'image' : expandable ? 'code' : 'compact'}
+      variant={resource ? 'image' : 'code'}
     >
       <div
         className={cellCls}
@@ -926,19 +950,13 @@ function Cell({
         onDoubleClick={expandable ? () => onOpen(value) : undefined}
         onContextMenu={onContextMenu}
       >
-        {tokens ? (
-          tokens.map((token, index) => (
-            <span key={index} className={token.cls}>
-              {token.text}
-            </span>
-          ))
-        ) : (
-          <span className={`v-${scalar!.type}`}>
-            {column.path[0] === '_id' && scalar!.type === 'objectId'
-              ? plainScalarText(value)
-              : scalar!.text}
-          </span>
-        )}
+        {tokens
+          ? tokens.map((token, index) => (
+              <span key={index} className={token.cls}>
+                {token.text}
+              </span>
+            ))
+          : scalarContent}
       </div>
     </Tooltip>
   )

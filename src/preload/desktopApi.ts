@@ -19,6 +19,8 @@ export function createDesktopApi({ invoke, send, subscribe }: DesktopTransport):
     },
     app: {
       openSettings: () => invoke(IPC.appOpenSettings),
+      loadSearchVisits: () => invoke(IPC.appLoadSearchVisits),
+      saveSearchVisits: (visits) => invoke(IPC.appSaveSearchVisits, visits),
       workspaceChanged: (hasContent) => send(IPC.appWorkspaceChanged, hasContent)
     },
     connections: {

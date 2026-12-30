@@ -35,6 +35,18 @@ test(
         return rows.length === 2 && rows[0].textContent.includes('e2e-visible-0') && rows[1].textContent.includes('e2e-visible-1');
       })()`
       )
+      const point = await renderer.evaluate(`(() => {
+        const cell = [...document.querySelectorAll('.tbl-row .tbl-td')].find(el => el.textContent === 'e2e-visible-0')
+        const rect = cell.getBoundingClientRect()
+        return { x: rect.left + 8, y: rect.top + 8 }
+      })()`)
+      await renderer.call('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point })
+      await waitForExpression(
+        renderer,
+        "document.querySelector('.app-tooltip')?.textContent === 'e2e-visible-0'"
+      )
+      await renderer.call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1, y: 1 })
+      await waitForExpression(renderer, "!document.querySelector('.app-tooltip')")
       report.steps.push('Run button produced two documents; JSON and Table views rendered')
 
       await enterQuery('db.items.find({n:2})')

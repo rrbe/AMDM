@@ -1,4 +1,6 @@
 import { createDesktopApi } from '../../src/preload/desktopApi'
+import { IPC } from '../../src/shared/ipc'
+const previewChannel = IPC.editorPalettePreview
 const page = crypto.randomUUID()
 const listeners = new EventTarget()
 const events = new EventSource('/events/' + page)
@@ -11,8 +13,8 @@ const ready = new Promise((resolve, reject) => {
 })
 events.onmessage = ({ data }) => {
   const [channel, value] = JSON.parse(data)
-  if (channel === 'settings:sync') {
-    const bc = new BroadcastChannel('amdm-settings')
+  if (channel === 'settings:sync' || channel === previewChannel) {
+    const bc = new BroadcastChannel(channel === 'settings:sync' ? 'amdm-settings' : channel)
     bc.postMessage(value)
     bc.close()
   } else listeners.dispatchEvent(new CustomEvent(channel, { detail: value }))
@@ -20,15 +22,29 @@ events.onmessage = ({ data }) => {
 window.addEventListener('pagehide', () => events.close(), { once: true })
 async function invoke(channel, ...args) {
   await ready
-  const response = await fetch('/invoke/' + page, {
+  const save = channel === IPC.queriesSave
+  // Keep the query out of the JSON envelope and reuse it in the returned record.
+  const { code, ...metadata } = save ? args[0] : {}
+  const response = await fetch((save ? '/save/' : '/invoke/') + page, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify([channel, ...args])
+    headers: { 'Content-Type': save ? 'application/octet-stream' : 'application/json' },
+    body: save
+      ? new Blob([JSON.stringify(metadata), '\n', code])
+      : JSON.stringify([channel, ...args])
   })
   if (!response.ok) throw new Error('Desktop session disconnected')
   const { value, error } = await response.json()
   if (error) throw new Error(error)
-  return value
+  return save ? { ...value, code } : value
+}
+// Each private WebView has its own BroadcastChannel namespace.
+if (location.hash === '#settings') {
+  const previews = new BroadcastChannel(previewChannel)
+  let pending = Promise.resolve()
+  previews.onmessage = ({ data }) => {
+    pending = pending.then(() => invoke(previewChannel, data)).catch(console.error)
+  }
+  window.addEventListener('pagehide', () => previews.close(), { once: true })
 }
 window.api = createDesktopApi({
   invoke,
@@ -67,3 +83,41 @@ document.addEventListener('pointerdown', (event) => {
 document.addEventListener('dblclick', (e) => {
   if (dragRegion(e.target)) window.nsh.postMessage('zoom')
 })
+
+// WKWebView can receive the keystroke without AppKit running its menu action.
+// Let editor keymaps and structured result copying handle their own shortcuts.
+if (window.nsh && navigator.platform.includes('Mac')) {
+  window.api.app.paste = () => window.nsh.postMessage('edit paste')
+  const commands = new Map([
+    ['a', 'selectAll'],
+    ['c', 'copy'],
+    ['x', 'cut'],
+    ['v', 'paste'],
+    ['z', 'undo']
+  ])
+  window.addEventListener('keydown', (event) => {
+    if (
+      !event.isTrusted ||
+      event.defaultPrevented ||
+      event.isComposing ||
+      !event.metaKey ||
+      event.ctrlKey ||
+      event.altKey
+    )
+      return
+    const key = event.key.toLowerCase()
+    const role = event.shiftKey ? key === 'z' && 'redo' : commands.get(key)
+    if (
+      !role ||
+      !(
+        event.target instanceof HTMLInputElement ||
+        event.target instanceof HTMLTextAreaElement ||
+        event.target.isContentEditable ||
+        (role === 'copy' && !getSelection().isCollapsed)
+      )
+    )
+      return
+    event.preventDefault()
+    window.nsh.postMessage('edit ' + role)
+  })
+}

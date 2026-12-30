@@ -1,9 +1,11 @@
-import { Clipboard, mount, signal, Text, WebView } from 'nsh'
+import { platform, type WebViewRef, Clipboard, mount, signal, Text, WebView } from 'nsh'
 import { AlertDialog } from 'nsh/base'
 import {
   Application,
   currentWindow,
   FileDialog,
+  focusedWindow,
+  Menu,
   openPath,
   revealPath,
   Window,
@@ -45,10 +47,83 @@ interface Request {
   }
 }
 
+const views = new Map<string, WebViewRef>()
+
+function setMacMenu() {
+  const separator = { type: 'separator' } as const
+  const active = () => views.get(focusedWindow()?.id ?? '')
+  Menu.setApplicationMenu([
+    {
+      label: 'AMDM',
+      submenu: [
+        { role: 'about' },
+        separator,
+        { role: 'hide' },
+        { role: 'hideOthers' },
+        { role: 'showAll' },
+        separator,
+        { role: 'quit' }
+      ]
+    },
+    { label: 'File', submenu: [{ role: 'close', label: 'Close Window' }] },
+    {
+      label: 'Edit',
+      submenu: [
+        { role: 'undo' },
+        { role: 'redo' },
+        separator,
+        { role: 'cut' },
+        { role: 'copy' },
+        { role: 'paste' },
+        { role: 'selectAll' }
+      ]
+    },
+    {
+      label: 'View',
+      submenu: [
+        { label: 'Reload', shortcut: 'mod+r', onSelect: () => active()?.reload() },
+        separator,
+        { role: 'toggleFullScreen', label: 'Toggle Full Screen', shortcut: 'ctrl+cmd+f' }
+      ]
+    },
+    {
+      label: 'Window',
+      submenu: [
+        { role: 'minimize' },
+        { role: 'zoom' },
+        separator,
+        {
+          label: 'Bring All to Front',
+          onSelect: () => {
+            const current = focusedWindow()
+            for (const id of views.keys()) Window.get(id)?.focus()
+            current?.focus()
+          }
+        }
+      ]
+    }
+  ])
+}
+
 function Page(props: { session: Session; settings?: boolean }) {
   const window = currentWindow()
+  window.on('close', () => views.delete(window.id))
   const error = signal('')
   function titleBar({ data }: { data: string }) {
+    if (data.startsWith('edit ')) {
+      const role = data.slice(5)
+      if (
+        window.state()?.focused &&
+        (role === 'selectAll' ||
+          role === 'cut' ||
+          role === 'copy' ||
+          role === 'paste' ||
+          role === 'undo' ||
+          role === 'redo')
+      )
+        Menu.perform(role)
+      return
+    }
     const mode = window.state()?.mode
     if (mode === 'fullScreen') return
     if (data === 'zoom' && !props.settings) {
@@ -67,12 +142,13 @@ function Page(props: { session: Session; settings?: boolean }) {
       class="flex-1"
       incognito
       allowOrigin={props.session.origin}
-      ref={(view) =>
+      ref={(view) => {
+        views.set(window.id, view)
         view.load({
           src: props.session.origin + (props.settings ? '/#settings' : '/'),
           headers: { Authorization: 'Bearer ' + props.session.token }
         })
-      }
+      }}
       onMessage={titleBar}
       onError={(e) => error.set(e.message)}
     />
@@ -83,6 +159,7 @@ function App() {
   const ready = signal<Session>()
   const failure = signal('')
   Application.setQuitMode('explicit')
+  if (platform.os === 'macos') setMacMenu()
   const server = spawn(runtime.node, [runtime.server], {
     lines: true,
     stdin: 'pipe'
@@ -93,16 +170,21 @@ function App() {
     if (exited) return Application.quit()
     if (quitting) return
     quitting = true
-    server.write('{"method":"quit"}\n')
+    server.write(
+      JSON.stringify({ method: 'quit', placement: Window.get('main')?.state()?.placement }) + '\n'
+    )
   }
-  async function finish(confirm: boolean) {
+  async function finish(
+    confirm: boolean,
+    prompt: { message: string; detail: string; buttons: string[] }
+  ) {
     if (confirm) {
       const { action } = await AlertDialog.show({
-        title: 'Close AMDM?',
-        description: 'Disconnect all sessions and discard unsaved queries?',
+        title: prompt.message,
+        description: prompt.detail,
         actions: [
-          { id: 'cancel', label: 'Cancel', role: 'cancel' },
-          { id: 'close', label: 'Close AMDM', role: 'destructive' }
+          { id: 'cancel', label: prompt.buttons[0], role: 'cancel' },
+          { id: 'close', label: prompt.buttons[1], role: 'destructive' }
         ]
       })
       if (action !== 'close') {
@@ -160,8 +242,9 @@ function App() {
   server.on('stdout', (line) => {
     const message = JSON.parse(line)
     if (message.method === 'ready') {
+      if (message.placement) Window.get('main')?.setPlacement(message.placement)
       ready.set(message)
-    } else if (message.method === 'quit') void finish(message.confirm)
+    } else if (message.method === 'quit') void finish(message.confirm, message.prompt)
     else
       void handle(message).then(
         (result) => server.write(JSON.stringify({ id: message.id, result }) + '\n'),

@@ -69,8 +69,8 @@ export function listen(onQuit, onClose) {
   const input = createInterface({ input: process.stdin })
   input.once('close', onClose)
   input.on('line', (line) => {
-    const { id, result, error, method } = JSON.parse(line)
-    if (method === 'quit') return onQuit()
+    const { id, result, error, method, placement } = JSON.parse(line)
+    if (method === 'quit') return onQuit(placement)
     const request = pending.get(id)
     if (!request) return
     pending.delete(id)

@@ -39,6 +39,16 @@ beforeEach(() => {
 })
 
 describe('queryStore — saved queries', () => {
+  it('retains the original query when publishing an edit fails', () => {
+    const original = queryStore.saveQuery({ name: 'q', code: 'original' })
+    const path = join(dir, 'queries.json')
+    renameSync(path, path + '.previous')
+    mkdirSync(path)
+    expect(() => queryStore.saveQuery({ ...original, code: 'changed' })).toThrow()
+    expect(queryStore.listQueries()).toEqual([original])
+    expect(readdirSync(dir).filter((file) => file.endsWith('.tmp'))).toEqual([])
+  })
+
   it('upserts by id (save then update keeps a single entry)', () => {
     const saved = queryStore.saveQuery({ name: 'q1', code: 'db.a.find()' })
     expect(queryStore.listQueries()).toHaveLength(1)
