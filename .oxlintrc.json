@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "jsPlugins": ["./scripts/oxlint/input.mjs"],
+  "jsPlugins": ["./scripts/oxlint/input.mjs", "./scripts/oxlint/desktop.mjs"],
   "categories": {
     "correctness": "warn"
   },
@@ -14,5 +14,43 @@
         "ignoreRestSiblings": true
       }
     ]
-  }
+  },
+  "overrides": [
+    {
+      "files": ["src/renderer/src/**/*.{ts,tsx}"],
+      "rules": {
+        "desktop/no-direct-storage": "error",
+        "desktop/no-direct-channel": "error",
+        "desktop/no-direct-clipboard": "error"
+      }
+    },
+    {
+      "files": [
+        "src/renderer/src/lib/web/storageContext.ts",
+        "src/renderer/src/lib/quickSearch/visits.ts"
+      ],
+      "rules": {
+        "desktop/no-direct-storage": "off"
+      }
+    },
+    {
+      "files": [
+        "src/renderer/src/components/settings/EditorColorSchemeSettings.tsx",
+        "src/renderer/src/App.tsx",
+        "src/renderer/src/store/settings.ts"
+      ],
+      "rules": {
+        "desktop/no-direct-channel": "off"
+      }
+    },
+    {
+      "files": [
+        "src/renderer/src/lib/resultCopy.ts",
+        "src/renderer/src/components/shell/ShellEditor.tsx"
+      ],
+      "rules": {
+        "desktop/no-direct-clipboard": "off"
+      }
+    }
+  ]
 }
