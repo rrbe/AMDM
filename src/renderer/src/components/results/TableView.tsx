@@ -547,28 +547,32 @@ export function TableView({
       style.position = 'absolute'
       style.left = item.start
     }
-    return { column, style }
+    return { column, style, colIndex: item.index + 2 }
   })
   const totalWidth = INDEX_COL_WIDTH + columns.reduce((sum, c) => sum + widthOf(c), 0)
 
   const editDoc = editIndex !== null ? docs.at(editIndex) : undefined
 
-  const renderColumnHeader = (col: TableColumn, left?: number): React.JSX.Element => (
-    <TableColumnHeader
-      key={col.id}
-      column={col}
-      width={widthOf(col)}
-      left={left}
-      direction={tableSort?.column === col.id ? tableSort.direction : undefined}
-      onResize={(event) => startColResize(col, event)}
-      onSort={() =>
-        setTableSort((current) => {
-          if (current?.column !== col.id) return { column: col.id, direction: 'asc' }
-          return current.direction === 'asc' ? { column: col.id, direction: 'desc' } : null
-        })
-      }
-    />
-  )
+  const renderColumnHeader = (index: number, left?: number): React.JSX.Element => {
+    const col = columns[index]
+    return (
+      <TableColumnHeader
+        colIndex={index + 2}
+        key={col.id}
+        column={col}
+        width={widthOf(col)}
+        left={left}
+        direction={tableSort?.column === col.id ? tableSort.direction : undefined}
+        onResize={(event) => startColResize(col, event)}
+        onSort={() =>
+          setTableSort((current) => {
+            if (current?.column !== col.id) return { column: col.id, direction: 'asc' }
+            return current.direction === 'asc' ? { column: col.id, direction: 'desc' } : null
+          })
+        }
+      />
+    )
+  }
 
   if (loading)
     return (
@@ -600,11 +604,24 @@ export function TableView({
     >
       <div
         className="tbl"
+        role="table"
+        aria-rowcount={docs.length + 1}
+        aria-colcount={columns.length + 1}
         style={{ width: totalWidth, height: rowVirtualizer.getTotalSize() + headerHeight }}
       >
         {/* Sticky header */}
-        <div className="tbl-head" style={{ width: totalWidth, height: headerHeight }}>
-          <div className="tbl-th idx" style={{ width: INDEX_COL_WIDTH }}>
+        <div
+          className="tbl-head"
+          role="row"
+          aria-rowindex={1}
+          style={{ width: totalWidth, height: headerHeight }}
+        >
+          <div
+            className="tbl-th idx"
+            role="columnheader"
+            aria-colindex={1}
+            style={{ width: INDEX_COL_WIDTH }}
+          >
             #
           </div>
           {[...visibleGroups].map(([groupIndex, items]) => {
@@ -627,23 +644,19 @@ export function TableView({
               >
                 {group.columns[0].path.length > 1 ? (
                   <>
-                    <div
-                      className="tbl-group-title"
-                      role="columnheader"
-                      aria-colspan={group.columns.length}
-                    >
+                    <div className="tbl-group-title" aria-hidden="true">
                       <Tooltip content={group.key}>
                         <span className="tbl-col-label">{group.key}</span>
                       </Tooltip>
                     </div>
                     <div className="tbl-group-children" style={{ position: 'relative' }}>
                       {items.map((item) =>
-                        renderColumnHeader(columns[item.index], item.start - layout.left)
+                        renderColumnHeader(item.index, item.start - layout.left)
                       )}
                     </div>
                   </>
                 ) : (
-                  renderColumnHeader(group.columns[0])
+                  renderColumnHeader(items[0].index)
                 )}
               </div>
             )
@@ -657,12 +670,16 @@ export function TableView({
           return (
             <div
               key={sourceIndex}
+              role="row"
+              aria-rowindex={vi.index + 2}
               className={`tbl-row${selectedRows.has(sourceIndex) ? ' selected' : ''}`}
               style={{ transform: `translateY(${vi.start + headerHeight}px)`, width: totalWidth }}
             >
               <Tooltip content={selectRowTip}>
                 <div
                   className="tbl-td idx idx-select"
+                  role="rowheader"
+                  aria-colindex={1}
                   style={{ width: INDEX_COL_WIDTH }}
                   onClick={(e) => clickHandle(vi.index, e)}
                   onContextMenu={(e) => openMenu(e, sourceIndex, null)}
@@ -670,9 +687,10 @@ export function TableView({
                   {vi.index + 1}
                 </div>
               </Tooltip>
-              {bodyColumns.map(({ column: col, style }) => (
+              {bodyColumns.map(({ column: col, style, colIndex }) => (
                 <Cell
                   key={col.id}
+                  colIndex={colIndex}
                   doc={doc}
                   column={col}
                   style={style}
@@ -747,6 +765,7 @@ export function TableView({
 
 function TableColumnHeader({
   column,
+  colIndex,
   width,
   left,
   direction,
@@ -754,6 +773,7 @@ function TableColumnHeader({
   onResize
 }: {
   column: TableColumn
+  colIndex: number
   width: number
   left?: number
   direction?: TableSortDirection
@@ -777,6 +797,8 @@ function TableColumnHeader({
       data-column-path={column.id}
       style={{ width, ...(left === undefined ? {} : { position: 'absolute', left }) }}
       role="columnheader"
+      aria-colindex={colIndex}
+      aria-label={column.path.join('.')}
       aria-sort={
         direction === undefined ? 'none' : direction === 'asc' ? 'ascending' : 'descending'
       }
@@ -853,6 +875,7 @@ function tableCopyMenuItems(
 function Cell({
   doc,
   column,
+  colIndex,
   style,
   selected,
   editing,
@@ -866,6 +889,7 @@ function Cell({
 }: {
   doc: unknown
   column: TableColumn
+  colIndex: number
   style: CSSProperties
   selected: boolean
   editing: boolean
@@ -885,7 +909,7 @@ function Cell({
 
   if (editing) {
     return (
-      <div className={cellCls} style={style}>
+      <div className={cellCls} role="cell" aria-colindex={colIndex} style={style}>
         <CellInput
           initial={editableText(value) ?? ''}
           error={editError}
@@ -898,7 +922,14 @@ function Cell({
 
   if (!present) {
     return (
-      <div className={cellCls} style={style} onClick={onClick} onContextMenu={onContextMenu}>
+      <div
+        className={cellCls}
+        role="cell"
+        aria-colindex={colIndex}
+        style={style}
+        onClick={onClick}
+        onContextMenu={onContextMenu}
+      >
         <span className="empty">—</span>
       </div>
     )
@@ -920,6 +951,8 @@ function Cell({
     return (
       <div
         className={cellCls}
+        role="cell"
+        aria-colindex={colIndex}
         style={style}
         onPointerEnter={(event) => {
           if (event.pointerType === 'mouse') setHovered(true)
@@ -944,26 +977,33 @@ function Cell({
     >
       <div
         className={cellCls}
+        role="cell"
+        aria-colindex={colIndex}
         style={{ ...style, cursor: expandable ? 'pointer' : undefined }}
-        role={expandable ? 'button' : undefined}
-        tabIndex={expandable ? 0 : undefined}
         onClick={onClick}
-        onKeyDown={(e) => {
-          if (expandable && (e.key === 'Enter' || e.key === ' ')) {
-            e.preventDefault()
-            onOpen(value)
-          }
-        }}
         onDoubleClick={expandable ? () => onOpen(value) : undefined}
         onContextMenu={onContextMenu}
       >
-        {tokens
-          ? tokens.map((token, index) => (
+        {tokens ? (
+          <span
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault()
+                onOpen(value)
+              }
+            }}
+          >
+            {tokens.map((token, index) => (
               <span key={index} className={token.cls}>
                 {token.text}
               </span>
-            ))
-          : scalarContent}
+            ))}
+          </span>
+        ) : (
+          scalarContent
+        )}
       </div>
     </Tooltip>
   )

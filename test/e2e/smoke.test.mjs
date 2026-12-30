@@ -35,6 +35,14 @@ test(
         return rows.length === 2 && rows[0].textContent.includes('e2e-visible-0') && rows[1].textContent.includes('e2e-visible-1');
       })()`
       )
+      const { nodes } = await renderer.call('Accessibility.getFullAXTree', {})
+      const cell = nodes.find(
+        (node) => node.role.value === 'cell' && node.name?.value === 'e2e-visible-0'
+      )
+      assert.ok(cell, 'The document field must be exposed as a table cell')
+      const row = nodes.find((node) => node.nodeId === cell.parentId)
+      assert.equal(row.role.value, 'row')
+      assert.equal(nodes.find((node) => node.nodeId === row.parentId).role.value, 'table')
       const point = await renderer.evaluate(`(() => {
         const cell = [...document.querySelectorAll('.tbl-row .tbl-td')].find(el => el.textContent === 'e2e-visible-0')
         const rect = cell.getBoundingClientRect()
