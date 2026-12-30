@@ -170,6 +170,51 @@ export async function desktopScenario(iterations) {
     ),
     'Expected Pine dark editor and gutter, got ' + JSON.stringify(samples)
   )
+  // Keep interaction checks outside the timed samples.
+  const bar = $('.view-switch')
+  const indicator = bar.querySelector('.selection-indicator')
+  const tree = bar.querySelector('[aria-label="Tree"]')
+  tree.click()
+  await until(() => tree.classList.contains('is-selected'))
+  await frame()
+  await until(() => !bar.getAnimations({ subtree: true }).length)
+  const motion = getComputedStyle(indicator)
+  const label = getComputedStyle(tree)
+  check(
+    motion.transitionProperty === 'transform' &&
+      motion.transitionDuration === label.transitionDuration &&
+      motion.transitionTimingFunction === label.transitionTimingFunction,
+    'Selection fill and text should move and change color together'
+  )
+  const fill = indicator.getBoundingClientRect()
+  const target = tree.getBoundingClientRect()
+  check(
+    Math.abs(fill.left - target.left + 1) < 0.5 && Math.abs(fill.right - target.right - 1) < 0.5,
+    'Selection fill does not cover the selected button and its dividers'
+  )
+  if (navigator.platform.includes('Mac')) {
+    // Exercise the WebView keydown path without reading the system clipboard.
+    const text = 'value-50-0'
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { readText: async () => text }
+    })
+    try {
+      editor.focus()
+      editor.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'v',
+          code: 'KeyV',
+          metaKey: true,
+          bubbles: true,
+          cancelable: true
+        })
+      )
+      await until(() => editor.textContent.includes(text))
+    } finally {
+      delete navigator.clipboard
+    }
+  }
   report.editor = samples
   return report
 }
