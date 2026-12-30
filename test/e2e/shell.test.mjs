@@ -188,21 +188,13 @@ test(
       await key('a', 'KeyA', 65, modifier)
       await expectSelection(original)
       await renderer.evaluate(`navigator.clipboard.writeText(${JSON.stringify(replacement)})`)
-      await renderer.call('Input.dispatchKeyEvent', {
-        type: 'rawKeyDown',
-        key: 'v',
-        code: 'KeyV',
-        modifiers: modifier,
-        commands: ['Paste']
-      })
-      await renderer.call('Input.dispatchKeyEvent', {
-        type: 'keyUp',
-        key: 'v',
-        code: 'KeyV',
-        modifiers: modifier
-      })
+      // Matching the physical shortcut matters here. Supplying a CDP Paste
+      // command explicitly would bypass the application's keyboard path.
+      await key('v', 'KeyV', 86, modifier)
       await expectCode(replacement)
-      report.steps.push('native paste command also replaces the selection')
+      await key('z', 'KeyZ', 90, modifier)
+      await expectCode(original)
+      report.steps.push('Paste shortcut replaces the selection in one undoable edit')
 
       await enterQuery(original)
       await queryMenuCommand(renderer, 'Select all')

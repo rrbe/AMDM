@@ -74,6 +74,10 @@ try {
     mongoVersion: (await mongo.db('admin').command({ buildInfo: 1 })).version
   }
   const sample = await runWebView(home, desktopScenario, { iterations })
+  for (const { view, reduced, intermediate } of sample.motion) {
+    if (!reduced && !intermediate)
+      console.warn('::warning::No intermediate selection position sampled for ' + view)
+  }
   const summary = {
     warmQuery: statistics(sample.queries.slice(1)),
     ...Object.fromEntries(
@@ -82,6 +86,7 @@ try {
         statistics(sample.views.filter((v) => v.name === name).map((v) => v.ms))
       ])
     ),
+    returnToTable: statistics(sample.returnToTable),
     scroll: statistics(sample.scroll.map((v) => v.ms))
   }
   const maxCells = Math.max(...sample.scroll.map((v) => v.cells))
