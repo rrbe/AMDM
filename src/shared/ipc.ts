@@ -134,6 +134,8 @@ export interface Api {
     workspaceChanged(hasContent: boolean): void
     /** Ask the focused WebView to paste into the active selection. */
     paste?(): void
+    onCloseTab?(listener: () => void): () => void
+    closeWindow?(): void
     loadSearchVisits(): Promise<SearchVisit[]>
     saveSearchVisits(visits: SearchVisit[]): Promise<void>
   }

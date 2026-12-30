@@ -58,6 +58,8 @@ window.api = createDesktopApi({
   }
 })
 
+if (window.nsh) window.api.app.closeWindow = () => window.nsh.postMessage('close:window')
+
 // The native host handles window movement and zoom.
 function dragRegion(target) {
   return (
@@ -87,11 +89,55 @@ document.addEventListener('dblclick', (e) => {
 // WKWebView can receive the keystroke without AppKit running its menu action.
 // Let editor keymaps and structured result copying handle their own shortcuts.
 if (window.nsh && navigator.platform.includes('Mac')) {
+  window.api.app.onCloseTab = (listener) => {
+    listeners.addEventListener('close:tab', listener)
+    return () => listeners.removeEventListener('close:tab', listener)
+  }
   window.api.app.paste = () => window.nsh.postMessage('edit paste')
   const scales = [0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5]
   let scale = scales.indexOf(1)
+  let pendingSpeech
+  function stopSpeaking() {
+    pendingSpeech?.abort()
+    speechSynthesis.cancel()
+  }
+  function speakSelection() {
+    const target = document.activeElement
+    if (target instanceof HTMLInputElement && target.type === 'password') return
+    const text =
+      target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement
+        ? target.value.slice(target.selectionStart, target.selectionEnd)
+        : getSelection().toString()
+    if (!text) return
+    stopSpeaking()
+    const speak = () => {
+      // Keep selected database contents on this device.
+      const voices = speechSynthesis.getVoices().filter((voice) => voice.localService)
+      const voice =
+        voices.find((v) => v.default) ??
+        voices.find((v) => v.lang === navigator.language) ??
+        voices[0]
+      if (!voice) return
+      const utterance = new SpeechSynthesisUtterance(text)
+      utterance.voice = voice
+      speechSynthesis.speak(utterance)
+    }
+    // WebKit loads the voice list asynchronously on the first request.
+    if (speechSynthesis.getVoices().length) return speak()
+    pendingSpeech = new AbortController()
+    speechSynthesis.addEventListener('voiceschanged', speak, {
+      once: true,
+      signal: AbortSignal.any([pendingSpeech.signal, AbortSignal.timeout(3000)])
+    })
+  }
   window.addEventListener('message', ({ data, source }) => {
     if (source) return
+    if (data === 'close:tab') {
+      listeners.dispatchEvent(new Event('close:tab'))
+      return
+    }
+    if (data === 'speech:stop') return stopSpeaking()
+    if (data === 'speech:start') return speakSelection()
     if (data === 'edit:delete') {
       const target = document.activeElement
       if (

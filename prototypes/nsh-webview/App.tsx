@@ -65,7 +65,20 @@ function setMacMenu() {
         { role: 'quit' }
       ]
     },
-    { label: 'File', submenu: [{ role: 'close', label: 'Close Window' }] },
+    {
+      label: 'File',
+      submenu: [
+        {
+          label: 'Close Tab',
+          shortcut: 'mod+w',
+          onSelect: () => {
+            if (focusedWindow()?.id === 'main') active()?.view.postMessage('close:tab')
+            else Menu.perform('close')
+          }
+        },
+        { role: 'close', label: 'Close Window', shortcut: 'mod+shift+w' }
+      ]
+    },
     {
       label: 'Edit',
       submenu: [
@@ -85,7 +98,20 @@ function setMacMenu() {
           label: 'Delete',
           onSelect: () => active()?.view.postMessage('edit:delete')
         },
-        { role: 'selectAll' }
+        { role: 'selectAll' },
+        separator,
+        {
+          label: 'Speech',
+          submenu: [
+            { label: 'Start Speaking', onSelect: () => active()?.view.postMessage('speech:start') },
+            {
+              label: 'Stop Speaking',
+              onSelect: () => {
+                for (const { view } of views.values()) view.postMessage('speech:stop')
+              }
+            }
+          ]
+        }
       ]
     },
     {
@@ -140,7 +166,7 @@ function setMacMenu() {
   ])
 }
 
-function Page(props: { session: Session; settings?: boolean }) {
+function Page(props: { session: Session; settings?: boolean; onClose?: () => void }) {
   const window = currentWindow()
   window.on('close', () => views.delete(window.id))
   const error = signal('')
@@ -150,6 +176,10 @@ function Page(props: { session: Session; settings?: boolean }) {
     generation.update((value) => value + 1)
   }
   function titleBar({ data }: { data: string }) {
+    if (data === 'close:window') {
+      props.onClose?.()
+      return
+    }
     if (data.startsWith('edit ')) {
       const role = data.slice(5)
       if (
@@ -319,7 +349,7 @@ function App() {
       {failure() ? (
         <Text>{failure()}</Text>
       ) : ready() ? (
-        <Page session={ready()!} />
+        <Page session={ready()!} onClose={quit} />
       ) : (
         <Text>Starting AMDM…</Text>
       )}
