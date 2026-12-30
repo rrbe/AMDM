@@ -1,3 +1,4 @@
+import { IPC } from '@shared/ipc'
 import {
   PINE_COLOR_SCHEME_ID,
   type AppSettings,
@@ -38,7 +39,7 @@ export const PINE_EDITOR_COLOR_SCHEME: EditorColorScheme = {
   }
 }
 
-export const EDITOR_PALETTE_PREVIEW_CHANNEL = 'amdm-editor-palette-preview'
+export const EDITOR_PALETTE_PREVIEW_CHANNEL = IPC.editorPalettePreview
 
 export interface EditorPalettePreviewMessage {
   palette: EditorColorPalette | null

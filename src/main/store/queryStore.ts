@@ -64,9 +64,11 @@ class QueryStore {
       updatedAt: now
     }
     const idx = this.data.queries.findIndex((x) => x.id === id)
-    if (idx >= 0) this.data.queries[idx] = q
-    else this.data.queries.push(q)
-    this.persist()
+    const queries = this.data.queries.slice()
+    if (idx >= 0) queries[idx] = q
+    else queries.push(q)
+    writeJson(this.filePath, { ...this.data, queries })
+    this.data.queries = queries
     return q
   }
 

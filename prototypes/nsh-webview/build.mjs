@@ -68,9 +68,10 @@ await cp(
   join(runtime, 'keyring-LICENSE')
 )
 await cp(join(source, 'credential-key.cjs'), join(runtime, 'credential-key.cjs'))
-execFileSync(process.execPath, ['scripts/build-mongosh-runtime.mjs', runtime], {
+execFileSync(process.execPath, ['scripts/build-mongosh-runtime.mjs', runtime, '--cached'], {
   stdio: 'inherit'
 })
+await cp(join(source, 'mongosh-runtime.mjs'), join(runtime, 'mongosh-runtime.mjs'))
 await writeFile(join(runtime, 'package.json'), '{"type":"module"}')
 await build({
   entryPoints: {

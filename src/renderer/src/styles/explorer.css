@@ -759,7 +759,7 @@
 [data-explorer-row]:focus-visible,
 [data-explorer-row][data-revealed] {
   outline: 2px solid var(--catalog-focus);
-  outline-offset: -2px;
+  outline-offset: -1px;
 }
 .tree-node.active {
   background: var(--interaction-selected);

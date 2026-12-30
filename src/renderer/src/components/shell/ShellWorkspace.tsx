@@ -407,22 +407,22 @@ function TabBar({
 
   // Cmd/Ctrl+W closes the query first; an already empty workspace closes the window.
   useEffect(() => {
+    const closeActiveTab = (): void => {
+      if (hasOpenShortcutLayer()) return
+      const state = useAppStore.getState()
+      const tab = getActiveTab(state)
+      if (state.tabs.length === 1 && !tab.code.trim() && !tab.results.length && !tab.running) {
+        if (window.api.app.closeWindow) window.api.app.closeWindow()
+        else window.close()
+      } else {
+        state.closeTab(tab.id)
+      }
+    }
+    const unsubscribe = window.api.app.onCloseTab?.(closeActiveTab)
     const onKey = (e: KeyboardEvent): void => {
       if (isPrimaryShortcut(e, 'w', isMacPlatform())) {
         e.preventDefault()
-        if (e.repeat || hasOpenShortcutLayer()) return
-        const state = useAppStore.getState()
-        const tab = getActiveTab(state)
-        if (
-          state.tabs.length === 1 &&
-          !tab.code.trim() &&
-          tab.results.length === 0 &&
-          !tab.running
-        ) {
-          window.close()
-        } else {
-          state.closeTab(tab.id)
-        }
+        if (!e.repeat) closeActiveTab()
         return
       }
       if (
@@ -436,7 +436,10 @@ function TabBar({
       }
     }
     window.addEventListener('keydown', onKey, true)
-    return () => window.removeEventListener('keydown', onKey, true)
+    return () => {
+      unsubscribe?.()
+      window.removeEventListener('keydown', onKey, true)
+    }
   }, [disabledKeyboardShortcuts, keyboardShortcutsEnabled])
 
   return (

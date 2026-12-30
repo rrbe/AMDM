@@ -17,6 +17,24 @@ afterEach(async () => {
 })
 
 describe('result cursor and cache lifecycle', () => {
+  it('reads only the cached prefix when a page extends past the loaded cursor', async () => {
+    const value = session()
+    let next = 0
+    await value.capture({
+      hasNext: async () => next < 125,
+      next: async () => ({ n: next++ }),
+      close: async () => {}
+    })
+    const cached = vi.spyOn(value, 'cachedDocuments')
+    const rows = Array.from({ length: 125 }, (_, n) => ({ n }))
+    expect((await value.page(0, 60)).data).toEqual(rows.slice(0, 60))
+    expect(cached).not.toHaveBeenCalled()
+    expect((await value.page(45, 90)).data).toEqual(rows.slice(45))
+    expect(cached).toHaveBeenCalledWith({ skip: 45, count: 15 })
+    expect((await value.page(0, 125)).data).toEqual(rows)
+    expect(next).toBe(125)
+  })
+
   it('changes display boundaries across cached chunks without dropping or duplicating documents', async () => {
     const value = session()
     await value.capture(Array.from({ length: 123 }, (_, n) => ({ n })))

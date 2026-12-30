@@ -1,40 +1,25 @@
 import { useSyncExternalStore } from 'react'
 import type { SearchVisit } from './types'
 
-const KEY = 'amdm.quickSearch.visits'
-const LIMIT = 50
+import { normalizeSearchVisits, SEARCH_VISIT_LIMIT as LIMIT } from '@shared/searchVisits'
+export { parseSearchVisits } from '@shared/searchVisits'
 let visits: SearchVisit[] = []
 const listeners = new Set<() => void>()
 let saveTimer: ReturnType<typeof setTimeout> | undefined
 
-export function parseSearchVisits(value: string | null): SearchVisit[] {
-  if (!value) return []
-  const parsed: unknown = JSON.parse(value)
-  if (!Array.isArray(parsed)) return []
-  const ids = new Set<string>()
-  return parsed
-    .filter((item): item is SearchVisit => {
-      if (
-        !item ||
-        typeof item.id !== 'string' ||
-        typeof item.at !== 'number' ||
-        !Number.isFinite(item.at) ||
-        ids.has(item.id)
-      )
-        return false
-      ids.add(item.id)
-      return true
-    })
-    .sort((a, b) => b.at - a.at)
-    .slice(0, LIMIT)
+let loading: Promise<void>
+export function loadSearchVisits(): void {
+  loading = restoreVisits()
 }
 
-export function loadSearchVisits(): void {
+async function restoreVisits(): Promise<void> {
   try {
-    visits = parseSearchVisits(localStorage.getItem(KEY))
+    const stored = await window.api.app.loadSearchVisits()
+    // A tab can open while the profile is loading.
+    visits = normalizeSearchVisits([...visits, ...stored])
+    for (const listener of listeners) listener()
   } catch (error) {
     console.warn('Unable to restore quick search visits', error)
-    visits = []
   }
 }
 
@@ -48,11 +33,9 @@ export function recordSearchVisit(id: string, at = Date.now()): void {
 export function flushSearchVisits(): void {
   clearTimeout(saveTimer)
   saveTimer = undefined
-  try {
-    localStorage.setItem(KEY, JSON.stringify(visits))
-  } catch (error) {
-    console.warn('Unable to save quick search visits', error)
-  }
+  void loading
+    .then(() => window.api.app.saveSearchVisits(visits))
+    .catch((error) => console.warn('Unable to save quick search visits', error))
 }
 
 export function useSearchVisits(): SearchVisit[] {

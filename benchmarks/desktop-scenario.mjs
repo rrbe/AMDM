@@ -249,7 +249,12 @@ export async function desktopScenario(iterations) {
       editor.focus()
       shortcut(editor, 'a')
       await until(() => selection.toString() === code)
-      shortcut(editor, 'v')
+      // NSH delivers the native paste command as a clipboard event.
+      const clipboardData = new DataTransfer()
+      clipboardData.setData('text/plain', copied)
+      editor.dispatchEvent(
+        new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true })
+      )
       await until(() => editor.textContent === copied)
       check(document.activeElement === editor, 'Paste lost Query focus')
       shortcut(editor, 'z')
@@ -282,14 +287,20 @@ export async function desktopScenario(iterations) {
     const target = button.getBoundingClientRect()
     const motion = getComputedStyle(indicator)
     const label = getComputedStyle(button)
-    if (!reduced) {
-      check(motion.transitionDuration === '0.18s', 'Expected 180ms selection movement for ' + view)
-      check(
-        label.transitionProperty.split(', ').includes('color') &&
-          parseFloat(label.transitionDuration) > 0,
-        'Missing label color transition for ' + view
-      )
-    }
+    const easing = document.createElement('span').style
+    easing.transitionTimingFunction = motion.getPropertyValue('--ease-standard')
+    check(
+      motion.transitionProperty === 'transform' &&
+        motion.transitionTimingFunction === easing.transitionTimingFunction &&
+        label.transitionTimingFunction.includes(motion.transitionTimingFunction) &&
+        (reduced
+          ? parseFloat(motion.transitionDuration) < 0.001 &&
+            parseFloat(label.transitionDuration) < 0.001
+          : motion.transitionDuration === '0.18s' &&
+            label.transitionProperty.split(', ').includes('color') &&
+            label.transitionDuration.split(',').every((duration) => duration.trim() === '0.12s')),
+      'Unexpected indicator or label transition for ' + view
+    )
     if (!forced)
       check(inactiveColor !== label.color, 'Selected label retained the inactive color in ' + view)
     check(

@@ -2,7 +2,7 @@
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
 import { homedir } from 'node:os'
 import { profilePath } from './platform.mjs'
-import { dirname, isAbsolute, join } from 'node:path'
+import { isAbsolute, join, normalize } from 'node:path'
 import { createInterface } from 'node:readline'
 
 export const profile = profilePath(homedir(), process.env)
@@ -69,8 +69,8 @@ export function listen(onQuit, onClose) {
   const input = createInterface({ input: process.stdin })
   input.once('close', onClose)
   input.on('line', (line) => {
-    const { id, result, error, method } = JSON.parse(line)
-    if (method === 'quit') return onQuit()
+    const { id, result, error, method, placement } = JSON.parse(line)
+    if (method === 'quit') return onQuit(placement)
     const request = pending.get(id)
     if (!request) return
     pending.delete(id)
@@ -96,11 +96,10 @@ export const dialog = {
   async showOpenDialog(...args) {
     const { properties, title, filters, defaultPath } = args.at(-1)
     const folder = properties.includes('openDirectory')
-    const directory = defaultPath && (folder ? defaultPath : dirname(defaultPath))
     const path = await native(folder ? 'openFolder' : 'openFile', {
       title,
       filters,
-      directory: directory && isAbsolute(directory) ? directory : undefined
+      directory: defaultPath && isAbsolute(defaultPath) ? normalize(defaultPath) : undefined
     })
     return { canceled: !path, filePaths: path ? [path] : [] }
   },

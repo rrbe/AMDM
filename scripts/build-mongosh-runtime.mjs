@@ -1,4 +1,6 @@
-import { mkdir } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
+import { Script } from 'node:vm'
 import { resolve } from 'node:path'
 import { build } from 'esbuild'
 
@@ -29,10 +31,17 @@ const common = {
 }
 
 await mkdir(outputDirectory, { recursive: true })
+const cached = process.argv.includes('--cached')
+const outfile = resolve(outputDirectory, cached ? 'mongosh-bundle.js' : 'mongosh-runtime.mjs')
 await build({
   ...common,
+  ...(cached && {
+    format: 'cjs',
+    banner: { js: '(function (module, require) {' },
+    footer: { js: '})' }
+  }),
   entryPoints: [resolve('src/main/mongo/mongoshVendor.ts')],
-  outfile: resolve(outputDirectory, 'mongosh-runtime.mjs'),
+  outfile,
   plugins: [
     {
       name: 'exclude-unreachable-mongosh-connect',
@@ -50,3 +59,11 @@ await build({
     }
   ]
 })
+
+if (cached) {
+  // The desktop ships this exact Node executable. Capture the code V8 compiles
+  // during module initialization without opening a connection or running a query.
+  const script = new Script(await readFile(outfile, 'utf8'), { filename: 'mongosh-bundle.js' })
+  script.runInThisContext()({}, createRequire(outfile))
+  await writeFile(resolve(outputDirectory, 'mongosh-cache.bin'), script.createCachedData())
+}
