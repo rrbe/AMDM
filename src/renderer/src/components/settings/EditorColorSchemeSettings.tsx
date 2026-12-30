@@ -12,7 +12,7 @@ import { Input } from '@renderer/components/ui/Input'
 import { Select } from '@renderer/components/ui/Select'
 import { Tabs } from '@renderer/components/ui/Tabs'
 import {
-  EDITOR_PALETTE_PREVIEW_CHANNEL,
+  openPalettePreviewChannel,
   PINE_EDITOR_COLOR_SCHEME,
   editorColorSchemeNameError,
   editorColorSchemesEqual,
@@ -72,8 +72,8 @@ export function EditorColorSchemeSettings(): React.JSX.Element {
   const palette = draft[mode]
 
   useEffect(() => {
-    if (typeof BroadcastChannel === 'undefined') return
-    const channel = new BroadcastChannel(EDITOR_PALETTE_PREVIEW_CHANNEL)
+    const channel = openPalettePreviewChannel()
+    if (!channel) return
     const clear = (): void =>
       channel.postMessage({ palette: null } satisfies EditorPalettePreviewMessage)
     previewChannel.current = channel

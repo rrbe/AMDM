@@ -161,6 +161,8 @@ if (window.nsh && navigator.platform.includes('Mac')) {
     ['v', 'paste'],
     ['z', 'undo']
   ])
+  // Native edit commands run after the renderer has handled the shortcut.
+  // oxlint-disable-next-line desktop/no-global-keydown
   window.addEventListener('keydown', (event) => {
     if (
       !event.isTrusted ||

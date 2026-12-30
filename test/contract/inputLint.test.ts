@@ -11,6 +11,15 @@ it('checks input settings and desktop API boundaries with the project Oxlint con
     ['new globalThis.BroadcastChannel("preview")', 'desktop(no-direct-channel)'],
     ['navigator.clipboard?.readText()', 'desktop(no-direct-clipboard)'],
     ['window.navigator.clipboard.writeText("x")', 'desktop(no-direct-clipboard)'],
+    ['window.addEventListener("keydown", handler, true)', 'desktop(no-global-keydown)'],
+    ['document.addEventListener("keydown", handler)', 'desktop(no-global-keydown)'],
+    ['globalThis["addEventListener"](`keydown`, handler)', 'desktop(no-global-keydown)'],
+    ['addEventListener("keydown", handler)', 'desktop(no-global-keydown)'],
+    ['(window.onkeydown = handler)', 'desktop(no-global-keydown)'],
+    ['(document.onkeydown = null)', null],
+    ['window.addEventListener("keyup", handler)', null],
+    ['(window) => window.addEventListener("keydown", handler)', null],
+    ['editor.addEventListener("keydown", handler)', null],
     ['(navigator) => navigator.clipboard.readText()', null],
     ['(storage) => storage.localStorage', null],
     ['<Input />', null],
@@ -35,7 +44,26 @@ it('checks input settings and desktop API boundaries with the project Oxlint con
     ['new BrowserWindow({ webPreferences: { spellcheck: true } })', 'amdm(no-spellcheck)'],
     ['new BrowserWindow({})', 'amdm(no-spellcheck)']
   ] as const
-  const dir = mkdtempSync(join('src/renderer/src', 'amdm-input-lint-'))
+  checkCases('src/renderer/src', cases)
+})
+
+it('checks native menus, window titles, alerts and file filters', () => {
+  const rule = 'desktop(no-hardcoded-native-text)'
+  checkCases('prototypes/nsh-webview', [
+    ['Menu.setApplicationMenu([{ label: "File" }])', rule],
+    ['<Window title="Settings" />', rule],
+    ['<Text>Starting…</Text>', rule],
+    ['AlertDialog.show({ description: `Close ${name}?` })', rule],
+    ['({ title: "Close " + name })', rule],
+    ['({ buttons: [text.cancel, "Quit"] })', rule],
+    ['({ filters: [{ name: "Files", extensions: ["txt"] }] })', rule],
+    ['({ title: text.settings, label: text.file, role: "close" })', null],
+    ['<Window title="AMDM" />', null]
+  ])
+})
+
+function checkCases(root: string, cases: readonly (readonly [string, string | null])[]) {
+  const dir = mkdtempSync(join(root, 'amdm-input-lint-'))
   try {
     const file = join(dir, 'inputs.tsx')
     writeFileSync(file, cases.map(([code], i) => `export const example${i} = ${code};`).join('\n'))
@@ -56,4 +84,4 @@ it('checks input settings and desktop API boundaries with the project Oxlint con
   } finally {
     rmSync(dir, { recursive: true })
   }
-})
+}

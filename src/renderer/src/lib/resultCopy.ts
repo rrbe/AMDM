@@ -321,6 +321,7 @@ export function toTsv(docs: ResultRows, sort: CollectionSort = 'alpha'): string 
  */
 export async function copyText(text: string): Promise<boolean> {
   try {
+    // oxlint-disable-next-line desktop/no-direct-clipboard
     await navigator.clipboard.writeText(text)
     return true
   } catch {

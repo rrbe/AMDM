@@ -45,6 +45,7 @@ import { Radio, RadioGroup } from '@renderer/components/ui/RadioGroup'
 import { Tooltip } from '@renderer/components/ui/Tooltip'
 import type { ResultExportSource } from '@renderer/components/io/ExportModal'
 import {
+  listenGlobalKeydown,
   hasOpenShortcutLayer,
   isAppShortcutEnabled,
   isMacPlatform,
@@ -258,8 +259,7 @@ function ResultPanelContent({
       chooseConsole(false)
       setView(target)
     }
-    window.addEventListener('keydown', onKey, true)
-    return () => window.removeEventListener('keydown', onKey, true)
+    return listenGlobalKeydown(onKey, true)
   }, [
     switchable,
     enabledViews,

@@ -21,35 +21,24 @@
       "rules": {
         "desktop/no-direct-storage": "error",
         "desktop/no-direct-channel": "error",
-        "desktop/no-direct-clipboard": "error"
+        "desktop/no-direct-clipboard": "error",
+        "desktop/no-global-keydown": "error"
+      }
+    },
+    {
+      "files": ["prototypes/nsh-webview/browser.mjs"],
+      "rules": {
+        "desktop/no-global-keydown": "error"
       }
     },
     {
       "files": [
-        "src/renderer/src/lib/web/storageContext.ts",
-        "src/renderer/src/lib/quickSearch/visits.ts"
+        "prototypes/nsh-webview/**/*.tsx",
+        "prototypes/nsh-webview/{server,desktop}.mjs",
+        "src/main/{ipc,io}/**/*.ts"
       ],
       "rules": {
-        "desktop/no-direct-storage": "off"
-      }
-    },
-    {
-      "files": [
-        "src/renderer/src/components/settings/EditorColorSchemeSettings.tsx",
-        "src/renderer/src/App.tsx",
-        "src/renderer/src/store/settings.ts"
-      ],
-      "rules": {
-        "desktop/no-direct-channel": "off"
-      }
-    },
-    {
-      "files": [
-        "src/renderer/src/lib/resultCopy.ts",
-        "src/renderer/src/components/shell/ShellEditor.tsx"
-      ],
-      "rules": {
-        "desktop/no-direct-clipboard": "off"
+        "desktop/no-hardcoded-native-text": "error"
       }
     }
   ]
