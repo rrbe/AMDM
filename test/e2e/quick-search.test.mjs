@@ -185,10 +185,22 @@ test(
                 !row?.matches('.tree-node.active[data-revealed]') ||
                 row.querySelector('.tree-label')?.textContent !== 'items') return null
             const style = getComputedStyle(row)
-            return [style.outlineColor, style.outlineWidth, style.outlineStyle]
+            return {
+              values: [style.outlineColor, style.outlineWidth, style.outlineStyle],
+              token: style.getPropertyValue('--catalog-focus'),
+              offset: style.outlineOffset,
+              forcedColors: matchMedia('(forced-colors: active)').matches,
+              animations: row.getAnimations().map(a => a.transitionProperty || a.animationName),
+              className: row.className,
+              browser: navigator.userAgent
+            }
           })()`
         )
-        assert.deepEqual(outline, ['rgb(229, 151, 0)', '2px', 'solid'])
+        assert.deepEqual(
+          outline.values,
+          ['rgb(229, 151, 0)', '2px', 'solid'],
+          JSON.stringify(outline)
+        )
       }
       await selectCollection()
       await openQuickSearch(renderer)
