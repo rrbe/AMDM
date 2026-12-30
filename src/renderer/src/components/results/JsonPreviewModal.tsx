@@ -1,3 +1,4 @@
+import { SelectionIndicator } from '@renderer/components/common/SelectionIndicator'
 import { randomUuid } from '@renderer/lib/randomUuid'
 import { Activity, Fragment, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Check, ChevronRight, Copy, RefreshCw } from 'lucide-react'
@@ -231,7 +232,7 @@ export function JsonPreviewModal({
                   {mode === 'json' ? 'JSON' : t('result.view.table')}
                 </button>
               ))}
-              <span className="selection-indicator" aria-hidden="true" />
+              <SelectionIndicator selected={view} />
             </div>
           )}
           <Button

@@ -1,3 +1,4 @@
+import { SelectionIndicator } from '@renderer/components/common/SelectionIndicator'
 import { useEffect, useState } from 'react'
 import {
   ArrowLeft,
@@ -375,7 +376,7 @@ export function SettingsWindow({ onClose }: { onClose?: () => void }): React.JSX
               ) : null}
             </button>
           ))}
-          <span className="selection-indicator" aria-hidden="true" />
+          <SelectionIndicator selected={displayedSectionId} key={searchQuery} />
         </div>
       </nav>
 

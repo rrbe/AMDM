@@ -1,3 +1,4 @@
+import { SelectionIndicator } from '@renderer/components/common/SelectionIndicator'
 import { resultRows, type ResultRows } from '@renderer/lib/resultRows'
 import {
   lazy,
@@ -453,7 +454,7 @@ function ResultPanelContent({
               </button>
             </Tooltip>
           )}
-          <span className="selection-indicator" aria-hidden="true" />
+          <SelectionIndicator selected={showConsole ? 'console' : view} />
         </div>
         {!showConsole && view === 'grid' && (
           <RadioGroup
@@ -475,7 +476,7 @@ function ResultPanelContent({
                 {t(mode === 'fixed' ? 'result.gridFixedHeight' : 'result.gridExpandedHeight')}
               </Radio>
             ))}
-            <span className="selection-indicator" aria-hidden="true" />
+            <SelectionIndicator selected={gridHeightMode} />
           </RadioGroup>
         )}
         <span className="result-bar-spacer" />

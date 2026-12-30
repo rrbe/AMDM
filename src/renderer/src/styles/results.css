@@ -839,10 +839,10 @@
 }
 
 .view-switch.sliding-selection > .selection-indicator {
-  left: calc(anchor(left) - 1px);
-  top: 0;
-  width: calc(anchor-size(width) + 2px);
+  /* Cover the outline and the divider on both sides of the button. */
+  width: 1px;
   height: 100%;
+  transform: translateX(calc(var(--selection-x) - 1px)) scaleX(calc(var(--selection-width) + 2));
   background: var(--primary);
   border-radius: 0;
 }
