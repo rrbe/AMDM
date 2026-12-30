@@ -1,3 +1,4 @@
+import { nativeDialogs } from '../nativeDialogs'
 import { COPYFILE_EXCL } from 'node:constants'
 import { randomUUID } from 'node:crypto'
 import { createReadStream, createWriteStream } from 'node:fs'
@@ -6,7 +7,6 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { createInterface } from 'node:readline'
 import {
-  app,
   dialog,
   shell,
   type BrowserWindow,
@@ -110,48 +110,10 @@ async function pathExists(filePath: string): Promise<boolean> {
   }
 }
 
-function directoryDialogTitle(): string {
-  const locale = app.getLocale().toLowerCase()
-  if (locale.startsWith('zh-tw') || locale.startsWith('zh-hk') || locale.startsWith('zh-mo')) {
-    return '選擇匯出目錄'
-  }
-  if (locale.startsWith('zh')) return '选择导出目录'
-  return 'Choose export directory'
-}
-
 function overwritePrompt(filePath: string): MessageBoxOptions {
-  const locale = app.getLocale().toLowerCase()
-  const fileName = basename(filePath)
-  if (locale.startsWith('zh-tw') || locale.startsWith('zh-hk') || locale.startsWith('zh-mo')) {
-    return {
-      type: 'warning',
-      title: '確認覆蓋檔案',
-      message: `「${fileName}」已存在`,
-      detail: '繼續匯出將永久覆蓋原檔案，且無法復原。確定要覆蓋嗎？',
-      buttons: ['覆蓋檔案', '取消'],
-      defaultId: 1,
-      cancelId: 1,
-      noLink: true
-    }
-  }
-  if (locale.startsWith('zh')) {
-    return {
-      type: 'warning',
-      title: '确认覆盖文件',
-      message: `“${fileName}”已存在`,
-      detail: '继续导出将永久覆盖原文件，且无法恢复。确定要覆盖吗？',
-      buttons: ['覆盖文件', '取消'],
-      defaultId: 1,
-      cancelId: 1,
-      noLink: true
-    }
-  }
   return {
     type: 'warning',
-    title: 'Confirm file overwrite',
-    message: `“${fileName}” already exists`,
-    detail: 'Continuing will permanently overwrite the existing file and cannot be undone.',
-    buttons: ['Overwrite file', 'Cancel'],
+    ...nativeDialogs().overwrite(basename(filePath)),
     defaultId: 1,
     cancelId: 1,
     noLink: true
@@ -179,7 +141,7 @@ export async function chooseExportDirectory(
     return selection
   }
   const options: OpenDialogOptions = {
-    title: directoryDialogTitle(),
+    title: nativeDialogs().directory,
     defaultPath,
     properties: ['openDirectory', 'createDirectory']
   }

@@ -27,6 +27,7 @@ export async function stageHost(stage, local) {
     config.capabilities.process = { execute: [local.node] }
   }
   await cp(join(source, 'tsconfig.json'), join(stage, 'tsconfig.json'))
+  await cp(join(source, 'strings.ts'), join(stage, 'strings.ts'))
   await cp(join(source, 'App.tsx'), join(stage, 'App.tsx'))
   await writeFile(join(stage, 'nsh.json'), JSON.stringify(config))
   const runtime = local ?? {

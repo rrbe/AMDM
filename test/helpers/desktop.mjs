@@ -61,6 +61,7 @@ export async function launchRuntime(home, runtime, { native, cache }) {
     )
     lines.on('line', async (line) => {
       const { id, method, options } = JSON.parse(line)
+      if (method === 'language') return
       try {
         const result =
           method === 'settings'

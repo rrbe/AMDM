@@ -1,3 +1,4 @@
+import { nativeDialogs } from '../nativeDialogs'
 import { BrowserWindow, clipboard, dialog, ipcMain, type WebContents } from '#desktop'
 import { randomUUID } from 'node:crypto'
 import { open, rename, rm, writeFile } from 'node:fs/promises'
@@ -104,10 +105,11 @@ async function previewImport(
   } else {
     release(owner)
     const window = BrowserWindow.fromWebContents(owner)
+    const labels = nativeDialogs()
     const options = {
-      title: 'Import connections',
+      title: labels.importConnections,
       properties: ['openFile'] as ['openFile'],
-      filters: [{ name: 'Connection files', extensions: ['json', 'uri', 'txt'] }]
+      filters: [{ name: labels.connectionFiles, extensions: ['json', 'uri', 'txt'] }]
     }
     const selection = window
       ? await dialog.showOpenDialog(window, options)
@@ -289,10 +291,11 @@ async function exportConnections(
           ? 'uri'
           : 'txt'
       const window = BrowserWindow.fromWebContents(owner)
+      const labels = nativeDialogs()
       const options = {
-        title: 'Export connections',
+        title: labels.exportConnections,
         defaultPath: `${request.format}-connections.${extension}`,
-        filters: [{ name: 'Connection file', extensions: [extension] }]
+        filters: [{ name: labels.connectionFile, extensions: [extension] }]
       }
       const selection = window
         ? await dialog.showSaveDialog(window, options)

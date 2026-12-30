@@ -15,6 +15,7 @@ const io = vi.hoisted(() => ({
 }))
 
 vi.mock('#desktop', () => ({
+  app: { getLocale: () => 'en' },
   dialog: { showOpenDialog: io.showOpenDialog }
 }))
 
