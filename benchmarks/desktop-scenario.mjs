@@ -334,8 +334,12 @@ export async function desktopScenario(iterations) {
       'Missing amber catalog focus outline'
     )
   }
-  editor.focus()
-  await until(() => !row.hasAttribute('data-revealed'))
+  // An inactive WebView can change activeElement without dispatching blur.
+  // The Chrome test also checks a pointer-driven focus transfer on every OS.
+  if (document.hasFocus()) {
+    editor.focus()
+    await until(() => document.activeElement === editor && !row.hasAttribute('data-revealed'))
+  }
   report.editor = samples
   return report
 }

@@ -183,8 +183,13 @@ test(
         await renderer.evaluate('getComputedStyle(document.activeElement).outlineColor'),
         'rgb(229, 151, 0)'
       )
+      await clickElement(renderer, 'document.querySelector(".cm-content")')
+      await waitForExpression(
+        renderer,
+        'document.activeElement?.closest(".cm-editor") && !document.querySelector("[data-explorer-row][data-revealed]")'
+      )
       report.steps.push(
-        'catalog search focuses and highlights the collection without running another query'
+        'catalog search highlights the focused collection until focus returns to Query'
       )
 
       await openQuickSearch(renderer)
