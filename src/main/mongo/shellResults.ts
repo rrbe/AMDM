@@ -121,7 +121,7 @@ export class ShellResultSession {
     return this.total
   }
 
-  private async append(documents: unknown[]): Promise<void> {
+  private async append(documents: unknown[]): Promise<unknown[]> {
     if (this.closed) throw new Error('Result is closed')
     this.directory ??= await mkdtemp(join(tmpdir(), 'amdm-result-'))
     const data = await withAbort(serializerPool.serialize(documents), this.controller.signal)
@@ -129,6 +129,7 @@ export class ShellResultSession {
     await writeFile(path, JSON.stringify(data), { mode: 0o600, signal: this.controller.signal })
     this.chunks.push({ from: this.loaded, count: documents.length, path })
     this.loaded += documents.length
+    return data
   }
 
   private async finishCursor(): Promise<void> {
@@ -154,6 +155,13 @@ export class ShellResultSession {
     if (this.closed) throw new Error('Result is closed. Run the query again.')
     if (skip > this.loaded) throw new Error('Page offset exceeds loaded results')
     const end = skip + pageSize
+    const documents: unknown[] = []
+    // Only the previously loaded prefix needs disk I/O. New chunks are already
+    // canonical EJSON when append finishes writing them for later visits.
+    const count = Math.min(end, this.loaded) - skip
+    if (count > 0) {
+      for await (const doc of this.cachedDocuments({ skip, count })) documents.push(doc)
+    }
     if (!this.exhausted && this.loaded < end) {
       if (this.failure) throw this.failure
       const timer = setTimeout(
@@ -162,14 +170,14 @@ export class ShellResultSession {
       )
       try {
         while (this.cursor && this.loaded < end) {
-          const documents: unknown[] = []
+          const chunk: unknown[] = []
           while (
-            documents.length < Math.min(CHUNK_SIZE, end - this.loaded) &&
+            chunk.length < Math.min(CHUNK_SIZE, end - this.loaded) &&
             (await withAbort(this.cursor.hasNext(), this.controller.signal))
           ) {
-            documents.push(await withAbort(this.cursor.next(), this.controller.signal))
+            chunk.push(await withAbort(this.cursor.next(), this.controller.signal))
           }
-          if (documents.length) await this.append(documents)
+          if (chunk.length) documents.push(...(await this.append(chunk)))
           if (!(await withAbort(this.cursor.hasNext(), this.controller.signal))) {
             this.exhausted = true
             this.total = { totalStatus: 'known', totalCount: this.loaded }
@@ -184,9 +192,7 @@ export class ShellResultSession {
         clearTimeout(timer)
       }
     }
-    const documents: unknown[] = []
-    const range = { skip, count: Math.min(end, this.loaded) - skip }
-    for await (const doc of this.cachedDocuments(range)) documents.push(doc)
+    if (this.closed) throw new Error('Result is closed')
     return {
       kind: 'documents',
       data: documents,
