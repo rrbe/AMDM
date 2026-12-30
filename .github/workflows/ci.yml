@@ -78,7 +78,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, ubuntu-24.04, windows-latest]
+        # Fork PRs only run on hosted Linux and Windows runners.
+        os: ${{ fromJSON(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && '["ubuntu-24.04","windows-latest"]' || '["local-mac","ubuntu-24.04","windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     defaults:
       run:
