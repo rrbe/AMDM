@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
+import { generateKeyPairSync } from 'node:crypto'
 import { once } from 'node:events'
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { request as httpRequest } from 'node:http'
@@ -291,27 +292,30 @@ test(
     const mongo = await MongoMemoryServer.create()
     t.after(() => mongo.stop())
     const url = new URL(mongo.getUri())
+    // Exercise ssh2 with independently generated client and host PEM keys.
+    const fixtureKey = () =>
+      generateKeyPairSync('ec', {
+        namedCurve: 'prime256v1',
+        privateKeyEncoding: { format: 'pem', type: 'sec1' }
+      }).privateKey
     const privateKeyPath = join(dir, 'test.key')
-    await writeFile(privateKeyPath, ssh2.utils.generateKeyPairSync('ed25519').private, {
+    await writeFile(privateKeyPath, fixtureKey(), {
       mode: 0o600
     })
     let forwarded = 0
-    const ssh = new ssh2.Server(
-      { hostKeys: [ssh2.utils.generateKeyPairSync('ed25519').private] },
-      (client) => {
-        client.on('authentication', (ctx) =>
-          ctx.method === 'publickey' ? ctx.accept() : ctx.reject(['publickey'])
-        )
-        client.on('tcpip', (accept, reject, info) => {
-          if (info.destIP !== url.hostname || info.destPort !== Number(url.port)) return reject()
-          forwarded++
-          const stream = accept()
-          const socket = connect(Number(url.port), url.hostname)
-          stream.pipe(socket).pipe(stream)
-          stream.on('close', () => socket.destroy())
-        })
-      }
-    )
+    const ssh = new ssh2.Server({ hostKeys: [fixtureKey()] }, (client) => {
+      client.on('authentication', (ctx) =>
+        ctx.method === 'publickey' ? ctx.accept() : ctx.reject(['publickey'])
+      )
+      client.on('tcpip', (accept, reject, info) => {
+        if (info.destIP !== url.hostname || info.destPort !== Number(url.port)) return reject()
+        forwarded++
+        const stream = accept()
+        const socket = connect(Number(url.port), url.hostname)
+        stream.pipe(socket).pipe(stream)
+        stream.on('close', () => socket.destroy())
+      })
+    })
     ssh.listen(0, '127.0.0.1')
     await once(ssh, 'listening')
     t.after(() => ssh.close())
