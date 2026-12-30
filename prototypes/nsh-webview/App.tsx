@@ -175,8 +175,7 @@ function Page(props: { session: Session; settings?: boolean }) {
         origin: { x: Number(match[1]), y: Number(match[2]) }
       })
   }
-  return () => {
-    generation()
+  function renderPage() {
     return error() ? (
       <Text>{error()}</Text>
     ) : (
@@ -195,6 +194,11 @@ function Page(props: { session: Session; settings?: boolean }) {
         onError={(e) => error.set(e.message)}
       />
     )
+  }
+  if (platform.os !== 'macos') return renderPage()
+  return () => {
+    generation()
+    return renderPage()
   }
 }
 
