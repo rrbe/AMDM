@@ -342,6 +342,7 @@ export async function desktopScenario(iterations) {
   await frame()
   check(document.querySelectorAll('.qtab').length === tabCount, 'Reveal opened another query')
   if (!forced) {
+    await until(() => !row.getAnimations().some((a) => a.transitionProperty?.startsWith('outline')))
     const style = getComputedStyle(row)
     const { outlineColor, outlineWidth, outlineStyle } = style
     check(

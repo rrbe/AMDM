@@ -175,32 +175,20 @@ test(
           renderer,
           `[...document.querySelectorAll('[data-search-id]')].find(row => JSON.parse(row.dataset.searchId)[0] === 'connections' && row.textContent.includes('items'))`
         )
-        // Sample focus and the outline on the same rendered row after dialog dismissal.
+        // Chrome on Windows can still be transitioning the outline after focus moves.
         const outline = await waitForExpression(
           renderer,
-          `(async () => {
-            await new Promise(requestAnimationFrame)
+          `(() => {
             const row = document.activeElement
             if (document.querySelector('[data-quick-search]') ||
                 !row?.matches('.tree-node.active[data-revealed]') ||
-                row.querySelector('.tree-label')?.textContent !== 'items') return null
+                row.querySelector('.tree-label')?.textContent !== 'items' ||
+                row.getAnimations().some(a => a.transitionProperty?.startsWith('outline'))) return null
             const style = getComputedStyle(row)
-            return {
-              values: [style.outlineColor, style.outlineWidth, style.outlineStyle],
-              token: style.getPropertyValue('--catalog-focus'),
-              offset: style.outlineOffset,
-              forcedColors: matchMedia('(forced-colors: active)').matches,
-              animations: row.getAnimations().map(a => a.transitionProperty || a.animationName),
-              className: row.className,
-              browser: navigator.userAgent
-            }
+            return [style.outlineColor, style.outlineWidth, style.outlineStyle]
           })()`
         )
-        assert.deepEqual(
-          outline.values,
-          ['rgb(229, 151, 0)', '2px', 'solid'],
-          JSON.stringify(outline)
-        )
+        assert.deepEqual(outline, ['rgb(229, 151, 0)', '2px', 'solid'])
       }
       await selectCollection()
       await openQuickSearch(renderer)
