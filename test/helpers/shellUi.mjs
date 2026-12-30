@@ -1,20 +1,10 @@
+import { createProfile, launchDesktop } from './desktop.mjs'
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { MongoClient } from 'mongodb'
 import { MongoMemoryReplSet } from 'mongodb-memory-server'
-import {
-  assertRuntimeHealthy,
-  clickElement,
-  DebuggerClient,
-  focusWorkspace,
-  launchPackaged,
-  quitPackaged,
-  waitForExpression,
-  waitForTarget,
-  waitForUi
-} from './packagedElectron.mjs'
+import { assertRuntimeHealthy, clickElement, waitForExpression, waitForUi } from './browser.mjs'
 
 import { pressKey, primaryModifier } from './quickSearch.mjs'
 
@@ -26,7 +16,7 @@ export async function runShellScenario(name, exercise) {
   await Promise.all(
     ['success.png', 'failure.png'].map((name) => rm(join(diagnostics, name), { force: true }))
   )
-  const profile = await mkdtemp(join(tmpdir(), 'amdm-e2e-'))
+  const { home, profile } = await createProfile()
   const clients = [],
     report = { platform: process.platform, arch: process.arch, steps: [] }
   let replicaSet, mongo, application, renderer
@@ -72,18 +62,10 @@ export async function runShellScenario(name, exercise) {
         settings: { language: 'en', automaticUpdateChecks: false }
       })
     )
-    application = await launchPackaged(root, profile)
-    renderer = await DebuggerClient.connect(
-      (await waitForTarget(application.rendererPort, (target) => target.type === 'page'))
-        .webSocketDebuggerUrl
-    )
+    application = await launchDesktop(home)
+    renderer = application.renderer
     clients.push(renderer)
     await waitForUi(renderer)
-    const main = await DebuggerClient.connect(
-      (await waitForTarget(application.mainPort, () => true)).webSocketDebuggerUrl
-    )
-    clients.push(main)
-    await focusWorkspace(main, renderer)
     await renderer.evaluate(`(() => {
       window.shellInputTrace = [];
       for (const type of ['pointerdown', 'pointerup', 'click', 'contextmenu']) {
@@ -152,7 +134,6 @@ export async function runShellScenario(name, exercise) {
     }
     await exercise({
       renderer,
-      main,
       application,
       clients,
       mongo,
@@ -162,10 +143,9 @@ export async function runShellScenario(name, exercise) {
       key,
       modifier
     })
-    assertRuntimeHealthy(clients, application)
+    assertRuntimeHealthy(clients)
     const screenshot = await renderer.call('Page.captureScreenshot')
     await writeFile(join(diagnostics, 'success.png'), Buffer.from(screenshot.data, 'base64'))
-    await quitPackaged(application, main, clients)
     report.passed = true
   } catch (error) {
     report.passed = false
@@ -181,10 +161,10 @@ export async function runShellScenario(name, exercise) {
   } finally {
     for (const client of clients) client.close()
     await application?.stop()
-    await writeFile(join(diagnostics, 'electron.log'), application?.logs ?? '')
+    await writeFile(join(diagnostics, 'desktop.log'), application?.logs ?? '')
     await writeFile(join(diagnostics, 'report.json'), JSON.stringify(report, null, 2))
     await mongo?.close()
     await replicaSet?.stop()
-    await rm(profile, { recursive: true, force: true })
+    await rm(home, { recursive: true, force: true })
   }
 }

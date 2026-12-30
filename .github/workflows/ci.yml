@@ -47,7 +47,7 @@ jobs:
       # mongodb-memory-server's postinstall is intentionally not allowed
       # (allowBuilds); it would otherwise try to download mongod.
       - name: Install
-        run: pnpm install -r --frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
       - name: Lint
         run: pnpm lint
@@ -56,7 +56,7 @@ jobs:
         run: pnpm format:check
 
       - name: Typecheck
-        run: pnpm typecheck && pnpm typecheck:electron
+        run: pnpm typecheck
 
       - name: Unit + contract tests
         run: pnpm test:unit
@@ -64,32 +64,14 @@ jobs:
       - name: Integration tests
         run: pnpm test:integration
 
-      - name: Production build
-        run: pnpm build:electron
-
       - name: Web production build
         run: pnpm build:web
 
       - name: Web runtime
         run: pnpm test:web
 
-      - name: Package native architecture
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: false
-        run: |
-          pnpm exec install-electron
-          pnpm package:dir
-
-      - name: Core UI E2E
-        run: xvfb-run --auto-servernum pnpm test:e2e:smoke
-
-      - name: UI smoke diagnostics
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: e2e-smoke-${{ runner.os }}-${{ runner.arch }}
-          path: dist/e2e-validation/smoke-shell/
-          if-no-files-found: ignore
+      - name: Web browser tests
+        run: node --test --test-concurrency=1 test/e2e/web-*.test.mjs
 
   nsh:
     name: NSH desktop (${{ matrix.os }})
@@ -145,7 +127,7 @@ jobs:
           # Use the release's prebuilt host independently of the runner's Rust toolchain.
           PATH="$(dirname "$(command -v node)"):$(dirname "$(command -v nsh)"):/usr/bin:/bin:/usr/sbin:/sbin" node prototypes/nsh-webview/build.mjs
           pnpm exec tsc -p out/nsh
-          if [[ "$RUNNER_OS" == macOS ]]; then codesign --verify --deep --strict "dist/nsh/AMDM Desktop Preview.app"; fi
+          if [[ "$RUNNER_OS" == macOS ]]; then codesign --verify --deep --strict "dist/nsh/AMDM.app"; fi
       - name: Verify signed update manifest
         run: node prototypes/nsh-webview/sign-updates.mjs --test
       - name: Test packaged Node runtime and native WebView
@@ -155,29 +137,17 @@ jobs:
           else
             pnpm test:nsh
           fi
-      - name: Package Electron for comparison
-        if: runner.os == 'macOS'
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: false
-        run: |
-          pnpm install -r --frozen-lockfile
-          pnpm exec install-electron
-          pnpm prepare:sparkle
-          pnpm build:electron
-          pnpm package:dir
-      - name: Verify Electron and NSH profile compatibility
-        if: runner.os == 'macOS'
-        run: pnpm test:packaged --nsh
+      - name: Desktop shell smoke test
+        if: runner.os == 'Linux'
+        run: pnpm test:e2e:smoke
       - name: Measure desktop interactions
         if: runner.os == 'macOS'
-        run: |
-          pnpm bench:desktop --host nsh
-          pnpm bench:desktop --host electron
+        run: pnpm bench:desktop
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: desktop-${{ runner.os }}-${{ runner.arch }}
           path: |
-            dist/e2e-validation/nsh/
+            dist/e2e-validation/
             dist/benchmarks/desktop-*/
           if-no-files-found: ignore

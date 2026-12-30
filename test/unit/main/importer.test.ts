@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events'
-import type { WebContents } from 'electron'
+import type { WebContents } from '#desktop'
 import ExcelJS from 'exceljs'
 import { Int32, Long, ObjectId } from 'bson'
 import { encodeBsonDocs, gzipBson } from '../../../src/main/io/bsonFileCore'
@@ -14,7 +14,7 @@ const io = vi.hoisted(() => ({
   showOpenDialog: vi.fn(async () => ({ canceled: false, filePaths: [io.filePath] }))
 }))
 
-vi.mock('electron', () => ({
+vi.mock('#desktop', () => ({
   dialog: { showOpenDialog: io.showOpenDialog }
 }))
 

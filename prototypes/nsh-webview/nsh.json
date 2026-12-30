@@ -1,5 +1,5 @@
 {
-  "name": "AMDM Desktop Preview",
+  "name": "AMDM",
   "id": "com.amdm.desktop-preview",
   "assets": ["runtime"],
   "capabilities": {

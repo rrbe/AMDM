@@ -1,44 +1,40 @@
 import { readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Api } from '../../src/shared/ipc'
 import type { ConnectionInput } from '../../src/shared/types'
 
 const bridge = vi.hoisted(() => ({
-  handlers: new Map<string, (...args: unknown[]) => unknown>(),
-  api: undefined as Api | undefined
+  handlers: new Map<string, (...args: unknown[]) => unknown>()
 }))
 
-vi.mock('electron', async () => ({
-  ...(await import('../helpers/electron-mock')),
-  contextBridge: {
-    exposeInMainWorld: (_name: string, api: Api) => {
-      bridge.api = api
-    }
-  },
+vi.mock('#desktop', async () => ({
+  ...(await import('../helpers/desktop-mock')),
   ipcMain: {
     handle: (channel: string, handler: (...args: unknown[]) => unknown) => {
       bridge.handlers.set(channel, handler)
     }
   },
-  ipcRenderer: {
-    invoke: (channel: string, ...args: unknown[]) =>
-      Promise.resolve().then(() => {
-        const handler = bridge.handlers.get(channel)
-        if (!handler) throw new Error(`No IPC handler for ${channel}`)
-        return handler({}, ...args)
-      })
-  },
   BrowserWindow: { getAllWindows: () => [] },
   dialog: {}
 }))
 
-import '../../src/preload/index'
+import { createDesktopApi } from '../../src/preload/desktopApi'
 import { registerIpc } from '../../src/main/ipc/registerIpc'
 import { connectionStore } from '../../src/main/store/connectionStore'
 import { sessionManager } from '../../src/main/mongo/desktopSession'
-import * as electron from '../helpers/electron-mock'
+import * as desktop from '../helpers/desktop-mock'
 import { startMongo } from '../helpers/mongo'
+
+const desktopApi = createDesktopApi({
+  invoke: (channel: string, ...args: unknown[]) =>
+    Promise.resolve().then(() => {
+      const handler = bridge.handlers.get(channel)
+      if (!handler) throw new Error(`No IPC handler for ${channel}`)
+      return handler({}, ...args)
+    }),
+  send: vi.fn(),
+  subscribe: vi.fn()
+})
 
 let dir = ''
 const input: ConnectionInput = {
@@ -71,8 +67,8 @@ const input: ConnectionInput = {
 describe('connection duplication through IPC', () => {
   beforeAll(() => registerIpc(vi.fn()))
   beforeEach(() => {
-    dir = electron.freshUserDataDir()
-    electron.seedStoreFile('connections.json', { version: 1, connections: [] })
+    dir = desktop.freshUserDataDir()
+    desktop.seedStoreFile('connections.json', { version: 1, connections: [] })
     connectionStore.init()
   })
   afterEach(() => {
@@ -81,7 +77,7 @@ describe('connection duplication through IPC', () => {
   })
 
   it('saves preview preferences independently for each connection and reloads them over IPC', async () => {
-    const api = bridge.api!
+    const api = desktopApi
     const first = await api.connections.save(input)
     const second = await api.connections.save({
       ...input,
@@ -103,7 +99,7 @@ describe('connection duplication through IPC', () => {
   })
 
   it('persists an independent copy with all secrets, without exposing secret material over IPC', async () => {
-    const api = bridge.api!
+    const api = desktopApi
     const source = await api.connections.save(input)
     const copy = await api.connections.save({
       ...source,
@@ -163,7 +159,7 @@ describe('connection duplication through IPC', () => {
   })
 
   it('tests and exports a draft using its source credentials while keeping persistence unchanged', async () => {
-    const api = bridge.api!
+    const api = desktopApi
     const source = await api.connections.save(input)
     const draft = {
       ...source,
@@ -192,7 +188,7 @@ describe('connection duplication through IPC', () => {
   })
 
   it('saves edited draft fields and replaced or cleared secrets independently', async () => {
-    const api = bridge.api!
+    const api = desktopApi
     const source = await api.connections.save(input)
     const copy = await api.connections.save({
       ...source,
@@ -229,7 +225,7 @@ describe('connection duplication through IPC', () => {
         pwd: 'test-password',
         roles: [{ role: 'readWrite', db: 'ezze' }]
       })
-      const api = bridge.api!
+      const api = desktopApi
       const uri = new URL(harness.server.getUri())
       const onDisk = readFileSync(join(dir, 'connections.json'), 'utf8')
       const testInput: ConnectionInput = {
@@ -321,9 +317,9 @@ describe('connection duplication through IPC', () => {
   })
 
   it('rejects a missing source without creating a connection', async () => {
-    await expect(bridge.api!.connections.save({ ...input, copyFromId: 'missing' })).rejects.toThrow(
+    await expect(desktopApi.connections.save({ ...input, copyFromId: 'missing' })).rejects.toThrow(
       'Source connection not found'
     )
-    expect(await bridge.api!.connections.list()).toEqual([])
+    expect(await desktopApi.connections.list()).toEqual([])
   })
 })

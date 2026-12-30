@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path'
 import { build } from 'esbuild'
 import type { Commands } from './child'
 
-/** Experimental Node host. Keep the production Electron and Web entrypoints unchanged. */
+/** Experimental Node host. Keep the production desktop and Web entrypoints unchanged. */
 export async function launchDatabaseProcess() {
   const directory = await mkdtemp(resolve('out/db-process-'))
   const cleanup = () => rm(directory, { recursive: true, force: true })

@@ -8,13 +8,12 @@ import { join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import {
   DebuggerClient,
-  launchPackaged,
-  quitPackaged,
+  launchBrowser,
   waitForTarget,
   waitForExpression,
   clickElement,
   assertRuntimeHealthy
-} from '../helpers/packagedElectron.mjs'
+} from '../helpers/browser.mjs'
 import { stopWebServer } from '../helpers/webServer.mjs'
 
 const root = resolve(import.meta.dirname, '../..')
@@ -70,15 +69,7 @@ test(
       backend.stderr.on('data', (c) => (logs += c))
       for (let i = 0; i < 400 && !logs.includes('AMDM Web listening'); i++) await delay(25)
       assert.match(logs, /AMDM Web listening/)
-      app = await launchPackaged(root, profile)
-      await waitForTarget(app.rendererPort, (t) => t.type === 'page' && t.url.startsWith('file://'))
-      const main = await DebuggerClient.connect(
-        (await waitForTarget(app.mainPort, () => true)).webSocketDebuggerUrl
-      )
-      clients.push(main)
-      await main.evaluate(
-        `setTimeout(()=>{ const {BrowserWindow}=process.getBuiltinModule('module').createRequire(${JSON.stringify(join(root, 'package.json'))})('electron'); globalThis.loadingWindow=new BrowserWindow({width:1440,height:900,show:false,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false}});void globalThis.loadingWindow.loadURL('about:blank'); },0);true`
-      )
+      app = await launchBrowser(profile)
       const renderer = await DebuggerClient.connect(
         (await waitForTarget(app.rendererPort, (t) => t.type === 'page' && t.url === 'about:blank'))
           .webSocketDebuggerUrl
@@ -116,9 +107,6 @@ test(
       assert.ok(!initial.some((resource) => /SettingsWindow|SavedQueriesPanel/.test(resource.url)))
       assert.equal(initial.find((resource) => /\/index-.*\.js$/.test(resource.url))?.encoding, 'br')
       assert.equal(initial.find((resource) => resource.url.endsWith('.css'))?.encoding, 'br')
-      await main.evaluate(
-        'setTimeout(()=>{globalThis.loadingWindow.show();globalThis.loadingWindow.focus();globalThis.loadingWindow.webContents.focus()},0);true'
-      )
       await renderer.call('Emulation.setFocusEmulationEnabled', { enabled: true })
       await clickElement(renderer, 'document.querySelector(".cm-content")', 1, false)
       await renderer.call('Input.insertText', { text: 'db.' })
@@ -163,8 +151,7 @@ test(
           workerMembers: workerMembers.length
         })
       )
-      assertRuntimeHealthy(clients, app)
-      await quitPackaged(app, main, clients)
+      assertRuntimeHealthy(clients)
     } catch (error) {
       console.error(logs, app?.logs)
       throw error

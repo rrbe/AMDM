@@ -5,7 +5,7 @@ This document records constraints that span multiple directories and are difficu
 ## Process boundaries
 
 - `src/main/` owns MongoDB connections, SSH, file-system access, secure storage, Shell execution, and workers.
-- `src/preload/` exposes only the typed `window.api`; the Renderer must not access Node or `ipcRenderer` directly.
+- `src/preload/` exposes only the typed `window.api`; the Renderer must not access Node or native APIs directly.
 - `src/shared/` defines cross-process channels and wire types. Renderer-side asynchronous operations are centralized in the store.
 
 The typical call chain is: store action → `window.api` → preload → IPC handler → main service. When changing IPC, check the shared contract, preload, handler, caller, and relevant tests together; never update only one end of the chain.
@@ -14,12 +14,11 @@ The Web edition implements the same Renderer API through authenticated HTTP RPC 
 
 ## Application updates
 
-- macOS delegates scheduling and installation to Sparkle. The app selects the feed for its architecture and language and verifies downloaded updates with Sparkle. Windows and Linux start downloads after an explicit user action, and main owns progress, cancellation, and installation state.
-- For required installer metadata, signed deltas, and full archives, see [Update artifacts](development.md#update-artifacts).
+- The desktop Node service schedules checks using the user's preferences. NSH handles prompts, download, verification and installation. See [Update artifacts](development.md#update-artifacts).
 
 ## Testability
 
-Keep transformation, validation, and planning logic in cores that do not depend on Electron or live connections. Session, IPC, file-system, and system APIs should remain thin adapters. Add unit tests for new core logic and integration tests for cross-layer write paths or handlers.
+Keep transformation, validation, and planning logic in cores that do not depend on NSH or live connections. Session, IPC, file-system, and system APIs should remain thin adapters. Add unit tests for new core logic and integration tests for cross-layer write paths or handlers.
 
 ## Shell compatibility layer
 
@@ -47,7 +46,7 @@ The result's `collection` is a display hint. Editing, deletion, and refresh by I
 - Desktop and Web share the session manager's `DocumentReads` and the schema analysis service. Document reads end when the requesting window or page closes, the connection closes, or the same owner replaces a task. Check cancellation again after serialization.
 - Shell history persistence has its own outcome. A failure to save history adds a warning to the original execution result. File-backed JSON stores publish a complete temporary file by renaming it within the destination directory.
 - Desktop export can refer to an owned execution by its result ID and loaded range. Selection indexes are relative to the range and preserve the requested order. Read cached chunks without advancing the cursor or evaluating the query again.
-- Desktop credential storage belongs to main. When Electron secure storage is unavailable, the current fallback saves credentials using reversible Base64 encoding. Such profiles contain unencrypted credentials. Ordinary connection reads expose only presence flags for secret fields.
+- Desktop credential storage belongs to main. The NSH adapter encrypts secrets using a key held by the OS credential store. Ordinary connection reads expose only presence flags for secret fields.
 - Desktop connection transfers use owner-scoped, expiring import previews. Imported
   source text and decrypted credentials stay in main; the Renderer receives only
   sanitized rows, secret-presence flags, and validation messages. Export writes

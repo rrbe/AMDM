@@ -48,7 +48,7 @@ iconutil -c icns icon.iconset -o "$BUILD/icon.icns"
 echo "› building icon.ico"
 node mkico.js "$BUILD/icon.ico" px-16.png px-32.png px-48.png px-64.png px-128.png px-256.png
 
-echo "› placing png masters (Linux + electron-builder base)"
+echo "› placing png masters (NSH package icon)"
 cp px-1024.png "$BUILD/icon.png"
 
 echo "› cleaning intermediates"

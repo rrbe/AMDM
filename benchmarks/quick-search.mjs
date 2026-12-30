@@ -1,20 +1,15 @@
+import { createProfile, launchDesktop } from '../test/helpers/desktop.mjs'
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import { cpus, tmpdir } from 'node:os'
+import { mkdir, rm, writeFile } from 'node:fs/promises'
+import { cpus } from 'node:os'
 import { join, resolve } from 'node:path'
 import {
   assertRuntimeHealthy,
   clickElement,
-  DebuggerClient,
-  launchPackaged,
-  packagedExecutable,
-  quitPackaged,
   waitForExpression,
-  waitForTarget,
   waitForUi
-} from '../test/helpers/packagedElectron.mjs'
+} from '../test/helpers/browser.mjs'
 import {
   openQuickSearch,
   pressKey,
@@ -34,7 +29,7 @@ const iterations = Number(option('--iterations', 25))
 assert.ok(Number.isInteger(iterations) && iterations >= 5 && iterations <= 50)
 const output = resolve(option('--output', join(root, 'dist/benchmarks/search')))
 await mkdir(output, { recursive: true })
-const profile = await mkdtemp(join(tmpdir(), 'amdm-search-benchmark-'))
+const { home, profile } = await createProfile()
 const codeLength = Math.ceil(20_000_000 / 2900)
 const code = (kind, n) =>
   `db.search_bench_${kind}_${n}.find({}); /* ${'sample '.repeat(Math.ceil(codeLength / 7))} */`.slice(
@@ -51,7 +46,7 @@ const report = {
     dirty: !!execFileSync('git', ['status', '--porcelain'], { cwd: root, encoding: 'utf8' }).trim()
   },
   boundary:
-    'Native Electron key/input event timestamp through completed UI paint; database and Shell timings excluded. Main IPC fixtures supply synthetic metadata and empty results; tabs are created through UI actions.',
+    'Headless Chrome key/input event timestamp through completed UI paint; database and Shell timings excluded. Desktop API fixtures supply synthetic metadata and empty results; tabs are created through UI actions.',
   machine: {
     platform: process.platform,
     arch: process.arch,
@@ -115,33 +110,19 @@ try {
       }))
     })
   )
-  application = await launchPackaged(root, profile)
-  renderer = await DebuggerClient.connect(
-    (await waitForTarget(application.rendererPort, (target) => target.type === 'page'))
-      .webSocketDebuggerUrl
-  )
-  const main = await DebuggerClient.connect(
-    (await waitForTarget(application.mainPort, () => true)).webSocketDebuggerUrl
-  )
-  clients.push(renderer, main)
+  application = await launchDesktop(home)
+  renderer = application.renderer
+  clients.push(renderer)
   await waitForUi(renderer)
   report.viewport = await renderer.evaluate(
     '({ width: innerWidth, height: innerHeight, devicePixelRatio, theme: document.documentElement.dataset.theme })'
   )
-  report.runtime = await main.evaluate(
-    '({ electron: process.versions.electron, node: process.versions.node })'
-  )
-  const executable = packagedExecutable(root)
-  const asar =
-    process.platform === 'darwin'
-      ? resolve(executable, '../../Resources/app.asar')
-      : resolve(executable, '../resources/app.asar')
-  report.appAsarSha256 = createHash('sha256')
-    .update(await readFile(asar))
-    .digest('hex')
-  await main.evaluate(`(() => {
-    const { ipcMain } = process.getBuiltinModule('module').createRequire(${JSON.stringify(join(root, 'package.json'))})('electron');
-    const replace = (channel, handler) => { ipcMain.removeHandler(channel); ipcMain.handle(channel, handler); };
+  report.runtime = await renderer.evaluate('navigator.userAgent')
+  await renderer.evaluate(`(() => {
+    const replace = (channel, handler) => {
+      const [area, method] = channel.split(':')
+      window.api[area][method] = async () => handler()
+    }
     replace('session:connect', () => ({ id: 'bench', state: 'connected' }));
     replace('catalog:databases', () => [{ name: 'search_bench' }]);
     replace('catalog:collections', () => Array.from({length:10000}, (_,n) => ({name:'search_bench_collection_'+n, type:'collection'})));
@@ -173,7 +154,7 @@ try {
       await pressKey(renderer, 'Enter', 'Enter', 13, primaryModifier)
       await waitForExpression(
         renderer,
-        `!!document.querySelector('.result-total') && document.querySelectorAll('.rtab').length === ${run ? run + 1 : 0} && !document.querySelector('.work-actions .animate-spin')`
+        `!!document.querySelector('.result-total') && document.querySelectorAll('.rtab').length === ${run + 1} && !document.querySelector('.work-actions .animate-spin')`
       )
     }
     if (n % 20 === 0) console.log(`Prepared ${n + 1}/100 query tabs`)
@@ -295,8 +276,7 @@ try {
     await capture(theme, 'connections')
   }
   await pressKey(renderer, 'Escape', 'Escape', 27)
-  assertRuntimeHealthy(clients, application)
-  await quitPackaged(application, main, clients)
+  assertRuntimeHealthy(clients)
   assert.ok(
     report.summary.openingMs.p95 <= 100,
     `Opening p95 ${report.summary.openingMs.p95}ms exceeds 100ms`
@@ -319,7 +299,7 @@ try {
 } finally {
   for (const client of clients) client.close()
   await application?.stop()
-  await writeFile(join(output, 'electron.log'), application?.logs ?? '')
+  await writeFile(join(output, 'desktop.log'), application?.logs ?? '')
   await writeFile(join(output, 'report.json'), JSON.stringify(report, null, 2))
-  await rm(profile, { recursive: true, force: true })
+  await rm(home, { recursive: true, force: true })
 }

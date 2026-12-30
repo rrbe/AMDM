@@ -2,7 +2,6 @@ import { EventEmitter } from 'node:events'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Api } from '../../src/shared/ipc'
 import type {
   ConnectionImportPreview,
   ConnectionImportRequest,
@@ -12,7 +11,6 @@ import type { ConnectionInput } from '../../src/shared/types'
 
 const bridge = vi.hoisted(() => ({
   handlers: new Map<string, (...args: unknown[]) => unknown>(),
-  api: undefined as Api | undefined,
   sender: undefined as unknown,
   owner: { isDestroyed: () => false },
   showOpenDialog: vi.fn(),
@@ -22,26 +20,11 @@ const bridge = vi.hoisted(() => ({
   onStatusChanged: vi.fn(() => vi.fn())
 }))
 
-vi.mock('electron', async () => ({
-  ...(await import('../helpers/electron-mock')),
-  contextBridge: {
-    exposeInMainWorld: (_name: string, api: Api) => {
-      bridge.api = api
-    }
-  },
+vi.mock('#desktop', async () => ({
+  ...(await import('../helpers/desktop-mock')),
   ipcMain: {
     handle: (channel: string, handler: (...args: unknown[]) => unknown) => {
       bridge.handlers.set(channel, handler)
-    }
-  },
-  ipcRenderer: {
-    invoke: (channel: string, ...args: unknown[]) => {
-      const sender = bridge.sender
-      return Promise.resolve().then(() => {
-        const handler = bridge.handlers.get(channel)
-        if (!handler) throw new Error(`No IPC handler for ${channel}`)
-        return handler({ sender }, ...args)
-      })
     }
   },
   BrowserWindow: { fromWebContents: () => bridge.owner },
@@ -59,12 +42,25 @@ vi.mock('../../src/main/mongo/desktopSession', () => ({
   }
 }))
 
-import '../../src/preload/index'
+import { createDesktopApi } from '../../src/preload/desktopApi'
 import { registerConnectionTransferIpc } from '../../src/main/ipc/registerConnectionTransferIpc'
 import { encodeConnections } from '../../src/main/io/connectionTransferCore'
 import { connectionStore } from '../../src/main/store/connectionStore'
 import { settingsStore } from '../../src/main/store/settingsStore'
-import * as electron from '../helpers/electron-mock'
+import * as desktop from '../helpers/desktop-mock'
+
+const desktopApi = createDesktopApi({
+  invoke: (channel: string, ...args: unknown[]) => {
+    const sender = bridge.sender
+    return Promise.resolve().then(() => {
+      const handler = bridge.handlers.get(channel)
+      if (!handler) throw new Error(`No IPC handler for ${channel}`)
+      return handler({ sender }, ...args)
+    })
+  },
+  send: vi.fn(),
+  subscribe: vi.fn()
+})
 
 const secretFields = ['password', 'sshPassword', 'sshPassphrase', 'jumpSshPassphrase'] as const
 const input: ConnectionInput = {
@@ -189,14 +185,14 @@ describe('connection transfer through the preload and IPC', () => {
     bridge.getStatus.mockReset().mockImplementation((id: string) => ({ id, state: 'disconnected' }))
     owner = sender(1)
     bridge.sender = owner
-    dir = electron.freshUserDataDir()
+    dir = desktop.freshUserDataDir()
     mkdirSync(join(dir, 'fixtures'))
-    electron.safeStorage.available = true
-    electron.seedStoreFile('connections.json', { version: 1, connections: [] })
-    electron.seedStoreFile('settings.json', { version: 1, settings: {} })
+    desktop.safeStorage.available = true
+    desktop.seedStoreFile('connections.json', { version: 1, connections: [] })
+    desktop.seedStoreFile('settings.json', { version: 1, settings: {} })
     connectionStore.init()
     settingsStore.init()
-    api = bridge.api!.connectionTransfer!
+    api = desktopApi.connectionTransfer!
   })
   afterEach(() => {
     owner.emit('destroyed')
@@ -417,7 +413,7 @@ describe('connection transfer through the preload and IPC', () => {
   it('leaves memory and disk unchanged if preparing a later imported credential fails', async () => {
     const preview = await previewWithSecrets([{ ...simple, name: 'Would create' }, input])
     const before = snapshot()
-    vi.spyOn(electron.safeStorage, 'encryptString').mockImplementationOnce(() => {
+    vi.spyOn(desktop.safeStorage, 'encryptString').mockImplementationOnce(() => {
       throw new Error('encryption unavailable')
     })
     const result = await apply(preview)
@@ -677,7 +673,7 @@ describe('connection transfer through the preload and IPC', () => {
 
   it('rejects an export if any stored credential cannot be decrypted', async () => {
     const saved = connectionStore.saveConnection(input)
-    vi.spyOn(electron.safeStorage, 'decryptString').mockImplementationOnce(() => {
+    vi.spyOn(desktop.safeStorage, 'decryptString').mockImplementationOnce(() => {
       throw new Error('key unavailable')
     })
     const result = await api.export({

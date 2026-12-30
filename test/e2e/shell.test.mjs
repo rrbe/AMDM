@@ -6,7 +6,7 @@ import {
   DebuggerClient,
   waitForExpression,
   waitForTarget
-} from '../helpers/packagedElectron.mjs'
+} from '../helpers/browser.mjs'
 import { runShellScenario } from '../helpers/shellUi.mjs'
 
 function queryMenuItem(label) {
@@ -90,213 +90,195 @@ test(
   'Query context menu editing commands preserve text, selection, and focus',
   { timeout: 90_000 },
   () =>
-    runShellScenario(
-      'shell-paste',
-      async ({ renderer, main, report, enterQuery, key, modifier }) => {
-        // Restore every clipboard format after exercising the native clipboard.
-        await main.evaluate(`(async () => {
-      const { clipboard, ClipboardItem, BrowserWindow } = process.getBuiltinModule('module').createRequire(process.cwd() + '/package.json')('electron');
-      const saved = await Promise.all((await clipboard.read()).filter(item => item.types.length > 0).map(async item =>
-        new ClipboardItem(Object.fromEntries(await Promise.all(item.types.map(async type => [type, await item.getType(type)]))))));
-      globalThis.pasteTest = { clipboard, saved, contents: BrowserWindow.getAllWindows()[0].webContents };
-    })()`)
-        try {
-          const original = 'db.items.find({ n: 1 })'
-          const replacement = 'db.items.find({ n: 2 })'
-          const expectSelection = (text) =>
-            waitForExpression(
-              renderer,
-              `window.getSelection().toString() === ${JSON.stringify(text)}`
-            )
-          async function pasteFromMenu(text, selection) {
-            await expectSelection(selection)
-            await main.evaluate(`pasteTest.clipboard.writeText(${JSON.stringify(text)})`)
-            await openQueryMenu(renderer)
-            await expectSelection(selection)
-            await clickElement(renderer, queryMenuItem('Paste'))
-            await waitForExpression(renderer, '!document.querySelector(".ctx-menu")')
-          }
-          const expectCode = (code) =>
-            waitForExpression(
-              renderer,
-              `document.querySelector('.cm-content')?.textContent === ${JSON.stringify(code)}`
-            )
-          await clickElement(renderer, 'document.querySelector(".cm-content")')
-          await openQueryMenu(renderer)
-          const initialMenu = await queryMenuState(renderer)
-          assert.deepEqual(Object.keys(initialMenu), [
-            'Cut',
-            'Copy',
-            'Paste',
-            'Select all',
-            'Undo',
-            'Redo',
-            'Find / Replace',
-            'Format code',
-            'Save as…',
-            'Run script',
-            'Run current statement',
-            'Explain',
-            'Stop',
-            'Problems'
-          ])
-          assert.equal(initialMenu.Stop.disabled, true)
-          assert.equal(initialMenu.Redo.disabled, true)
-          const menuScreenshot = await renderer.call('Page.captureScreenshot')
-          await writeFile(
-            new URL('../../dist/e2e-validation/shell-paste/menu.png', import.meta.url),
-            Buffer.from(menuScreenshot.data, 'base64')
-          )
-          await key('Escape', 'Escape', 27)
-          await waitForExpression(
-            renderer,
-            'document.activeElement?.classList.contains("cm-content")'
-          )
-          report.steps.push(
-            'frequent editing commands appear first; Escape returns focus to the editor'
-          )
-
-          await renderer.evaluate(
-            'Object.defineProperty(navigator, "platform", { configurable: true, value: "Win32" }); true'
-          )
-          try {
-            await openQueryMenu(renderer)
-            const windowsMenu = await queryMenuState(renderer)
-            assert.equal(windowsMenu.Copy.shortcut, 'Ctrl+C')
-            assert.equal(windowsMenu.Redo.shortcut, 'Ctrl+Y')
-            assert.equal(windowsMenu['Run script'].shortcut, 'Ctrl+Enter')
-            assert.equal(windowsMenu['Format code'].shortcut, 'Ctrl+Shift+F')
-            await key('Escape', 'Escape', 27)
-          } finally {
-            await renderer.evaluate('delete navigator.platform')
-          }
-          report.steps.push('Windows shortcut hints use Ctrl and match CodeMirror redo')
-
-          await enterQuery(original)
-          await key('a', 'KeyA', 65, modifier)
-          await pasteFromMenu(replacement, original)
-          await expectCode(replacement)
-          assert.equal(
-            await renderer.evaluate('document.activeElement?.classList.contains("cm-content")'),
-            true
-          )
-          await key('z', 'KeyZ', 90, modifier)
-          await expectCode(original)
-          report.steps.push('context-menu Paste replaces selected code and one undo restores it')
-
-          await enterQuery(original)
-          for (let i = 0; i < 3; i++) await key('ArrowLeft', 'ArrowLeft', 37)
-          await key('ArrowLeft', 'ArrowLeft', 37, 8)
-          await pasteFromMenu('2', '1')
-          await expectCode(replacement)
-          report.steps.push(
-            'Paste replaces a partial selection without changing the surrounding code'
-          )
-
-          await enterQuery(original)
-          await pasteFromMenu('\n// pasted', '')
-          await expectCode(original + '// pasted') // textContent omits CodeMirror line boundaries.
-          report.steps.push('Paste inserts multiline text at an empty cursor')
-
-          await enterQuery(original)
-          await key('a', 'KeyA', 65, modifier)
-          await expectSelection(original)
-          await main.evaluate(`pasteTest.clipboard.writeText(${JSON.stringify(replacement)})`)
-          await main.evaluate('pasteTest.contents.paste(); true')
-          await expectCode(replacement)
-          report.steps.push('native paste command also replaces the selection')
-
-          await enterQuery(original)
-          await queryMenuCommand(renderer, 'Select all')
-          await expectSelection(original)
-          await queryMenuCommand(renderer, 'Copy')
-          await waitForExpression(
-            main,
-            `pasteTest.clipboard.readText().then(text => text === ${JSON.stringify(original)})`
-          )
-          await expectCode(original)
-          await queryMenuCommand(renderer, 'Cut')
-          assert.equal(await main.evaluate('pasteTest.clipboard.readText()'), original)
-          await expectCode('')
-          await queryMenuCommand(renderer, 'Undo')
-          await expectCode(original)
-          await queryMenuCommand(renderer, 'Redo')
-          await expectCode('')
-          report.steps.push('Select all, Copy, Cut, Undo, and Redo operate on the editor selection')
-          await openQueryMenu(renderer)
-          const emptyMenu = await queryMenuState(renderer)
-          for (const label of [
-            'Cut',
-            'Copy',
-            'Select all',
-            'Redo',
-            'Format code',
-            'Save as…',
-            'Run script',
-            'Run current statement',
-            'Explain',
-            'Stop'
-          ]) {
-            assert.equal(emptyMenu[label].disabled, true, label)
-          }
-          assert.equal(emptyMenu.Undo.disabled, false)
-          assert.equal(emptyMenu.Paste.disabled, false)
-          await key('Escape', 'Escape', 27)
-          report.steps.push('empty code and unavailable history disable only inapplicable commands')
-
-          await enterQuery('db.items.find({n:1})')
-          await queryMenuCommand(renderer, 'Format code')
-          await expectCode('db.items.find({ n: 1 })')
-          await queryMenuCommand(renderer, 'Find / Replace')
-          await waitForExpression(renderer, 'document.activeElement?.name === "search"')
-          await renderer.call('Input.insertText', { text: '1' })
-          await clickElement(renderer, 'document.querySelector(".cm-search input[name=replace]")')
-          await renderer.call('Input.insertText', { text: '2' })
-          await clickElement(
-            renderer,
-            'document.querySelector(".cm-search button[name=replaceAll]")'
-          )
-          await expectCode(replacement)
-          await clickElement(renderer, 'document.querySelector(".cm-search button[name=close]")')
-          report.steps.push('Format code and Find / Replace update code and focus the search input')
-
-          await enterQuery('unknownQueryName()')
-          await queryMenuCommand(renderer, 'Problems')
-          await waitForExpression(
-            renderer,
-            '!!document.querySelector(".cm-panel-lint .cm-diagnostic")'
-          )
-          await clickElement(
-            renderer,
-            'document.querySelector(".cm-panel-lint button[name=close]")'
-          )
-          report.steps.push('Problems opens diagnostics and closes correctly')
-
-          await enterQuery(original)
-          await queryMenuCommand(renderer, 'Save as…')
-          await waitForExpression(
-            renderer,
-            'document.activeElement?.placeholder === "e.g. active users"'
-          )
-          await renderer.call('Input.insertText', { text: 'Context menu saved query' })
-          await clickElement(
-            renderer,
-            '[...document.querySelectorAll("[role=dialog] button")].find(button => button.textContent.trim() === "Save")'
-          )
-          await waitForExpression(renderer, '!document.querySelector("[role=dialog]")')
-          const saved = await renderer.evaluate('window.api.queries.list()')
-          assert.ok(
-            saved.some(
-              (query) => query.name === 'Context menu saved query' && query.code === original
-            )
-          )
-          report.steps.push('Save as opens a focused dialog and persists the complete query')
-        } finally {
-          await main.evaluate(`(async () => { await pasteTest.clipboard.write(pasteTest.saved);
-        delete globalThis.pasteTest; })()`)
-        }
+    runShellScenario('shell-paste', async ({ renderer, report, enterQuery, key, modifier }) => {
+      await renderer.call('Browser.grantPermissions', {
+        origin: await renderer.evaluate('location.origin'),
+        permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite']
+      })
+      const original = 'db.items.find({ n: 1 })'
+      const replacement = 'db.items.find({ n: 2 })'
+      const expectSelection = (text) =>
+        waitForExpression(renderer, `window.getSelection().toString() === ${JSON.stringify(text)}`)
+      async function pasteFromMenu(text, selection) {
+        await expectSelection(selection)
+        await renderer.evaluate(`navigator.clipboard.writeText(${JSON.stringify(text)})`)
+        await openQueryMenu(renderer)
+        await expectSelection(selection)
+        await clickElement(renderer, queryMenuItem('Paste'))
+        await waitForExpression(renderer, '!document.querySelector(".ctx-menu")')
       }
-    )
+      const expectCode = (code) =>
+        waitForExpression(
+          renderer,
+          `document.querySelector('.cm-content')?.textContent === ${JSON.stringify(code)}`
+        )
+      await clickElement(renderer, 'document.querySelector(".cm-content")')
+      await openQueryMenu(renderer)
+      const initialMenu = await queryMenuState(renderer)
+      assert.deepEqual(Object.keys(initialMenu), [
+        'Cut',
+        'Copy',
+        'Paste',
+        'Select all',
+        'Undo',
+        'Redo',
+        'Find / Replace',
+        'Format code',
+        'Save as…',
+        'Run script',
+        'Run current statement',
+        'Explain',
+        'Stop',
+        'Problems'
+      ])
+      assert.equal(initialMenu.Stop.disabled, true)
+      assert.equal(initialMenu.Redo.disabled, true)
+      const menuScreenshot = await renderer.call('Page.captureScreenshot')
+      await writeFile(
+        new URL('../../dist/e2e-validation/shell-paste/menu.png', import.meta.url),
+        Buffer.from(menuScreenshot.data, 'base64')
+      )
+      await key('Escape', 'Escape', 27)
+      await waitForExpression(renderer, 'document.activeElement?.classList.contains("cm-content")')
+      report.steps.push(
+        'frequent editing commands appear first; Escape returns focus to the editor'
+      )
+
+      await renderer.evaluate(
+        'Object.defineProperty(navigator, "platform", { configurable: true, value: "Win32" }); true'
+      )
+      try {
+        await openQueryMenu(renderer)
+        const windowsMenu = await queryMenuState(renderer)
+        assert.equal(windowsMenu.Copy.shortcut, 'Ctrl+C')
+        assert.equal(windowsMenu.Redo.shortcut, 'Ctrl+Y')
+        assert.equal(windowsMenu['Run script'].shortcut, 'Ctrl+Enter')
+        assert.equal(windowsMenu['Format code'].shortcut, 'Ctrl+Shift+F')
+        await key('Escape', 'Escape', 27)
+      } finally {
+        await renderer.evaluate('delete navigator.platform')
+      }
+      report.steps.push('Windows shortcut hints use Ctrl and match CodeMirror redo')
+
+      await enterQuery(original)
+      await key('a', 'KeyA', 65, modifier)
+      await pasteFromMenu(replacement, original)
+      await expectCode(replacement)
+      assert.equal(
+        await renderer.evaluate('document.activeElement?.classList.contains("cm-content")'),
+        true
+      )
+      await key('z', 'KeyZ', 90, modifier)
+      await expectCode(original)
+      report.steps.push('context-menu Paste replaces selected code and one undo restores it')
+
+      await enterQuery(original)
+      for (let i = 0; i < 3; i++) await key('ArrowLeft', 'ArrowLeft', 37)
+      await key('ArrowLeft', 'ArrowLeft', 37, 8)
+      await pasteFromMenu('2', '1')
+      await expectCode(replacement)
+      report.steps.push('Paste replaces a partial selection without changing the surrounding code')
+
+      await enterQuery(original)
+      await pasteFromMenu('\n// pasted', '')
+      await expectCode(original + '// pasted') // textContent omits CodeMirror line boundaries.
+      report.steps.push('Paste inserts multiline text at an empty cursor')
+
+      await enterQuery(original)
+      await key('a', 'KeyA', 65, modifier)
+      await expectSelection(original)
+      await renderer.evaluate(`navigator.clipboard.writeText(${JSON.stringify(replacement)})`)
+      await renderer.call('Input.dispatchKeyEvent', {
+        type: 'rawKeyDown',
+        key: 'v',
+        code: 'KeyV',
+        modifiers: modifier,
+        commands: ['Paste']
+      })
+      await renderer.call('Input.dispatchKeyEvent', {
+        type: 'keyUp',
+        key: 'v',
+        code: 'KeyV',
+        modifiers: modifier
+      })
+      await expectCode(replacement)
+      report.steps.push('native paste command also replaces the selection')
+
+      await enterQuery(original)
+      await queryMenuCommand(renderer, 'Select all')
+      await expectSelection(original)
+      await queryMenuCommand(renderer, 'Copy')
+      await waitForExpression(
+        renderer,
+        `navigator.clipboard.readText().then(text => text === ${JSON.stringify(original)})`
+      )
+      await expectCode(original)
+      await queryMenuCommand(renderer, 'Cut')
+      assert.equal(await renderer.evaluate('navigator.clipboard.readText()'), original)
+      await expectCode('')
+      await queryMenuCommand(renderer, 'Undo')
+      await expectCode(original)
+      await queryMenuCommand(renderer, 'Redo')
+      await expectCode('')
+      report.steps.push('Select all, Copy, Cut, Undo, and Redo operate on the editor selection')
+      await openQueryMenu(renderer)
+      const emptyMenu = await queryMenuState(renderer)
+      for (const label of [
+        'Cut',
+        'Copy',
+        'Select all',
+        'Redo',
+        'Format code',
+        'Save as…',
+        'Run script',
+        'Run current statement',
+        'Explain',
+        'Stop'
+      ]) {
+        assert.equal(emptyMenu[label].disabled, true, label)
+      }
+      assert.equal(emptyMenu.Undo.disabled, false)
+      assert.equal(emptyMenu.Paste.disabled, false)
+      await key('Escape', 'Escape', 27)
+      report.steps.push('empty code and unavailable history disable only inapplicable commands')
+
+      await enterQuery('db.items.find({n:1})')
+      await queryMenuCommand(renderer, 'Format code')
+      await expectCode('db.items.find({ n: 1 })')
+      await queryMenuCommand(renderer, 'Find / Replace')
+      await waitForExpression(renderer, 'document.activeElement?.name === "search"')
+      await renderer.call('Input.insertText', { text: '1' })
+      await clickElement(renderer, 'document.querySelector(".cm-search input[name=replace]")')
+      await renderer.call('Input.insertText', { text: '2' })
+      await clickElement(renderer, 'document.querySelector(".cm-search button[name=replaceAll]")')
+      await expectCode(replacement)
+      await clickElement(renderer, 'document.querySelector(".cm-search button[name=close]")')
+      report.steps.push('Format code and Find / Replace update code and focus the search input')
+
+      await enterQuery('unknownQueryName()')
+      await queryMenuCommand(renderer, 'Problems')
+      await waitForExpression(renderer, '!!document.querySelector(".cm-panel-lint .cm-diagnostic")')
+      await clickElement(renderer, 'document.querySelector(".cm-panel-lint button[name=close]")')
+      report.steps.push('Problems opens diagnostics and closes correctly')
+
+      await enterQuery(original)
+      await queryMenuCommand(renderer, 'Save as…')
+      await waitForExpression(
+        renderer,
+        'document.activeElement?.placeholder === "e.g. active users"'
+      )
+      await renderer.call('Input.insertText', { text: 'Context menu saved query' })
+      await clickElement(
+        renderer,
+        '[...document.querySelectorAll("[role=dialog] button")].find(button => button.textContent.trim() === "Save")'
+      )
+      await waitForExpression(renderer, '!document.querySelector("[role=dialog]")')
+      const saved = await renderer.evaluate('window.api.queries.list()')
+      assert.ok(
+        saved.some((query) => query.name === 'Context menu saved query' && query.code === original)
+      )
+      report.steps.push('Save as opens a focused dialog and persists the complete query')
+    })
 )
 
 test(
@@ -373,10 +355,14 @@ test(
   () =>
     runShellScenario(
       'shell-menu-execution',
-      async ({ renderer, main, mongo, report, enterQuery, key }) => {
+      async ({ renderer, mongo, report, enterQuery, key }) => {
         // Keep long-line and horizontally scrolled menu interactions covered on large desktops too.
-        await main.evaluate(`process.getBuiltinModule('module').createRequire(process.cwd() + '/package.json')('electron')
-      .BrowserWindow.getAllWindows()[0].setContentSize(1008, 640); true`)
+        await renderer.call('Emulation.setDeviceMetricsOverride', {
+          width: 1008,
+          height: 640,
+          deviceScaleFactor: 1,
+          mobile: false
+        })
         const write = 'db.effects.updateOne({_id:"menu"},{$inc:{runs:1}},{upsert:true});'
         const query = 'db.items.find({n:1})'
         const script = write + query

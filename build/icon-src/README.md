@@ -10,11 +10,11 @@
 
 | 文件 | 用途 |
 | --- | --- |
-| `icon.icns` | macOS(electron-builder 自动识别) |
+| `icon.icns` | macOS |
 | `icon.ico` | Windows,内嵌 16/32/48/64/128/256 多尺寸 PNG |
-| `icon.png` | 1024×1024,Linux + electron-builder 基准图 |
+| `icon.png` | 1024×1024,NSH 打包基准图 |
 
-`build/` 是 electron-builder 默认的图标查找目录,接好打包后**无需额外配置**即会被采用。
+NSH 打包时通过 `--icon build/icon.png` 指定图标。
 
 ## 重新生成
 

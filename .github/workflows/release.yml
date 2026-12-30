@@ -1,18 +1,5 @@
 name: Release
 
-# 打 tag 触发：给某个 commit 打上 vYY.MM.N 形式的 tag 并 push 到远端后，
-# 在 macOS / Windows / Linux 三个 runner 上分别打包，再汇总创建一个
-# GitHub Release，把安装包作为附件挂上去。
-#
-# 平台产物由 electron-builder.yml 决定:
-#   macOS   -> .dmg + .zip (arm64 + x64)
-#   Windows -> .exe (NSIS, x64)
-#   Linux   -> .AppImage
-#
-# 版本号以 package.json 为真相源：YY=年份、MM=月份、N=全局递增的发布序号。
-# 发版前用 `pnpm version` 更新 N 并打 tag；App 内展示的构建日期与 commit
-# 由 electron.vite.config.ts 在构建时追加，不写入 package.json，避免自引用 hash。
-# 这里只校验 tag 与之一致。质量闸门(typecheck + 单测)由 ci.yml 单独跑。
 on:
   push:
     tags:
@@ -35,7 +22,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version: 24
       - name: Generate commit-based release notes
         env:
           GH_TOKEN: ${{ github.token }}
@@ -56,13 +43,10 @@ jobs:
       matrix:
         include:
           - os: macos-latest
-            platform: mac
             name: macos
           - os: windows-latest
-            platform: win
             name: windows
           - os: ubuntu-latest
-            platform: linux
             name: linux
     runs-on: ${{ matrix.os }}
     steps:
@@ -76,13 +60,11 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
 
-      # allowBuilds 放行了 electron + esbuild,这里需要它们的二进制来打包。
-      # mongodb-memory-server 的 postinstall 仍被拦截(不会联网下载 mongod)。
       - name: Install
-        run: pnpm install -r --frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
       # 强约束:tag(去掉前导 v)必须等于 package.json 的 version,否则产物版本会与
       # Release tag 漂移。漂移时直接快速失败,提示用 `pnpm version` 先 bump。
@@ -97,105 +79,23 @@ jobs:
             exit 1
           fi
 
-      # 直接调用,不经 `pnpm run dist:* -- ...`——后者会把字面 `--` 透传给
-      # electron-builder,导致其后的 --publish never 被当成位置参数而失效。
-      # --publish never:这里只产包,统一在 release job 里发布(否则 electron-builder
-      # 在 CI+tag 环境下会默认尝试自动发布,进而索要 GH_TOKEN 而失败)。
-      - name: Build & package
-        shell: bash
-        run: |
-          if [ "${{ matrix.platform }}" = "mac" ]; then pnpm prepare:sparkle; fi
-          pnpm run build:electron
-          pnpm exec electron-builder --${{ matrix.platform }} --publish never
-
-      - name: Verify macOS ad-hoc signature
-        if: matrix.platform == 'mac'
-        shell: bash
-        run: |
-          shopt -s nullglob
-          apps=(dist/mac*/AMDM.app)
-          test "${#apps[@]}" -eq 2 || { echo "::error::Expected two macOS app bundles"; exit 1; }
-          for app in "${apps[@]}"; do
-            codesign --verify --deep --strict --verbose=2 "$app"
-            details=$(codesign -dv --verbose=4 "$app" 2>&1)
-            grep -q '^Signature=adhoc$' <<< "$details" || {
-              echo "::error::$app is not ad-hoc signed"
-              exit 1
-            }
-          done
-
-      - name: Download Sparkle release notes
-        if: matrix.platform == 'mac'
-        uses: actions/download-artifact@v8
-        with:
-          name: release-notes
-          path: release-notes
-
-      - name: Generate Sparkle appcast
-        if: matrix.platform == 'mac'
-        env:
-          SPARKLE_RELEASE_NOTES: release-notes/sparkle-notes.html
-          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
-          SPARKLE_DOWNLOAD_URL_PREFIX: https://github.com/rrbe/AMDM/releases/download/${{ github.ref_name }}/
-        run: pnpm generate:sparkle-appcast dist
-
-      - name: Verify updater metadata
-        shell: bash
-        run: |
-          if [ "${{ matrix.platform }}" = "mac" ]; then
-            compgen -G "dist/*.delta" >/dev/null || { echo "::error::No Sparkle delta files generated"; exit 1; }
-            grep -q '<description' dist/appcast-arm64.xml
-            grep -q '<description' dist/appcast-x64.xml
-            grep -q '<description' dist/appcast-arm64-cn.xml
-            grep -q '<description' dist/appcast-x64-cn.xml
-            grep -q '<sparkle:deltas>' dist/appcast-arm64.xml
-            grep -q '<sparkle:deltas>' dist/appcast-x64.xml
-            grep -q -- '-arm64.delta' dist/appcast-arm64.xml
-            grep -q -- '-x64.delta' dist/appcast-x64.xml
-          elif [ "${{ matrix.platform }}" = "win" ]; then
-            test -f dist/latest.yml || { echo "::error::Missing latest.yml"; exit 1; }
-            compgen -G "dist/*.blockmap" >/dev/null || { echo "::error::Missing Windows blockmap"; exit 1; }
-          else
-            test -f dist/latest-linux.yml || { echo "::error::Missing latest-linux.yml"; exit 1; }
-          fi
-
       - uses: ./.github/actions/setup-nsh
-        if: vars.NSH_UPDATE_PUBLIC_KEY != ''
-      - name: Build NSH update archive
-        if: vars.NSH_UPDATE_PUBLIC_KEY != ''
+      - name: Build NSH desktop archive
         shell: bash
         env:
           NSH_UPDATE_PUBLIC_KEY: ${{ vars.NSH_UPDATE_PUBLIC_KEY }}
         run: |
           PATH="$(dirname "$(command -v node)"):$(dirname "$(command -v nsh)"):/usr/bin:/bin:/usr/sbin:/sbin" node prototypes/nsh-webview/build.mjs
-          if [[ "$RUNNER_OS" == macOS ]]; then codesign --verify --deep --strict "dist/nsh/AMDM Desktop Preview.app"; fi
+          if [[ "$RUNNER_OS" == macOS ]]; then codesign --verify --deep --strict "dist/nsh/AMDM.app"; fi
       - uses: actions/upload-artifact@v7
-        if: vars.NSH_UPDATE_PUBLIC_KEY != ''
         with:
           name: dist-nsh-${{ matrix.name }}
           if-no-files-found: error
           path: |
             dist/nsh/*-macos-*.tar.gz
+            dist/nsh/*-macos-*.zip
             dist/nsh/*-linux-*.tar.gz
             dist/nsh/*-windows-*.zip
-
-      # 只上传面向用户的安装包,不传体积巨大的 unpacked 目录。
-      # 每个平台只命中自己那几个 glob,未命中的 glob 自动忽略。
-      - name: Upload installers
-        uses: actions/upload-artifact@v7
-        with:
-          name: dist-${{ matrix.name }}
-          if-no-files-found: error
-          path: |
-            dist/*.dmg
-            dist/*.zip
-            dist/*.exe
-            dist/*.AppImage
-            dist/appcast-*.xml
-            dist/*.delta
-            dist/*.exe.blockmap
-            dist/latest.yml
-            dist/latest-linux.yml
 
   release:
     needs: build
@@ -208,7 +108,7 @@ jobs:
         with:
           name: release-notes
           path: release-notes
-      - name: Download all installers
+      - name: Download desktop archives
         uses: actions/download-artifact@v8
         with:
           pattern: dist-*

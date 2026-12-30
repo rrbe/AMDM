@@ -1,21 +1,9 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { access } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
-
-export function packagedExecutable(root) {
-  const suffix = process.arch === 'x64' ? '' : `-${process.arch}`
-  const executable = {
-    darwin: join(root, 'dist', `mac${suffix}`, 'AMDM.app', 'Contents', 'MacOS', 'AMDM'),
-    win32: join(root, 'dist', `win${suffix}-unpacked`, 'AMDM.exe'),
-    linux: join(root, 'dist', `linux${suffix}-unpacked`, 'amdm')
-  }[process.platform]
-  assert.ok(executable, `Unsupported platform: ${process.platform}`)
-  return executable
-}
 
 export class DebuggerClient {
   sequence = 0
@@ -92,32 +80,29 @@ async function freePort() {
   return port
 }
 
-export async function launchPackaged(root, profile, executable = packagedExecutable(root)) {
-  await access(executable)
-  const [rendererPort, mainPort] = await Promise.all([freePort(), freePort()])
-  const environment = { ...process.env }
-  // Empty ELECTRON_RUN_AS_NODE also enables Node mode on Windows.
-  for (const name of [
-    'ELECTRON_RUN_AS_NODE',
-    'ELECTRON_RENDERER_URL',
-    'NODE_COMPILE_CACHE',
-    'NODE_DISABLE_COMPILE_CACHE'
-  ]) {
-    delete environment[name]
-  }
-  const startedAt = performance.now()
+export async function launchBrowser(profile, url = 'about:blank') {
+  const executable = {
+    darwin: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    win32: join(process.env.ProgramFiles ?? '', 'Google/Chrome/Application/chrome.exe'),
+    linux: 'google-chrome'
+  }[process.platform]
+  const rendererPort = await freePort()
   const application = spawn(
     executable,
     [
+      '--headless',
+      '--no-first-run',
+      '--disable-background-networking',
+      '--window-size=1440,900',
+      '--use-mock-keychain',
+      '--password-store=basic',
       `--user-data-dir=${profile}`,
       `--remote-debugging-port=${rendererPort}`,
-      `--inspect=${mainPort}`,
-      // Ad-hoc test builds must not block on the desktop Keychain access prompt.
-      ...(process.platform === 'darwin' ? ['--use-mock-keychain'] : []),
-      ...(process.platform === 'linux' ? ['--no-sandbox'] : [])
+      url
     ],
-    { cwd: root, env: environment, stdio: ['ignore', 'pipe', 'pipe'] }
+    { stdio: ['ignore', 'pipe', 'pipe'] }
   )
+  await once(application, 'spawn')
   let logs = ''
   application.stdout.on('data', (data) => {
     logs += data
@@ -141,10 +126,7 @@ export async function launchPackaged(root, profile, executable = packagedExecuta
     }
   }
   return {
-    root,
     rendererPort,
-    mainPort,
-    startedAt,
     get logs() {
       return logs
     },
@@ -155,7 +137,7 @@ export async function launchPackaged(root, profile, executable = packagedExecuta
       application.kill('SIGTERM')
       if (!(await waitForExit(5000))) {
         application.kill('SIGKILL')
-        assert.ok(await waitForExit(5000), 'Packaged Electron did not stop')
+        assert.ok(await waitForExit(5000), 'Chrome did not stop')
       }
     }
   }
@@ -172,13 +154,13 @@ export async function waitForTarget(port, predicate) {
         })
       ).json()
     } catch {
-      // The debugger is not listening yet while Electron starts.
+      // The debugger is not listening yet while Chrome starts.
     }
     const target = targets?.find(predicate)
     if (target) return target
     await delay(25)
   }
-  throw new Error(`Electron debugger target missing on port ${port}`)
+  throw new Error(`Chrome debugger target missing on port ${port}`)
 }
 
 export async function waitForExpression(client, expression) {
@@ -195,20 +177,6 @@ export function waitForUi(client) {
   return waitForExpression(client, '!!window.api && !!document.querySelector("button")')
 }
 
-export async function focusWorkspace(main, renderer) {
-  // Hosted desktops can show the window without giving it native input focus.
-  await main.evaluate(`setTimeout(() => {
-    const { BrowserWindow } = process.getBuiltinModule('module').createRequire(process.cwd() + '/package.json')('electron');
-    const window = BrowserWindow.getAllWindows()[0];
-    window.show();
-    window.focus();
-    window.webContents.focus();
-  }, 0); true`)
-  await renderer.call('Emulation.setFocusEmulationEnabled', { enabled: true })
-  await waitForExpression(renderer, 'document.hasFocus() && document.visibilityState === "visible"')
-}
-
-// Send input through Electron's real Renderer, retaining event/focus behavior.
 export async function clickElement(client, expression, clickCount = 1, settleFrames = true) {
   for (let count = 1; count <= clickCount; count++) {
     const point = await waitForExpression(
@@ -244,30 +212,11 @@ export async function clickElement(client, expression, clickCount = 1, settleFra
   }
 }
 
-export function assertRuntimeHealthy(clients, application) {
+export function assertRuntimeHealthy(clients) {
   assert.deepEqual(
     clients
       .flatMap((client) => client.events)
       .filter((event) => event.method === 'Runtime.exceptionThrown'),
     []
   )
-  assert.doesNotMatch(
-    application.logs,
-    /App threw an error|failed to load updater|failed to start updater|native addon not found/
-  )
-}
-
-export async function quitPackaged(application, main, clients) {
-  // Exercise normal asynchronous shutdown without leaving teardown at a native prompt.
-  await main.evaluate(`setTimeout(() => {
-    const { app, dialog } = process.getBuiltinModule('module')
-      .createRequire(${JSON.stringify(join(application.root, 'package.json'))})('electron');
-    dialog.showMessageBox = async () => ({ response: 1, checkboxChecked: false });
-    app.quit();
-  }, 50); true`)
-  // An attached Node inspector keeps application shutdown waiting to disconnect.
-  for (const client of clients) client.close()
-  const exit = await application.waitForExit(5000)
-  assert.ok(exit, 'Packaged Electron did not quit normally')
-  assert.equal(exit.code, 0, JSON.stringify(exit))
 }

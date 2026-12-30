@@ -2,7 +2,7 @@
 
 [English](./README.md) | [中文](./README_CN.md)
 
-一个精简、性能优先的 MongoDB 桌面客户端，默认使用 NSH、系统 WebView 和 Node.js。
+一个精简、性能优先的 MongoDB 桌面客户端，使用 NSH、系统 WebView 和 Node.js。
 
 ![AMDM 浅色主题：聚合查询、表格结果与集合结构](./docs/screenshots/table-light.png)
 
@@ -25,7 +25,7 @@
 
 ## 运行
 
-先按 [NSH 构建说明](prototypes/nsh-webview/README.md)准备 CLI 和独立版 Node.js。默认配置保存在独立的预览目录。连接真实数据库后，写入会生效。
+先按 [NSH 构建说明](prototypes/nsh-webview/README.md)准备 CLI 和独立版 Node.js。默认配置保存在独立的用户目录。连接真实数据库后，写入会生效。
 
 ```bash
 pnpm install --frozen-lockfile
@@ -55,9 +55,9 @@ SSH 私钥和 TLS 证书仅保留路径，文件需另外迁移；标准 URL 不
 
 ## macOS 安装
 
-Apple Silicon（arm64）和 Intel（x64）均需要 macOS 13 Ventura 或更高版本。
+Apple Silicon 用户请下载 macOS arm64 压缩包。替换旧版前，请先设置备份口令并导出连接，再在新版中导入。
 
-macOS 版本通过 Sparkle 更新,使用 ad-hoc 签名且未经 Apple 公证。首次打开时请在“隐私与安全性”中点击“仍要打开”,或执行 `xattr -dr com.apple.quarantine /Applications/AMDM.app`。
+macOS 版本使用 ad-hoc 签名且未经 Apple 公证。首次打开时请在“隐私与安全性”中点击“仍要打开”,或执行 `xattr -dr com.apple.quarantine /Applications/AMDM.app`。
 
 ## 许可证
 

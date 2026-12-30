@@ -25,7 +25,7 @@ A lean MongoDB desktop client built with NSH, the system WebView and Node.js.
 
 ## Run
 
-Follow the [NSH build instructions](prototypes/nsh-webview/README.md) to install the CLI and standalone Node.js. The desktop preview keeps its own profile. Writes to connected databases take effect immediately.
+Follow the [NSH build instructions](prototypes/nsh-webview/README.md) to install the CLI and standalone Node.js. The desktop app keeps its own profile. Writes to connected databases take effect immediately.
 
 ```bash
 pnpm install --frozen-lockfile
@@ -57,9 +57,9 @@ must be moved separately. Standard URLs omit SSH tunnels, names, and colors.
 
 ## macOS installation
 
-Requires macOS 13 Ventura or later on both Apple Silicon (arm64) and Intel (x64).
+Download the macOS arm64 archive for Apple Silicon. Before replacing an older installation, export your connections with a passphrase and import them in the new app.
 
-macOS builds update through Sparkle, use ad-hoc signing, and are not notarized. On first launch, select Open Anyway in Privacy & Security or run `xattr -dr com.apple.quarantine /Applications/AMDM.app`.
+macOS builds use ad-hoc signing and are not notarized. On first launch, select Open Anyway in Privacy & Security or run `xattr -dr com.apple.quarantine /Applications/AMDM.app`.
 
 ## License
 

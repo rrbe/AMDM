@@ -15,7 +15,6 @@ const common = {
   minify: true,
   sourcemap: false,
   external: [
-    'electron',
     'kerberos',
     'mongodb-client-encryption',
     '@mongodb-js/zstd',

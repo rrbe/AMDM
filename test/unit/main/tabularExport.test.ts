@@ -6,7 +6,7 @@ import ExcelJS from 'exceljs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ExportProgressPhase, ResultExportRequest } from '../../../src/shared/types'
 
-vi.mock('electron', () => ({ app: {}, dialog: {}, shell: {} }))
+vi.mock('#desktop', () => ({ app: {}, dialog: {}, shell: {} }))
 vi.mock('../../../src/main/mongo/desktopSession', () => ({
   sessionManager: { getClient: vi.fn() }
 }))

@@ -178,7 +178,7 @@ function App() {
   return (
     <Window
       id="main"
-      title="AMDM Preview"
+      title="AMDM"
       defaultSize={{ width: 1440, height: 920 }}
       minSize={{ width: 980, height: 620 }}
       restoreBounds

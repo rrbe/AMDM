@@ -27,7 +27,7 @@ const PLAIN_PREFIX = 'plain:' // dev fallback marker when OS encryption is unava
 
 /**
  * Persists connections to a JSON file in userData.
- * Secrets are encrypted with Electron `safeStorage` (macOS Keychain-backed) and
+ * Secrets are encrypted with a key held in the OS credential store and
  * never leave the main process in plaintext except when the user enters them.
  */
 class ConnectionStore {

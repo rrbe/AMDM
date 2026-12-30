@@ -1,15 +1,15 @@
 /**
  * JSON-backed stores: queries/history, settings merge, and connection secrets.
- * Electron's app + safeStorage are faked (see helpers/electron-mock.ts) and each
+ * The desktop app and safeStorage are faked (see helpers/desktop-mock.ts) and each
  * test runs against a fresh temp userData dir.
  */
 import { mkdirSync, readdirSync, readFileSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 
-vi.mock('electron', () => import('../../helpers/electron-mock'))
+vi.mock('#desktop', () => import('../../helpers/desktop-mock'))
 
-import * as electron from '../../helpers/electron-mock'
+import * as desktop from '../../helpers/desktop-mock'
 import { queryStore } from '../../../src/main/store/queryStore'
 import { settingsStore } from '../../../src/main/store/settingsStore'
 import { connectionStore } from '../../../src/main/store/connectionStore'
@@ -24,14 +24,14 @@ import type {
 let dir = ''
 
 beforeEach(() => {
-  dir = electron.freshUserDataDir()
-  electron.safeStorage.available = true
+  dir = desktop.freshUserDataDir()
+  desktop.safeStorage.available = true
   // Seed empty store files so init() resets in-memory state (init only reloads
   // when the file exists; a fresh dir alone would keep the prior test's data).
-  electron.seedStoreFile('queries.json', { version: 1, queries: [], history: [] })
-  electron.seedStoreFile('settings.json', { version: 1 })
-  electron.seedStoreFile('connections.json', { version: 1, connections: [] })
-  electron.seedStoreFile('schemas.json', { version: 1, models: {} })
+  desktop.seedStoreFile('queries.json', { version: 1, queries: [], history: [] })
+  desktop.seedStoreFile('settings.json', { version: 1 })
+  desktop.seedStoreFile('connections.json', { version: 1, connections: [] })
+  desktop.seedStoreFile('schemas.json', { version: 1, models: {} })
   queryStore.init()
   settingsStore.init()
   connectionStore.init()
@@ -114,7 +114,7 @@ describe('queryStore — history', () => {
 describe('settingsStore', () => {
   it('returns defaults when nothing is stored', () => {
     expect(settingsStore.get()).toMatchObject({
-      defaultExportDirectory: electron.app.getPath('downloads'),
+      defaultExportDirectory: desktop.app.getPath('downloads'),
       queryLimit: 50,
       queryTimeoutMS: 30_000,
       historyLimit: 200,
@@ -143,14 +143,14 @@ describe('settingsStore', () => {
   })
 
   it('persists the selected default export directory', () => {
-    const directory = join(electron.app.getPath('userData'), 'exports')
+    const directory = join(desktop.app.getPath('userData'), 'exports')
     settingsStore.update({ defaultExportDirectory: directory })
     settingsStore.init()
     expect(settingsStore.get().defaultExportDirectory).toBe(directory)
   })
 
   it('defaults existing installations to inline previews and persists grouped headers', () => {
-    electron.seedStoreFile('settings.json', { version: 1, settings: { theme: 'dark' } })
+    desktop.seedStoreFile('settings.json', { version: 1, settings: { theme: 'dark' } })
     settingsStore.init()
     expect(settingsStore.get().tableNestedDisplay).toBe('inline')
     settingsStore.update({ tableNestedDisplay: 'grouped' })
@@ -163,7 +163,7 @@ describe('settingsStore', () => {
   })
 
   it('uses the default result views on upgrade and persists a single selected view', () => {
-    electron.seedStoreFile('settings.json', { version: 1, settings: { theme: 'dark' } })
+    desktop.seedStoreFile('settings.json', { version: 1, settings: { theme: 'dark' } })
     settingsStore.init()
     expect(settingsStore.get().enabledResultViews).toEqual(['tree', 'json', 'table'])
     settingsStore.update({ enabledResultViews: ['chart'] })
@@ -173,7 +173,7 @@ describe('settingsStore', () => {
   })
 
   it('defaults existing installations to fixed Grid height and persists the selected mode', () => {
-    electron.seedStoreFile('settings.json', { version: 1, settings: { theme: 'dark' } })
+    desktop.seedStoreFile('settings.json', { version: 1, settings: { theme: 'dark' } })
     settingsStore.init()
     expect(settingsStore.get().gridHeightMode).toBe('fixed')
     settingsStore.update({ gridHeightMode: 'expanded' })
@@ -192,7 +192,7 @@ describe('settingsStore', () => {
   })
 
   it('defaults existing installations to confirmation and persists the quit preference', () => {
-    electron.seedStoreFile('settings.json', { version: 1, settings: { theme: 'dark' } })
+    desktop.seedStoreFile('settings.json', { version: 1, settings: { theme: 'dark' } })
     settingsStore.init()
     expect(settingsStore.get().confirmBeforeQuit).toBe(true)
     settingsStore.update({ confirmBeforeQuit: false })
@@ -207,11 +207,11 @@ describe('settingsStore', () => {
   })
 
   it('merges stored settings over defaults on load (forward-compatible upgrade)', () => {
-    electron.seedStoreFile('settings.json', { version: 1, settings: { theme: 'dark' } })
+    desktop.seedStoreFile('settings.json', { version: 1, settings: { theme: 'dark' } })
     settingsStore.init()
     expect(settingsStore.get()).toMatchObject({
       theme: 'dark',
-      defaultExportDirectory: electron.app.getPath('downloads'),
+      defaultExportDirectory: desktop.app.getPath('downloads'),
       queryLimit: 50,
       queryTimeoutMS: 30_000,
       historyLimit: 200,
@@ -373,7 +373,7 @@ describe('connectionStore — secret handling', () => {
   })
 
   it('falls back to the dev path when OS encryption is unavailable, still round-tripping', () => {
-    electron.safeStorage.available = false
+    desktop.safeStorage.available = false
     const saved = connectionStore.saveConnection(input({ password: 'secret' }))
     expect(saved.hasPassword).toBe(true)
     expect(connectionStore.getDecrypted(saved.id)?.password).toBe('secret')

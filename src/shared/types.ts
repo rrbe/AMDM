@@ -1,9 +1,9 @@
 /**
- * Shared types — the contract between the Electron main process and the React
+ * Shared types — the contract between the desktop service and the React
  * renderer. Both sides import from here so the IPC boundary stays type-safe.
  *
  * Secrets (passwords, passphrases) are NEVER persisted in plaintext: the main
- * process encrypts them with Electron `safeStorage` (macOS Keychain-backed).
+ * process encrypts them with a key held in the OS credential store.
  * They cross the IPC boundary only when the user explicitly enters/saves them.
  */
 
@@ -710,7 +710,7 @@ export interface AppSettings {
   exportIncludeRealPassword: boolean
   /** Latest scheduled update reminder the user opened; later versions still notify. */
   acknowledgedUpdateVersion: string | null
-  /** Automatic update checks on Windows/Linux; macOS persists this in Sparkle. */
+  /** Automatic update checks for the desktop host. */
   automaticUpdateChecks: boolean
   confirmBeforeQuit: boolean
   /** App-wide navigation/new-item shortcuts; editor-local key bindings are separate. */

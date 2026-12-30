@@ -15,14 +15,16 @@
     "noEmit": true,
     "paths": {
       "@shared/*": ["./src/shared/*"]
-    }
+    },
+    "allowJs": true
   },
   "include": [
-    "src/main/**/*",
-    "src/preload/**/*",
+    "prototypes/nsh-webview/server.mjs",
+    "prototypes/nsh-webview/browser.mjs",
+    "src/main/workers/**/*.ts",
+    "src/preload/desktopApi.ts",
     "src/shared/**/*",
     "src/web/**/*",
-    "electron.vite.config.ts",
     "vite.desktop.config.ts",
     "vite.web.config.mts",
     "vite.web-server.config.mts"

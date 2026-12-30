@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-24.04, macos-15, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     defaults:
@@ -48,10 +48,10 @@ jobs:
       # mongodb-memory-server's postinstall is intentionally not allowed
       # (allowBuilds); it would otherwise try to download mongod.
       - name: Install
-        run: pnpm install -r --frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
       - name: Typecheck
-        run: pnpm typecheck && pnpm typecheck:electron
+        run: pnpm typecheck
 
       - name: Unit + contract tests
         run: pnpm test:unit
@@ -59,48 +59,40 @@ jobs:
       - name: Integration tests
         run: pnpm test:integration
 
-      - name: Production build benchmark
-        run: pnpm bench:build --iterations 3
-
       - name: Web production build
         run: pnpm build:web
 
       - name: Web runtime
         run: pnpm test:web
 
-      - name: Prepare Sparkle
-        if: runner.os == 'macOS'
-        run: pnpm prepare:sparkle
-
-      - name: Package native architecture
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: false
+      - name: Install WebKitGTK
+        if: runner.os == 'Linux'
         run: |
-          pnpm exec install-electron
-          pnpm package:dir
+          sudo apt-get update
+          sudo apt-get install -y libgtk-4-1 libwebkitgtk-6.0-4 xvfb dbus-x11
+          # Allow WebKitGTK's bubblewrap launcher to create its sandbox on Ubuntu 24.04.
+          sudo apparmor_parser -r <<'EOF'
+          abi <abi/4.0>,
+          profile nsh-bwrap /usr/bin/bwrap flags=(unconfined) {
+            userns,
+          }
+          EOF
+      - uses: ./.github/actions/setup-nsh
+      - name: Production build benchmark
+        run: |
+          PATH="$(dirname "$(command -v node)"):$(dirname "$(command -v nsh)"):/usr/bin:/bin:/usr/sbin:/sbin" node benchmarks/build.mjs --iterations 3
+      - name: Test packaged desktop
+        run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            xvfb-run -a dbus-run-session -- pnpm test:packaged
+          else
+            pnpm test:packaged
+          fi
 
-      - name: Packaged ESM runtime (Linux)
-        if: runner.os == 'Linux'
-        run: xvfb-run --auto-servernum pnpm test:packaged
-
-      - name: Packaged ESM runtime (macOS / Windows)
-        if: runner.os != 'Linux'
-        run: pnpm test:packaged
-
-      - name: UI E2E (Linux)
-        if: runner.os == 'Linux'
-        run: xvfb-run --auto-servernum pnpm test:e2e
-
-      - name: UI E2E (macOS / Windows)
-        if: runner.os != 'Linux'
+      - name: Desktop and Web browser tests
         run: pnpm test:e2e
 
-      - name: Runtime benchmark (Linux)
-        if: runner.os == 'Linux'
-        run: xvfb-run --auto-servernum pnpm bench:runtime --iterations 3 --warm-queries 3
-
-      - name: Runtime benchmark (macOS / Windows)
-        if: runner.os != 'Linux'
+      - name: Runtime benchmark
         run: pnpm bench:runtime --iterations 3 --warm-queries 3
 
       - name: Runtime diagnostics
@@ -109,7 +101,6 @@ jobs:
         with:
           name: esm-runtime-${{ runner.os }}-${{ runner.arch }}
           path: |
-            dist/runtime-validation/
             dist/e2e-validation/
             dist/benchmarks/
           if-no-files-found: ignore

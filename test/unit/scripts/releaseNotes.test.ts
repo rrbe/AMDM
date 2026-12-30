@@ -7,8 +7,7 @@ import {
   groupCommits,
   localizeHistory,
   releaseHistory,
-  renderChangelog,
-  renderSparkleNotes
+  renderChangelog
 } from '../../../scripts/generate-release-notes.mjs'
 
 const directories: string[] = []
@@ -99,24 +98,6 @@ describe('commit-based release notes', () => {
       ['新功能', ['beta feature']],
       ['修复', ['stable fix']]
     ])
-    expect(renderSparkleNotes(history, 'v1.1.0')).not.toContain('<h2>v1.1.0-beta.1')
-  })
-
-  it('shows at most three versions starting with the requested version and escapes commit HTML', () => {
-    const history = ['v1.4.0', 'v1.3.0', 'v1.2.0', 'v1.1.0', 'v1.0.0'].map((tag) => ({
-      tag,
-      date: '2026-09-13',
-      groups: [['新功能', ['<script>alert("x")</script> & ]]>']]]
-    }))
-    const html = renderSparkleNotes(history, 'v1.3.0')
-    expect(html.match(/<section>/g)).toHaveLength(3)
-    expect(html).toContain('<h2>v1.3.0')
-    expect(html).not.toContain('v1.4.0')
-    expect(html).not.toContain('v1.0.0')
-    expect(html).not.toContain('<script>')
-    expect(html).not.toContain(']]>')
-    expect(html).toContain('&lt;script&gt;')
-    expect(renderSparkleNotes(history, 'v1.0.0').match(/<section>/g)).toHaveLength(1)
   })
 
   it('rejects missing published tags instead of silently losing release history', () => {
@@ -150,8 +131,6 @@ describe('bilingual release notes', () => {
     expect(zh).toContain('### 新功能')
     expect(zh).toContain('新增查询标签页')
     expect(zh).not.toContain('Add query tabs')
-    expect(renderSparkleNotes(english, 'v1.0.0', 'en')).toContain('CHANGELOG.md')
-    expect(renderSparkleNotes(chinese, 'v1.0.0', 'zh')).toContain('CHANGELOG_CN.md')
   })
 
   it('rejects missing or blank translations before publication', () => {

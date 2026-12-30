@@ -29,7 +29,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       // Track the pure logic the test framework is meant to backstop. UI
-      // components, IPC wiring, and electron-bound modules are out of scope.
+      // components, IPC wiring, and host-specific modules are out of scope.
       include: [
         'src/renderer/src/lib/**',
         'src/main/mongo/*Core.ts',

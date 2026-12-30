@@ -5,7 +5,7 @@ import type { Document } from 'bson'
 import { encodeBsonDoc } from './bsonFileCore'
 
 /**
- * Streaming file writers for export. Electron-free (only node fs/zlib + bson) so
+ * Streaming file writers for export. Uses only node fs/zlib and bson so
  * the streaming + gzip + flush path unit/integration-tests against a real cursor
  * without the dialog/session wiring — the effectful shell lives in exporter.ts.
  */

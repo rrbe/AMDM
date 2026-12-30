@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Long } from 'mongodb'
-import { clickElement, waitForExpression } from '../helpers/packagedElectron.mjs'
+import { clickElement, waitForExpression } from '../helpers/browser.mjs'
 import { updateRendererSettings } from '../helpers/quickSearch.mjs'
 import { runShellScenario } from '../helpers/shellUi.mjs'
 

@@ -27,7 +27,7 @@ class ShellAbortError extends Error {
 
 /**
  * Resolve the live MongoClient for this connection and route the user's shell
- * snippet to Mongosh. The evaluator has no Electron/session dependencies.
+ * snippet to Mongosh. The evaluator has no desktop or session dependencies.
  *
  * When `req.execId` is set we register an AbortController for the run so
  * {@link abortShell} can cancel it; the controller's signal is threaded into the

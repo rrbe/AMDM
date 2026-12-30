@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { isolatedEnv, nodeName, target } from './platform.mjs'
 import { packagedRuntime, stageHost, nshEnv } from './host.mjs'
 
-export async function runWebView(home, scenario, { iterations, backup }) {
+export async function runWebView(home, scenario, { iterations }) {
   const stage = join(home, 'host')
   const runtime = join(home, 'runtime')
   await mkdir(stage)
@@ -22,17 +22,7 @@ export async function runWebView(home, scenario, { iterations, backup }) {
   // Report via the test host only. The installed app has no test endpoint or
   // script evaluation capability. Mark completion after receiving the result.
   const host = join(stage, 'App.tsx')
-  let entry = await readFile(host, 'utf8')
-  if (backup) {
-    // Supply the synthetic encrypted backup and a disposable key only in this copy.
-    await writeFile(
-      join(runtime, 'credential-key.cjs'),
-      'module.exports = async () => Buffer.alloc(32, 1);'
-    )
-    const picker = 'FileDialog.openFile(options)'
-    assert.ok(entry.includes(picker))
-    entry = entry.replace(picker, () => JSON.stringify(backup))
-  }
+  const entry = await readFile(host, 'utf8')
   const handler = 'onMessage={titleBar}'
   assert.ok(entry.includes(handler))
   await writeFile(
@@ -57,7 +47,7 @@ export async function runWebView(home, scenario, { iterations, backup }) {
   const errors = []
   addEventListener('error',e=>errors.push(e.message))
   addEventListener('unhandledrejection',e=>errors.push(String(e.reason)))
-  ;(${scenario})(${iterations ?? Boolean(backup)}).then(value=>finish({value,errors}),e=>finish({error:String(e),stack:e.stack,errors}))
+  ;(${scenario})(${iterations}).then(value=>finish({value,errors}),e=>finish({error:String(e),stack:e.stack,errors}))
 })()
 `
   )

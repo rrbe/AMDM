@@ -322,7 +322,7 @@ export const ShellEditor = forwardRef<ShellEditorHandle, ShellEditorProps>(funct
           { key: 'Mod-z', run: history.undo, preventDefault: true },
           { key: 'Mod-y', mac: 'Mod-Shift-z', run: history.redo, preventDefault: true },
           { linux: 'Ctrl-Shift-z', run: history.redo, preventDefault: true },
-          // ⌘+ / ⌘− / ⌘0 resize the editor font (preventDefault stops Electron's
+          // ⌘+ / ⌘− / ⌘0 resize the editor font (preventDefault stops the WebView's
           // window-zoom from also firing). Available even while a query runs.
           { key: 'Mod-=', preventDefault: true, run: () => bumpFont(1) },
           { key: 'Mod-+', preventDefault: true, run: () => bumpFont(1) },

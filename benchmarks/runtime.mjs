@@ -2,19 +2,14 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
+import { join, resolve } from 'node:path'
+import { packagedRuntime } from '../prototypes/nsh-webview/host.mjs'
+import { profilePath, isolatedEnv } from '../prototypes/nsh-webview/platform.mjs'
+import { launchRuntime } from '../test/helpers/desktop.mjs'
 import { parseArgs } from 'node:util'
 import { MongoClient } from 'mongodb'
 import { MongoMemoryReplSet } from 'mongodb-memory-server'
-import {
-  assertRuntimeHealthy,
-  DebuggerClient,
-  launchPackaged,
-  packagedExecutable,
-  quitPackaged,
-  waitForTarget,
-  waitForUi
-} from '../test/helpers/packagedElectron.mjs'
+import { assertRuntimeHealthy, waitForUi } from '../test/helpers/browser.mjs'
 import { benchmarkConnection, seedBenchmark } from './fixture.mjs'
 import { environmentMetadata, statistics, writeReport } from './report.mjs'
 
@@ -23,7 +18,7 @@ const { values } = parseArgs({
   options: {
     iterations: { type: 'string', default: '10' },
     'warm-queries': { type: 'string', default: '5' },
-    app: { type: 'string' },
+    runtime: { type: 'string' },
     output: { type: 'string', default: 'dist/benchmarks/runtime' }
   }
 })
@@ -38,22 +33,17 @@ for (const [name, count] of [
     `--${name} must be between 1 and 50`
   )
 }
-const executable = values.app ? resolve(values.app) : packagedExecutable(root)
+const runtime = resolve(values.runtime ?? packagedRuntime)
 const output = resolve(root, values.output)
 await mkdir(output, { recursive: true })
-const metadata = { ...environmentMetadata(root), executable, iterations, warmQueries }
+const metadata = { ...environmentMetadata(root), runtime, iterations, warmQueries }
 await writeReport(
   output,
   { status: 'running', metadata, samples: [] },
   '# Runtime benchmark in progress\n'
 )
-// Identify the measured artifact even when --app points at another checkout.
-const resources =
-  process.platform === 'darwin'
-    ? join(dirname(executable), '..', 'Resources')
-    : join(dirname(executable), 'resources')
-metadata.artifactSha256 = createHash('sha256')
-  .update(await readFile(join(resources, 'app.asar')))
+metadata.serverSha256 = createHash('sha256')
+  .update(await readFile(join(runtime, 'server.js')))
   .digest('hex')
 const temporary = await mkdtemp(join(tmpdir(), 'amdm-benchmark-'))
 const samples = []
@@ -68,7 +58,8 @@ async function cacheFileCount(directory) {
 }
 
 async function sampleLaunch(uri, phase, iteration) {
-  const profile = join(temporary, 'profiles', `${phase}-${iteration}`)
+  const home = join(temporary, 'profiles', `${phase}-${iteration}`)
+  const profile = profilePath(home, isolatedEnv(home))
   const cache = join(
     temporary,
     'compile-cache',
@@ -87,23 +78,12 @@ async function sampleLaunch(uri, phase, iteration) {
   if (phase === 'reused-cache')
     assert.ok(cacheCountBefore > 0, 'No persisted compile cache to reuse')
   else assert.equal(cacheCountBefore, 0)
-  const application = await launchPackaged(root, profile, executable)
-  const clients = []
+  const start = performance.now()
+  const application = await launchRuntime(home, runtime, { cache })
+  const { renderer } = application
   try {
-    const renderer = await DebuggerClient.connect(
-      (await waitForTarget(application.rendererPort, (target) => target.type === 'page'))
-        .webSocketDebuggerUrl
-    )
-    clients.push(renderer)
     await waitForUi(renderer)
-    const startupMs = performance.now() - application.startedAt
-    const main = await DebuggerClient.connect(
-      (await waitForTarget(application.mainPort, () => true)).webSocketDebuggerUrl
-    )
-    clients.push(main)
-    await main.call('NodeWorker.enable', { waitForDebuggerOnStart: false })
-    // Keep the production lazy-load boundary: do not enable cache for main at startup.
-    await main.evaluate(`process.env.NODE_COMPILE_CACHE = ${JSON.stringify(cache)}`)
+    const startupMs = performance.now() - start
     const connection = benchmarkConnection(uri)
     await renderer.evaluate(`window.api.connections.save(${JSON.stringify(connection)})`)
     await renderer.evaluate('window.api.session.connect("benchmark")')
@@ -127,34 +107,8 @@ async function sampleLaunch(uri, phase, iteration) {
     const first = await query(),
       subsequent = []
     for (let queryIndex = 0; queryIndex < warmQueries; queryIndex++) subsequent.push(await query())
-    const workers = main.events
-      .filter((event) => event.method === 'NodeWorker.attachedToWorker')
-      .map((event) => event.params.workerInfo.url)
-    assert.ok(
-      workers.some((url) => url.includes('serializer.worker.js')),
-      'Serializer worker missing'
-    )
-    const runtime = await main.evaluate(`(() => {
-      const m = process.getBuiltinModule('module'); const directory = m.getCompileCacheDir();
-      m.flushCompileCache();
-      const app = m.createRequire(${JSON.stringify(join(root, 'package.json'))})('electron').app;
-      return {directory, node:process.versions.node, electron:process.versions.electron, appVersion:app.getVersion()};
-    })()`)
-    assert.ok(runtime.directory, 'Compile cache was not enabled')
-    const cacheRelative = relative(cache, runtime.directory)
-    assert.ok(
-      !isAbsolute(cacheRelative) && !cacheRelative.startsWith('..'),
-      'Unexpected compile cache directory'
-    )
-    metadata.application = {
-      node: runtime.node,
-      electron: runtime.electron,
-      version: runtime.appVersion
-    }
-    assertRuntimeHealthy(clients, application)
+    assertRuntimeHealthy([renderer])
     await renderer.evaluate('window.api.session.disconnect("benchmark")')
-    await quitPackaged(application, main, clients)
-    assert.ok((await cacheFileCount(cache)) > 0, 'Compile cache was not persisted')
     return {
       phase,
       iteration,
@@ -163,11 +117,10 @@ async function sampleLaunch(uri, phase, iteration) {
       first,
       subsequentQueryMs: statistics(subsequent.map((query) => query.elapsedMs)).median,
       subsequent,
-      cacheCountBefore,
-      workers
+      cacheCountBefore
     }
   } finally {
-    for (const client of clients) client.close()
+    renderer.close()
     await application.stop()
     await writeFile(join(output, `${phase}-${iteration}.log`), application.logs)
   }
@@ -214,13 +167,13 @@ try {
   await writeReport(
     output,
     { status: 'passed', metadata, warmup, samples, summary },
-    '# Packaged Electron runtime benchmark\n\n' +
-      `Artifact SHA-256: ${metadata.artifactSha256}\n\n` +
-      `Platform: ${metadata.platform} ${metadata.arch}; Electron: ${metadata.application.electron}; CPU: ${metadata.cpu}\n\n` +
+    '# Desktop service and browser benchmark\n\n' +
+      `Server SHA-256: ${metadata.serverSha256}\n\n` +
+      `Platform: ${metadata.platform} ${metadata.arch}; CPU: ${metadata.cpu}\n\n` +
       `${iterations} launches per cache phase, ${warmQueries} subsequent queries per launch; one unmeasured warm-up.\n\n` +
       lines.join('\n') +
       '\n\n' +
-      'Startup ends when the initial Renderer UI and bridge are ready. Queries measure IPC completion, including lazy runtime load and serialization, with 50 wide/nested documents returned from a 200-document indexed collection. Subsequent-query statistics use the median within each launch. Fresh V8 compile cache does not mean a cold operating-system file cache. UI result rendering, memory, build and packaging are excluded. No absolute timing threshold is applied.\n'
+      'Startup includes launching the packaged Node service and headless Chrome until the UI and bridge are ready. Queries measure IPC completion, including lazy runtime load and serialization, with 50 wide/nested documents returned from a 200-document indexed collection. Subsequent-query statistics use the median within each launch. Fresh V8 compile cache does not mean a cold operating-system file cache. UI result rendering, memory, build and packaging are excluded. No absolute timing threshold is applied.\n'
   )
   console.log(`Report: ${join(output, 'report.md')}`)
 } catch (error) {

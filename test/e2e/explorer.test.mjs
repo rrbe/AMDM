@@ -1,41 +1,27 @@
+import { createProfile, launchDesktop } from '../helpers/desktop.mjs'
 import assert from 'node:assert/strict'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { rm, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import test from 'node:test'
-import {
-  assertRuntimeHealthy,
-  clickElement,
-  DebuggerClient,
-  focusWorkspace,
-  launchPackaged,
-  quitPackaged,
-  waitForExpression,
-  waitForTarget
-} from '../helpers/packagedElectron.mjs'
+import { assertRuntimeHealthy, clickElement, waitForExpression } from '../helpers/browser.mjs'
 
 test(
   'Explorer keeps its content visible on first opening Saved and History',
   { timeout: 60_000 },
   async () => {
-    const profile = await mkdtemp(join(tmpdir(), 'amdm-explorer-'))
-    let application, renderer, main
+    const { home, profile } = await createProfile()
+    let application, renderer
     try {
       await writeFile(
         join(profile, 'settings.json'),
         JSON.stringify({ version: 1, settings: { language: 'en', automaticUpdateChecks: false } })
       )
-      application = await launchPackaged(resolve(import.meta.dirname, '../..'), profile)
-      const page = await waitForTarget(application.rendererPort, (target) => target.type === 'page')
-      renderer = await DebuggerClient.connect(page.webSocketDebuggerUrl)
-      main = await DebuggerClient.connect(
-        (await waitForTarget(application.mainPort, () => true)).webSocketDebuggerUrl
-      )
+      application = await launchDesktop(home)
+      renderer = application.renderer
       await waitForExpression(
         renderer,
         `!!document.querySelector('.explorer-nav [aria-label="Data"][aria-current]')`
       )
-      await focusWorkspace(main, renderer)
 
       for (const view of ['Saved', 'Data', 'History']) {
         // Expanding the active label moves the other navigation buttons.
@@ -58,13 +44,11 @@ test(
         ])
         assert.ok(visible, `Explorer was blank while switching to ${view}`)
       }
-      assertRuntimeHealthy([renderer, main], application)
-      await quitPackaged(application, main, [renderer, main])
+      assertRuntimeHealthy([renderer])
     } finally {
-      main?.close()
       renderer?.close()
       await application?.stop()
-      await rm(profile, { recursive: true, force: true })
+      await rm(home, { recursive: true, force: true })
     }
   }
 )

@@ -82,7 +82,6 @@ await build({
   platform: 'node',
   target: 'node22',
   bundle: true,
-  conditions: ['nsh'],
   define: {
     __HAS_FEED__: JSON.stringify(
       !!config.updater?.publicKey && !!(config.updater.url || config.updater.github)
@@ -116,11 +115,18 @@ execFileSync(
   ],
   { stdio: 'inherit', env: nshEnv }
 )
-if (os === 'darwin')
-  execFileSync('ditto', [
-    '-c',
-    '-k',
-    '--keepParent',
-    'dist/nsh/AMDM Desktop Preview.app',
-    'dist/nsh/AMDM Desktop Preview.zip'
-  ])
+// NSH creates versioned update archives when a public key is configured.
+if (!config.updater) {
+  const arch = process.arch === 'arm64' ? 'aarch64' : 'x86_64'
+  const name = config.name + '-' + config.version + '-' + target + '-' + arch
+  const options = { cwd: 'dist/nsh', stdio: 'inherit' }
+  if (os === 'darwin')
+    execFileSync(
+      'ditto',
+      ['-c', '-k', '--keepParent', config.name + '.app', name + '.zip'],
+      options
+    )
+  else if (os === 'win32')
+    execFileSync('tar.exe', ['-a', '-cf', name + '.zip', config.name], options)
+  else execFileSync('tar', ['-czf', name + '.tar.gz', config.name], options)
+}

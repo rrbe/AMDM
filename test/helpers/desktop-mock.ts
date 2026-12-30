@@ -1,13 +1,13 @@
 /**
- * A stand-in for Electron's `app` + `safeStorage`, used by store unit tests so
- * they run in plain Node with no Electron runtime.
+ * A stand-in for the desktop adapter's `app` + `safeStorage`, used by store unit tests so
+ * they run in plain Node with no desktop runtime.
  *
  * Usage (the mock must be the SAME module instance the store imports, so state
- * set here is visible through `electron`):
+ * set here is visible through `desktop`):
  *
- *   vi.mock('electron', () => import('../../helpers/electron-mock'))
- *   import * as electron from '../../helpers/electron-mock'
- *   beforeEach(() => electron.freshUserDataDir())
+ *   vi.mock('#desktop', () => import('../../helpers/desktop-mock'))
+ *   import * as desktop from '../../helpers/desktop-mock'
+ *   beforeEach(() => desktop.freshUserDataDir())
  *
  * `safeStorage` is faked, not real crypto: encrypt prefixes "ENC:" and base64s,
  * decrypt reverses it. Toggle `safeStorage.available` to exercise the store's
@@ -45,7 +45,7 @@ export const safeStorage = {
   },
   decryptString(buf: Buffer): string {
     const s = buf.toString('utf8')
-    if (!s.startsWith('ENC:')) throw new Error('electron-mock: bad ciphertext')
+    if (!s.startsWith('ENC:')) throw new Error('desktop-mock: bad ciphertext')
     return s.slice(4)
   }
 }

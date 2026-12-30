@@ -36,6 +36,7 @@ async function openDesktop(t, dir) {
   const { origin, token } = JSON.parse(first)
   lines.on('line', (line) => {
     const { id, method } = JSON.parse(line)
+    if (method === 'quit') return
     const result = {
       openFile: join(dir, 'items.json'),
       saveFile: join(dir, 'items.json'),
@@ -75,6 +76,14 @@ async function openDesktop(t, dir) {
       assert.equal(body.error, undefined, JSON.stringify(body))
       return body.value
     },
+    async quitPrompt() {
+      const reply = once(lines, 'line', { signal: AbortSignal.timeout(5000) })
+      child.stdin.write('{"method":"quit"}\n')
+      const [line] = await reply
+      const message = JSON.parse(line)
+      assert.equal(message.method, 'quit')
+      return message.confirm
+    },
     async close() {
       // Keep the event stream alive for the window lifetime, including across GC.
       await events.body.cancel()
@@ -84,6 +93,16 @@ async function openDesktop(t, dir) {
     }
   }
 }
+
+test('quit confirmation follows workspace content and the saved preference', async (t) => {
+  const { call, quitPrompt, close } = await openDesktop(t, await isolatedRuntime(t))
+  assert.equal(await quitPrompt(), false)
+  await call('app:workspaceChanged', true)
+  assert.equal(await quitPrompt(), true)
+  await call('settings:update', { confirmBeforeQuit: false })
+  assert.equal(await quitPrompt(), false)
+  await close()
+})
 
 test('manual and automatic checks follow the packaged update feed', async (t) => {
   const dir = await isolatedRuntime(t)
@@ -134,7 +153,7 @@ test(
     ssh.listen(0, '127.0.0.1')
     await once(ssh, 'listening')
     t.after(() => ssh.close())
-    const { call, close } = await openDesktop(t, dir)
+    const { call, close, quitPrompt } = await openDesktop(t, dir)
     const { id } = await call('connections:save', {
       id: '',
       name: 'Test',
@@ -154,6 +173,7 @@ test(
     const status = await call('session:connect', id)
     assert.equal(status.state, 'connected', JSON.stringify(status))
     assert.ok(forwarded > 0)
+    assert.equal(await quitPrompt(), true)
     await writeFile(join(dir, 'items.json'), '[{"n":0},{"n":1}]')
     const imported = await call('io:import', {
       taskId: 'import',

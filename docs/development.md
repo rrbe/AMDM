@@ -3,7 +3,7 @@
 ## Package management
 
 - Use pnpm exclusively; `package.json#packageManager` pins the version.
-- `pnpm-workspace.yaml` uses a hoisted layout for compatibility with Electron and externalized dependencies.
+- `pnpm-workspace.yaml` uses a hoisted layout for native dependencies.
 - pnpm v12 blocks dependency build scripts by default. When adding a package that compiles native code or downloads a binary, review and update `allowBuilds`.
 - Documentation must reference scripts that exist in the current `package.json#scripts`. Check Markdown and workflows whenever a script is added, renamed, or removed.
 
@@ -21,15 +21,11 @@ uses Prettier standalone in the Renderer.
 The [input rules](../scripts/oxlint/input.mjs) enforce disabled spellchecking and
 autocorrection. Prefer the shared `Input` component. Set `autoCorrect="off"` on
 native text inputs and textareas. JSX inherits `spellcheck="false"` from the HTML
-root. Set `webPreferences.spellcheck` to `false` when creating Electron windows.
+root.
 
-## NSH desktop preview
+## NSH desktop
 
-Run `pnpm install --frozen-lockfile` to install the desktop and Web dependencies. The default `pnpm dev` and `pnpm build` scripts use NSH on macOS, Linux and Windows. See the [NSH guide](../prototypes/nsh-webview/README.md) for prerequisites, `pnpm build:nsh` and `pnpm test:nsh`. Use the [desktop benchmark](../benchmarks/README.md#desktop-comparison) to compare interaction timings with packaged Electron.
-
-## Electron comparison and existing release targets
-
-The optional `tools/electron` workspace contains the Electron runtime and packaging tools. Run `pnpm install -r --frozen-lockfile` to include them, then `pnpm exec install-electron`. Use `pnpm dev:electron`, `pnpm typecheck:electron` and `pnpm build:electron` for this target. The original packaged E2E suite, CDP benchmarks, `dist`, `dist:dir`, `package:dir` and `install:mac` use this workspace.
+Run `pnpm install --frozen-lockfile` to install the desktop and Web dependencies. The default `pnpm dev` and `pnpm build` scripts use NSH on macOS, Linux and Windows. See the [NSH guide](../prototypes/nsh-webview/README.md) for prerequisites, `pnpm build:nsh` and `pnpm test:nsh`. See the [desktop benchmark](../benchmarks/README.md#desktop-interactions) for query, view and scroll measurements.
 
 ## Running tests locally
 
@@ -42,56 +38,25 @@ pnpm exec vitest run test/integration/shellPaging.test.ts
 
 Integration tests reuse a cached `mongod` or download it on first use. Tests that exercise worker-backed code without built workers use the inline implementation.
 
-Keep core E2E focused on startup, connection, query execution, and result rendering. Each native scenario owns its profile, fixture, and app. Run these scenarios serially because Electron windows share desktop focus. The shared launcher uses a mock keychain on macOS to avoid system prompts during ad-hoc tests.
+Run `pnpm build` followed by `pnpm test:packaged` to exercise an isolated copy of the desktop runtime and the native NSH WebView. Keep the desktop visible during interaction tests.
 
-Packaged smoke, native E2E, and runtime benchmarks require an unpacked app for the host architecture. For example, on Apple Silicon:
+Run `pnpm build:web` as well before `pnpm test:e2e`. The browser suite uses installed Chrome in headless mode with temporary profiles. Desktop scenarios run against the packaged Node service with a disposable credential key. Web scenarios launch the built Web server.
 
-```bash
-pnpm dist:dir --mac --arm64 --config.electronDist=node_modules/electron/dist
-pnpm test:packaged
-```
-
-To package an existing Electron build, run `pnpm build:electron`, `pnpm prepare:sparkle` on macOS, then `pnpm package:dir` with the Electron binary installed. For repeatable performance comparisons and CDP measurement boundaries, see the [benchmark guide](../benchmarks/README.md).
-
-[CI](../.github/workflows/ci.yml) runs core checks for pull requests and master. [Daily checks](../.github/workflows/daily.yml) runs cross-platform regression and can be triggered manually with `gh workflow run daily.yml --ref <branch>`.
+[CI](../.github/workflows/ci.yml) checks pull requests and master. [Daily checks](../.github/workflows/daily.yml) run cross-platform regression and can be triggered with `gh workflow run daily.yml --ref <branch>`.
 
 ## Local macOS installation
 
-The minimum supported macOS version is 13 Ventura for both arm64 and x64. The app bundle declares `minimumSystemVersion: "13.0"` in `electron-builder.yml`, and the native Sparkle addon uses `-mmacosx-version-min=13.0` for both architectures.
-
-`pnpm install:mac` builds and installs the arm64 app using the Electron distribution already installed in `node_modules/electron/dist`. Install dependencies first with `pnpm install -r --frozen-lockfile` on an Apple Silicon Mac. This local command avoids Electron archive downloads and online checksum requests during packaging; it still builds the app and signs the bundle. Sparkle is downloaded only when its prepared framework is missing or its pinned version changes.
+`pnpm install:mac` builds for the current architecture, replaces `/Applications/AMDM.app` and opens it. Export connections with a passphrase before replacing an installation that uses a different profile.
 
 ## Main-process dependency packaging
 
-Electron packages only `out/main/`, `out/preload/`, and `out/renderer/`.
-Web builds remain in `out/web/` and `out/web-server/`; existing Web output does
-not enter desktop packages. The packaged runtime check verifies this boundary.
+`prototypes/nsh-webview/build.mjs` bundles the Node service, workers and WebView assets into `out/nsh/runtime`. It copies the standalone Node executable and the platform-specific keyring binding. Verify their architecture in the packaged app under `dist/nsh` and run the packaged tests after changing dependencies.
 
-The package uses `type: module`. Electron Vite emits ESM for main and workers,
-and `out/preload/index.mjs` for preload (Electron requires `.mjs` for ESM
-preloads). Application TypeScript uses `ESNext` with `Bundler` resolution.
-Use `import.meta.dirname` or file URLs for runtime paths. Native Sparkle loading
-and the official mongosh dependencies use `createRequire` at their boundaries.
-
-When electron-builder reconstructs the dependency tree from a pnpm lockfile, it can omit leaf runtime dependencies of pure JavaScript packages. If a packaged app reports `Cannot find module`:
-
-1. Trace the complete runtime `require()` chain from the actual main-process import entry point.
-2. Add the required entry packages and runtime chain to `main.build.externalizeDeps.exclude` in `electron.vite.config.ts`; do not inline only the leaf named by the error.
-3. Run `pnpm dist:dir` for the target architecture, confirm that `out/main/index.js` no longer externalizes the chain, and launch the unpacked app.
-
-Do not treat packages with native bindings as pure JavaScript dependencies. Confirm their ABI, target architecture, and electron-builder collection behavior first.
-
-`pnpm build:mongosh-runtime` manually rebuilds `out/main/mongosh-runtime.mjs` as an ESM bundle. Its `createRequire` banner supports dynamic Node built-in imports in the official CommonJS dependencies. Because the official Compass provider rejects explicit new connections such as `new Mongo(uri)`, the build excludes its unreachable connection/OIDC/SSH stack. The main Electron Vite build invokes the same script from its `closeBundle` hook after writing `out/main`; this ordering applies to production and development builds and prevents Electron Vite's output cleanup from removing the companion artifact. Integration tests build it from their pre-script before importing the runtime.
+`pnpm build:mongosh-runtime` manually rebuilds `out/main/mongosh-runtime.mjs` as an ESM bundle. Its `createRequire` banner supports dynamic Node built-in imports in the official CommonJS dependencies. Because the official Compass provider rejects explicit new connections such as `new Mongo(uri)`, the build excludes its unreachable connection/OIDC/SSH stack. The desktop and Web builds supply their own runtime output directories. Integration tests build the runtime through their pre-script.
 
 ## Update artifacts
 
-The release workflow publishes more than the interactive installers:
-
-- macOS: arm64/x64 ZIP and DMG files, `appcast-*.xml`, and the EdDSA-signed `.delta` files referenced by each appcast.
-- Windows: the NSIS installer, `latest.yml`, and its `.blockmap`.
-- Linux: the AppImage and `latest-linux.yml`; electron-builder embeds the blockmap in the AppImage.
-
-`scripts/generate-sparkle-appcast.mjs` downloads the three most recent full ZIPs from the previous appcast before generating the next macOS feed. Historical release ZIPs must remain available. Windows/Linux update metadata is emitted because their electron-builder targets declare the public GitHub provider even when packaging uses `--publish never`; the release job uploads it later.
+Each release publishes NSH archives for macOS arm64, Windows x64 and Linux x64. With the [update keys](../prototypes/nsh-webview/README.md#updates) configured, the publishing job also signs and uploads `latest.json` and `latest.json.sig`. The manifest must cover all three archives.
 
 ## Release notes and changelog
 
@@ -105,22 +70,7 @@ markers are retained). Each entry must contain reviewed `en` and `zh` text. Befo
 releasing, add translations for every new entry; the notes job fails on missing
 translations. Commit language does not determine the displayed language.
 
-The generator writes English `CHANGELOG.md`, Chinese `CHANGELOG_CN.md`, a Chinese
-GitHub Release body, and English/Chinese Sparkle HTML. Dates follow tagged commits,
-so reruns produce the same notes. Stable versions include changes from prereleases.
-Sparkle displays the target version and up to two preceding stable releases.
-HTML is escaped before embedding in the appcast.
-
-macOS publishes `appcast-arm64.xml` / `appcast-x64.xml` in English and
-`appcast-arm64-cn.xml` / `appcast-x64-cn.xml` in Chinese. Both language feeds share
-the same signed archives and deltas. The native updater selects the feed from
-`AppSettings.language`: English uses the English feed; both Chinese settings use
-the Chinese feed; system mode uses the same locale resolution as the renderer.
-Changes take effect on the next update check; an already open native window keeps
-its current content. Sparkle's native buttons follow macOS localization separately.
-`SPARKLE_RELEASE_NOTES` points to `sparkle-notes.html`; its sibling
-`sparkle-notes-cn.html` is also required. Historical full ZIP URLs must retain the
-release tag from their filenames, even when Sparkle rewrites the download prefix.
+The generator writes English and Chinese changelogs and a Chinese GitHub Release body. Dates follow tagged commits. Stable versions include changes from prereleases.
 
 After publishing succeeds, a serialized job rebuilds both changelogs from all
 published releases and commits them to master. Unpublished/draft releases do not
@@ -134,7 +84,7 @@ To regenerate locally with the GitHub CLI authenticated and all tags available:
 ```bash
 gh api --paginate --slurp 'repos/rrbe/AMDM/releases?per_page=100' > /tmp/amdm-releases.json
 node scripts/generate-release-notes.mjs --releases /tmp/amdm-releases.json --changelog CHANGELOG.md --changelog-cn CHANGELOG_CN.md
-# Preview a tagged release and its Chinese body and bilingual Sparkle HTML:
+# Preview a tagged release and its Chinese body:
 node scripts/generate-release-notes.mjs --releases /tmp/amdm-releases.json --tag v26.9.2 --output /tmp/amdm-release-notes
 ```
 
@@ -153,7 +103,7 @@ from the first published tag.
 | MongoDB behavior, writes, or IPC  | The above plus relevant integration test files                       |
 | Dependencies or build configuration | Production build for the affected target                            |
 | Desktop main/preload/worker runtime or packaging | Build, package for the target architecture, and run `pnpm test:packaged`. Inspect the artifact for changed main-process dependencies. |
-| Renderer interaction or styling   | Affected checks and [Electron UI validation](renderer.md#ui-validation) for complex interactions or observed regressions |
+| Renderer interaction or styling   | Affected checks and [NSH UI validation](renderer.md#ui-validation) for complex interactions or observed regressions |
 
 ## Internal Web edition
 

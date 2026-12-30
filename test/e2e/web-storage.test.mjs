@@ -11,14 +11,13 @@ import { MongoMemoryServer } from 'mongodb-memory-server'
 import { MongoClient } from 'mongodb'
 import {
   DebuggerClient,
-  launchPackaged,
+  launchBrowser,
   waitForTarget,
   waitForUi,
   waitForExpression,
   clickElement as clickWithFrames,
-  assertRuntimeHealthy,
-  quitPackaged
-} from '../helpers/packagedElectron.mjs'
+  assertRuntimeHealthy
+} from '../helpers/browser.mjs'
 import { stopWebServer } from '../helpers/webServer.mjs'
 
 const root = resolve(import.meta.dirname, '../..')
@@ -53,7 +52,7 @@ test(
     const profile = await mkdtemp(join(tmpdir(), 'amdm-web-storage-e2e-'))
     const clients = []
     const requests = []
-    let database, mongo, proxy, backend, application, renderer, main
+    let database, mongo, proxy, backend, application, renderer
     let backendLog = ''
     let phase = 'start services'
     let evaluation = ''
@@ -159,32 +158,7 @@ test(
       })
       const statePath = join(dataDir, 'users', userId, 'state.json')
       const serverSnapshot = await readFile(statePath, 'utf8')
-      await writeFile(
-        join(profile, 'settings.json'),
-        JSON.stringify({
-          version: 1,
-          settings: { language: 'en', automaticUpdateChecks: false }
-        })
-      )
-      application = await launchPackaged(root, profile)
-      // Wait for normal app startup before creating a window through the main inspector.
-      await waitForTarget(
-        application.rendererPort,
-        (target) => target.type === 'page' && target.url.startsWith('file://')
-      )
-      main = await DebuggerClient.connect(
-        (await waitForTarget(application.mainPort, () => true)).webSocketDebuggerUrl
-      )
-      clients.push(main)
-      // A browser page has no Electron preload. Use the app's actual Renderer engine with the same boundary.
-      phase = 'create Web window'
-      // Native window work must run on Electron's event loop outside inspector evaluation.
-      // Keep animation-frame click checks active if the desktop window takes focus.
-      await main.evaluate(`setTimeout(() => {
-      const { BrowserWindow } = process.getBuiltinModule('module').createRequire(${JSON.stringify(join(root, 'package.json'))})('electron');
-      globalThis.webStorageTestWindow = new BrowserWindow({ width: 1440, height: 900, webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, backgroundThrottling: false } });
-      void globalThis.webStorageTestWindow.loadURL(${JSON.stringify(origin)});
-    }, 0); true`)
+      application = await launchBrowser(profile, origin)
       phase = 'attach Web Renderer'
       renderer = await DebuggerClient.connect(
         (
@@ -203,12 +177,6 @@ test(
         return evaluate(expression)
       }
       const activateWebRenderer = async () => {
-        await main.evaluate(`setTimeout(() => {
-          globalThis.webStorageTestWindow.show();
-          globalThis.webStorageTestWindow.focus();
-          globalThis.webStorageTestWindow.webContents.focus();
-        }, 0); true`)
-        // Hosted desktops can deny native foreground focus even when the page is visible.
         await renderer.call('Emulation.setFocusEmulationEnabled', { enabled: true })
         await waitForExpression(
           renderer,
@@ -497,14 +465,12 @@ test(
       await removeRuns()
       assert.equal((await renderer.evaluate('window.api.connections.list()')).length, 1)
       assert.deepEqual(await renderer.evaluate('window.api.history.list()'), [])
-      assertRuntimeHealthy(clients, application)
+      assertRuntimeHealthy(clients)
       assert.doesNotMatch(backendLog, /Cannot find module|ERR_MODULE_NOT_FOUND/)
       const screenshot = await renderer.call('Page.captureScreenshot', {
         format: 'png'
       })
       await writeFile(join(diagnostics, 'storage.png'), Buffer.from(screenshot.data, 'base64'))
-      await quitPackaged(application, main, clients)
-      application = undefined
     } catch (error) {
       const failedEvaluation = evaluation
       error.message = `${phase} (${failedEvaluation}): ${error.message}`

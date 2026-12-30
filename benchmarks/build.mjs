@@ -17,7 +17,6 @@ assert.ok(
   Number.isInteger(iterations) && iterations >= 1 && iterations <= 50,
   '--iterations must be between 1 and 50'
 )
-assert.ok(process.env.npm_execpath, 'Run this script with pnpm bench:build')
 const output = resolve(root, values.output)
 await mkdir(output, { recursive: true })
 const samples = []
@@ -29,10 +28,10 @@ await writeReport(
 )
 for (let iteration = 0; iteration < iterations; iteration++) {
   const started = performance.now()
-  const child = spawn(process.execPath, [process.env.npm_execpath, 'build:electron'], {
+  const child = spawn(process.execPath, ['prototypes/nsh-webview/build.mjs'], {
     cwd: root,
     stdio: ['ignore', 'pipe', 'pipe'],
-    timeout: 120_000,
+    timeout: 600_000,
     killSignal: 'SIGKILL'
   })
   let logs = ''
@@ -53,7 +52,7 @@ for (let iteration = 0; iteration < iterations; iteration++) {
   console.log(JSON.stringify(samples.at(-1)))
 }
 const sizes = {}
-for (const directory of ['main', 'preload', 'renderer/assets']) {
+for (const directory of ['nsh/runtime', 'nsh/runtime/web/assets']) {
   for (const name of await readdir(join(root, 'out', directory))) {
     const path = join(root, 'out', directory, name)
     const info = await stat(path)
@@ -67,6 +66,6 @@ await writeReport(
   `# Production build benchmark\n\nCommit: ${metadata.sourceCommit}${metadata.sourceDirty ? ' (working tree modified)' : ''}\n\n` +
     `Platform: ${metadata.platform} ${metadata.arch}; Node: ${metadata.runnerNode}; CPU: ${metadata.cpu}\n\n` +
     `Runs: ${iterations}; median: ${summary.median.toFixed(1)} ms; p95: ${summary.p95.toFixed(1)} ms; range: ${summary.min.toFixed(1)}–${summary.max.toFixed(1)} ms.\n\n` +
-    'Measures the complete `pnpm build` command, including command startup. Repeated runs reuse operating-system and tool caches. Packaging and installer compression are excluded. Raw samples and output file sizes are in report.json.\n'
+    'Measures the NSH build script, including command startup. Repeated runs reuse operating-system and tool caches. Includes NSH packaging. Raw samples and output file sizes are in report.json.\n'
 )
 console.log(`Report: ${join(output, 'report.md')}`)

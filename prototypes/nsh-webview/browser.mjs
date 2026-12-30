@@ -42,7 +42,7 @@ window.api = createDesktopApi({
   }
 })
 
-// WKWebView leaves Electron's draggable regions to the native host.
+// The native host handles window movement and zoom.
 function dragRegion(target) {
   return (
     target.closest('.app-drag') &&

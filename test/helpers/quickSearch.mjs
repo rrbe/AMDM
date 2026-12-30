@@ -1,4 +1,4 @@
-import { clickElement, waitForExpression } from './packagedElectron.mjs'
+import { clickElement, waitForExpression } from './browser.mjs'
 
 export const primaryModifier = process.platform === 'darwin' ? 4 : 2
 

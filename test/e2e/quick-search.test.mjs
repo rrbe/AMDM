@@ -1,20 +1,16 @@
+import { createProfile, launchDesktop } from '../helpers/desktop.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { MongoClient } from 'mongodb'
 import { MongoMemoryReplSet } from 'mongodb-memory-server'
 import {
   assertRuntimeHealthy,
   clickElement,
-  DebuggerClient,
-  launchPackaged,
-  quitPackaged,
   waitForExpression,
-  waitForTarget,
   waitForUi
-} from '../helpers/packagedElectron.mjs'
+} from '../helpers/browser.mjs'
 import {
   openQuickSearch,
   pressKey,
@@ -32,7 +28,7 @@ test(
   { timeout: 120_000 },
   async () => {
     await mkdir(diagnostics, { recursive: true })
-    const profile = await mkdtemp(join(tmpdir(), 'amdm-quick-search-e2e-'))
+    const { home, profile } = await createProfile()
     const clients = []
     const report = { steps: [] }
     let replicaSet, mongo, application, renderer
@@ -100,15 +96,9 @@ test(
           }))
         })
       )
-      application = await launchPackaged(root, profile)
-      renderer = await DebuggerClient.connect(
-        (await waitForTarget(application.rendererPort, (target) => target.type === 'page'))
-          .webSocketDebuggerUrl
-      )
-      const main = await DebuggerClient.connect(
-        (await waitForTarget(application.mainPort, () => true)).webSocketDebuggerUrl
-      )
-      clients.push(renderer, main)
+      application = await launchDesktop(home)
+      renderer = application.renderer
+      clients.push(renderer)
       await waitForUi(renderer)
       await renderer.evaluate(`window.searchWorkerStats = { created: 0, live: 0 }; window.originalWorker = window.Worker;
       window.Worker = class extends window.originalWorker {
@@ -304,8 +294,7 @@ test(
       report.steps.push(
         'disabling Cmd/Ctrl+K applies both inside and outside the panel while mouse access remains available'
       )
-      assertRuntimeHealthy(clients, application)
-      await quitPackaged(application, main, clients)
+      assertRuntimeHealthy(clients)
       report.passed = true
     } catch (error) {
       report.passed = false
@@ -325,11 +314,11 @@ test(
     } finally {
       for (const client of clients) client.close()
       await application?.stop()
-      await writeFile(join(diagnostics, 'electron.log'), application?.logs ?? '')
+      await writeFile(join(diagnostics, 'desktop.log'), application?.logs ?? '')
       await writeFile(join(diagnostics, 'report.json'), JSON.stringify(report, null, 2))
       await mongo?.close()
       await replicaSet?.stop()
-      await rm(profile, { recursive: true, force: true })
+      await rm(home, { recursive: true, force: true })
     }
   }
 )

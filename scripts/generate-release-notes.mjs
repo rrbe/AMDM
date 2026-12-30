@@ -19,8 +19,6 @@ const labels = {
     },
     empty: 'No additional updates.',
     title: 'Changelog',
-    file: 'CHANGELOG.md',
-    full: 'Full changelog',
     other: '[中文](CHANGELOG_CN.md)'
   },
   zh: {
@@ -32,8 +30,6 @@ const labels = {
     },
     empty: '无额外更新条目。',
     title: '更新日志',
-    file: 'CHANGELOG_CN.md',
-    full: '完整更新记录',
     other: '[English](CHANGELOG.md)'
   }
 }
@@ -149,32 +145,6 @@ export function renderChangelog(history, language = 'en') {
   return `# ${locale.title}\n\n${locale.other}\n\n<!-- Generated from published release tags and translated commit entries. Dates follow the tagged commits. -->\n\n${history.map((release) => renderMarkdown(release, language)).join('\n\n')}\n`
 }
 
-export function renderSparkleNotes(history, tag, language = 'en') {
-  const index = history.findIndex((release) => release.tag === tag)
-  if (index < 0) throw new Error(`Missing release: ${tag}`)
-  const recent = history
-    .slice(index)
-    .filter((release) => tag.includes('-') || !release.tag.includes('-'))
-    .slice(0, 3)
-  // An HTML fragment is embedded by generate_appcast, without a separate download.
-  return (
-    recent
-      .map(
-        (release) =>
-          `<section><h2>${escapeHtml(release.tag)} — ${release.date}</h2>${
-            release.groups
-              .map(
-                ([category, entries]) =>
-                  `<h3>${category}</h3><ul>${entries.map((entry) => `<li>${escapeHtml(entry)}</li>`).join('')}</ul>`
-              )
-              .join('') || `<p>${labels[language].empty}</p>`
-          }</section>`
-      )
-      .join('\n') +
-    `\n<p><a href="${repositoryUrl}/blob/master/${labels[language].file}">${labels[language].full}</a></p>\n`
-  )
-}
-
 const macInstructions = `## macOS 首次打开
 
 本应用使用 ad-hoc 签名且未经 Apple 公证，从网络下载后可能被 Gatekeeper 拦截。任选一种方式放行：
@@ -218,14 +188,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
         chinese.find((release) => release.tag === values.tag),
         'zh'
       )}\n\n${macInstructions}`
-    )
-    writeFileSync(
-      join(values.output, 'sparkle-notes.html'),
-      renderSparkleNotes(english, values.tag, 'en')
-    )
-    writeFileSync(
-      join(values.output, 'sparkle-notes-cn.html'),
-      renderSparkleNotes(chinese, values.tag, 'zh')
     )
   }
 }

@@ -1,10 +1,10 @@
 /**
  * Disconnect-race guards from catalog.ts. (catalog imports the sessionManager →
- * connectionStore chain, which pulls in `electron`; mock it so this runs in Node.)
+ * connectionStore chain, which pulls in `#desktop`; mock it so this runs in Node.)
  */
 import { describe, it, expect, vi } from 'vitest'
 
-vi.mock('electron', () => import('../../helpers/electron-mock'))
+vi.mock('#desktop', () => import('../../helpers/desktop-mock'))
 
 import { isClientClosed, guardClosed } from '../../../src/main/mongo/catalog'
 

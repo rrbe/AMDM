@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { clickElement, waitForExpression } from '../helpers/packagedElectron.mjs'
+import { clickElement, waitForExpression } from '../helpers/browser.mjs'
 import { runShellScenario } from '../helpers/shellUi.mjs'
 
 test(

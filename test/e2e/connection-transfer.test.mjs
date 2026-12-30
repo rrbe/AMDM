@@ -1,19 +1,15 @@
+import { createProfile, launchDesktop } from '../helpers/desktop.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import {
   assertRuntimeHealthy,
   clickElement,
-  DebuggerClient,
-  launchPackaged,
-  quitPackaged,
   waitForExpression,
-  waitForTarget,
   waitForUi
-} from '../helpers/packagedElectron.mjs'
+} from '../helpers/browser.mjs'
 
 const root = resolve(import.meta.dirname, '../..')
 const diagnostics = join(root, 'dist/e2e-validation/connection-transfer')
@@ -245,11 +241,11 @@ test(
   async () => {
     await mkdir(diagnostics, { recursive: true })
     await rm(join(diagnostics, 'failure.png'), { force: true })
-    const profile = await mkdtemp(join(tmpdir(), 'amdm-connection-transfer-e2e-'))
+    const { home, profile } = await createProfile()
     const backupPath = join(profile, 'fake-encrypted-backup.json')
     const clients = []
     const report = { steps: [], passed: false }
-    let application, renderer, main
+    let application, renderer
     let phase = 'seed isolated profile'
     const snapshot = async () => ({
       connections: await readFile(join(profile, 'connections.json'), 'utf8'),
@@ -278,54 +274,46 @@ test(
           }))
         })
       )
-      application = await launchPackaged(root, profile)
-      renderer = await DebuggerClient.connect(
-        (await waitForTarget(application.rendererPort, (target) => target.type === 'page'))
-          .webSocketDebuggerUrl
-      )
+      let saves = 0,
+        opens = 0,
+        copied
+      application = await launchDesktop(home, (method, options) => {
+        if (method === 'copy') {
+          copied = options.text
+          return true
+        }
+        if (method === 'openFile') {
+          opens++
+          return backupPath
+        }
+        if (method === 'saveFile') {
+          saves++
+          return backupPath
+        }
+        throw new Error(method)
+      })
+      renderer = application.renderer
       clients.push(renderer)
-      main = await DebuggerClient.connect(
-        (await waitForTarget(application.mainPort, () => true)).webSocketDebuggerUrl
-      )
-      clients.push(main)
       await waitForUi(renderer)
-      await main.evaluate(`(() => {
-      const electron = process.getBuiltinModule('module').createRequire(process.cwd() + '/package.json')('electron');
-      const realpath = process.getBuiltinModule('fs').realpathSync;
-      if (realpath(electron.app.getPath('userData')) !== realpath(${JSON.stringify(profile)})) throw new Error('Not the isolated E2E profile');
-      globalThis.connectionTransferE2e = { copied: null, saves: 0, opens: 0, responses: [], connects: 0 };
-      electron.dialog.showSaveDialog = async () => {
-        connectionTransferE2e.saves++;
-        return { canceled: false, filePath: ${JSON.stringify(backupPath)} };
-      };
-      electron.dialog.showOpenDialog = async () => {
-        connectionTransferE2e.opens++;
-        return { canceled: false, filePaths: [${JSON.stringify(backupPath)}] };
-      };
-      // Capture the clipboard boundary without touching the desktop clipboard.
-      electron.clipboard.writeText = (text) => { connectionTransferE2e.copied = text };
-      // Observe real UI-invoked IPC responses without changing requests or results.
-      // Electron's inspector-only handler map is confined to this temporary process.
-      for (const channel of ['connections:importPreview', 'connections:importApply', 'session:connect']) {
-        const handler = electron.ipcMain._invokeHandlers.get(channel);
-        if (!handler) throw new Error('Missing packaged IPC handler: ' + channel);
-        electron.ipcMain._invokeHandlers.set(channel, async (...args) => {
-          if (channel === 'session:connect') connectionTransferE2e.connects++;
-          const response = await handler(...args);
-          if (channel !== 'session:connect') connectionTransferE2e.responses.push({ channel, response });
-          return response;
-        });
-      }
-      // Native window activation must run outside the inspector evaluation.
-      setTimeout(() => {
-        const window = electron.BrowserWindow.getAllWindows().find(window => !window.isDestroyed());
-        window.webContents.setBackgroundThrottling(false);
-        window.show();
-        window.focus();
-        window.webContents.focus();
-      }, 0);
-      return true;
-    })()`)
+      await renderer.call('Network.enable')
+      const requests = () =>
+        renderer.events.filter(
+          (e) =>
+            e.method === 'Network.requestWillBeSent' && e.params.request.url.includes('/invoke/')
+        )
+      const importResponses = async () =>
+        Promise.all(
+          requests().flatMap(({ params: { request, requestId } }) => {
+            const [channel] = JSON.parse(request.postData)
+            if (!['connections:importPreview', 'connections:importApply'].includes(channel))
+              return []
+            return [
+              renderer
+                .call('Network.getResponseBody', { requestId })
+                .then(({ body }) => ({ channel, response: JSON.parse(body).value }))
+            ]
+          })
+        )
       phase = 'save fake credentials through the real bridge'
       const saved =
         await renderer.evaluate(`Promise.all(${JSON.stringify(fixtures)}.map((config, index) => window.api.connections.save({
@@ -357,7 +345,11 @@ test(
       )
       await chooseFormat(renderer, 'MongoDB URI list')
       await clickElement(renderer, button('Copy URI list'))
-      const copied = await waitForExpression(main, 'connectionTransferE2e.copied')
+      await waitForExpression(
+        renderer,
+        `${dialog}.querySelector('[role=status]')?.innerText === 'Exported 3 connections.'`
+      )
+      assert.ok(copied)
       const urls = copied
         .trim()
         .split(/\r?\n/)
@@ -373,10 +365,6 @@ test(
         assert.equal(url.searchParams.get('authSource'), 'admin')
       }
       for (const secret of Object.values(secrets)) assert.ok(!copied.includes(secret))
-      await waitForExpression(
-        renderer,
-        `${dialog}.querySelector('[role=status]')?.innerText === 'Exported 3 connections.'`
-      )
       report.steps.push(
         'blank Explorer menu copies all three valid URIs without stored passwords or desktop clipboard writes'
       )
@@ -451,7 +439,7 @@ test(
         renderer,
         `!!(${checkbox('I have reviewed the warnings for the selected connections and accept the described changes.')})`
       )
-      const responses = await main.evaluate('connectionTransferE2e.responses')
+      const responses = await importResponses()
       assertSanitized(responses)
       const previews = responses
         .filter(({ channel }) => channel === 'connections:importPreview')
@@ -502,7 +490,7 @@ test(
           assert.deepEqual(copy[key], source[key], `Import changed ${key}`)
         }
       }
-      assertSanitized(await main.evaluate('connectionTransferE2e.responses'))
+      assertSanitized(await importResponses())
       await escapeDialog(renderer)
       report.steps.push(
         'wrong passphrase leaves files unchanged; sanitized preview gates import on warnings; copies retain secret flags and receive (2) suffixes'
@@ -543,7 +531,7 @@ test(
         renderer,
         `${dialog}.querySelector('[role=status]')?.innerText === 'Exported 6 connections.'`
       )
-      const filteredUrls = (await main.evaluate('connectionTransferE2e.copied'))
+      const filteredUrls = copied
         .trim()
         .split(/\r?\n/)
         .map((line) => new URL(line))
@@ -656,13 +644,16 @@ test(
         '206 saved connections mount fewer than 40 transfer rows; select-all includes offscreen rows and native scrolling reaches the final row'
       )
 
-      const boundaries = await main.evaluate(
-        '({ saves: connectionTransferE2e.saves, opens: connectionTransferE2e.opens, connects: connectionTransferE2e.connects })'
-      )
+      const boundaries = {
+        saves,
+        opens,
+        connects: requests().filter(
+          (e) => JSON.parse(e.params.request.postData)[0] === 'session:connect'
+        ).length
+      }
       assert.deepEqual(boundaries, { saves: 1, opens: 1, connects: 0 })
       report.boundaries = boundaries
-      assertRuntimeHealthy(clients, application)
-      await quitPackaged(application, main, clients)
+      assertRuntimeHealthy(clients)
       report.passed = true
     } catch (error) {
       report.phase = phase
@@ -683,9 +674,9 @@ test(
     } finally {
       for (const client of clients) client.close()
       await application?.stop()
-      await writeFile(join(diagnostics, 'electron.log'), application?.logs ?? '')
+      await writeFile(join(diagnostics, 'desktop.log'), application?.logs ?? '')
       await writeFile(join(diagnostics, 'report.json'), JSON.stringify(report, null, 2))
-      await rm(profile, { recursive: true, force: true })
+      await rm(home, { recursive: true, force: true })
     }
   }
 )

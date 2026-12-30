@@ -32,6 +32,6 @@ Keep editor analysis off the interactive path. Diagnostics use the loaded catalo
 
 ## UI validation
 
-Debug and validate against the currently running Electron Renderer. Use Electron DevTools/CDP to inspect DOM, computed styles, events, focus, scrolling, and state. If attachment is unavailable, enable a remote debugging port for Electron or use its built-in DevTools; do not launch a regular Chrome instance as a substitute.
+Validate desktop interactions in the NSH WebView. Run `pnpm build` and `pnpm test:packaged`. Use the native WebView inspector or the isolated NSH test host to check computed styles, events, focus, scrolling and state.
 
 Use screenshots only for final visual judgments such as color, spacing, radius, and shadow. They do not replace interaction and computed-style validation.

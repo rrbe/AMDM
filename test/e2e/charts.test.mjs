@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { writeFile } from 'node:fs/promises'
 import test from 'node:test'
-import { clickElement, waitForExpression } from '../helpers/packagedElectron.mjs'
+import { clickElement, waitForExpression } from '../helpers/browser.mjs'
 import { updateRendererSettings } from '../helpers/quickSearch.mjs'
 import { runShellScenario } from '../helpers/shellUi.mjs'
 
@@ -169,7 +169,7 @@ test(
   'Query charts render BSON results and preserve configuration and page scope',
   { timeout: 120_000 },
   () =>
-    runShellScenario('query-charts', async ({ renderer, main, mongo, runQuery, key, report }) => {
+    runShellScenario('query-charts', async ({ renderer, mongo, runQuery, key, report }) => {
       await updateRendererSettings(renderer, {
         enabledResultViews: ['tree', 'json', 'table', 'chart']
       })
@@ -318,9 +318,12 @@ test(
       )
 
       await renderer.evaluate('document.documentElement.setAttribute("data-theme", "dark")')
-      await main.evaluate(
-        `(() => { const { BrowserWindow } = process.getBuiltinModule('module').createRequire(process.cwd() + '/package.json')('electron'); BrowserWindow.getAllWindows()[0].setContentSize(1080, 760); })()`
-      )
+      await renderer.call('Emulation.setDeviceMetricsOverride', {
+        width: 1080,
+        height: 760,
+        deviceScaleFactor: 1,
+        mobile: false
+      })
       await waitForExpression(renderer, 'innerWidth === 1080')
       await waitForExpression(
         renderer,

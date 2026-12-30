@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { createReadStream } from 'node:fs'
 import { mkdtemp, mkdir, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { MongoClient } from 'mongodb'
 import { MongoMemoryReplSet } from 'mongodb-memory-server'
@@ -17,51 +17,17 @@ import { runWebView } from '../prototypes/nsh-webview/run-ui.mjs'
 const root = resolve(import.meta.dirname, '..')
 const { values } = parseArgs({
   options: {
-    host: { type: 'string', default: 'nsh' },
     iterations: { type: 'string', default: '10' },
     output: { type: 'string' }
   }
 })
-const { host } = values
-assert.ok(['nsh', 'electron'].includes(host))
+const host = 'nsh'
 const iterations = Number(values.iterations)
 assert.ok(
   Number.isInteger(iterations) && iterations >= 1 && iterations <= 25,
   'Expected 1–25 iterations'
 )
 const output = resolve(values.output ?? 'dist/benchmarks/desktop-' + host)
-
-async function runElectron(profile) {
-  const {
-    launchPackaged,
-    waitForTarget,
-    DebuggerClient,
-    focusWorkspace,
-    assertRuntimeHealthy,
-    quitPackaged
-  } = await import('../test/helpers/packagedElectron.mjs')
-  const app = await launchPackaged(root, profile)
-  const clients = []
-  try {
-    for (const [port, predicate] of [
-      [app.rendererPort, (t) => t.type === 'page'],
-      [app.mainPort, () => true]
-    ]) {
-      clients.push(
-        await DebuggerClient.connect((await waitForTarget(port, predicate)).webSocketDebuggerUrl)
-      )
-    }
-    const [page, main] = clients
-    await focusWorkspace(main, page)
-    const result = await page.evaluate('(' + desktopScenario + ')(' + iterations + ')')
-    assertRuntimeHealthy(clients, app)
-    await quitPackaged(app, main, clients)
-    return result
-  } finally {
-    for (const client of clients) client.close()
-    await app.stop()
-  }
-}
 
 const home = await mkdtemp(join(tmpdir(), 'amdm-desktop-bench-'))
 const profile = profilePath(home, isolatedEnv(home))
@@ -90,25 +56,14 @@ try {
     JSON.stringify({ version: 1, connections: [benchmarkConnection(replicaSet.getUri())] })
   )
   const checksum = createHash('sha256')
-  let artifact
-  if (host === 'nsh') {
-    artifact = packagedRuntime
-    const files = await readdir(artifact, { recursive: true, withFileTypes: true })
-    for (const file of files
-      .filter((f) => f.isFile())
-      .map((f) => join(f.parentPath, f.name))
-      .sort()) {
-      checksum.update(file)
-      for await (const chunk of createReadStream(file)) checksum.update(chunk)
-    }
-  } else {
-    const { packagedExecutable } = await import('../test/helpers/packagedElectron.mjs')
-    artifact = join(
-      dirname(packagedExecutable(root)),
-      process.platform === 'darwin' ? '../Resources' : 'resources',
-      'app.asar'
-    )
-    for await (const chunk of createReadStream(artifact)) checksum.update(chunk)
+  const artifact = packagedRuntime
+  const files = await readdir(artifact, { recursive: true, withFileTypes: true })
+  for (const file of files
+    .filter((f) => f.isFile())
+    .map((f) => join(f.parentPath, f.name))
+    .sort()) {
+    checksum.update(file)
+    for await (const chunk of createReadStream(file)) checksum.update(chunk)
   }
   const metadata = {
     ...environmentMetadata(root),
@@ -118,10 +73,7 @@ try {
     sha256: checksum.digest('hex'),
     mongoVersion: (await mongo.db('admin').command({ buildInfo: 1 })).version
   }
-  const sample =
-    host === 'nsh'
-      ? await runWebView(home, desktopScenario, { iterations })
-      : await runElectron(profile)
+  const sample = await runWebView(home, desktopScenario, { iterations })
   const summary = {
     warmQuery: statistics(sample.queries.slice(1)),
     ...Object.fromEntries(

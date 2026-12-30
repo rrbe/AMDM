@@ -16,7 +16,7 @@ import {
  * checked-out connection (MongoClientClosedError), or the session was already
  * torn down before the op started (getClient → "not open"). The result is no
  * longer needed, so callers swallow these and return an empty result instead
- * of rejecting the IPC handler (which Electron would log as an error).
+ * of rejecting the IPC handler.
  */
 export function isClientClosed(err: unknown): boolean {
   if (!(err instanceof Error)) return false

@@ -3,24 +3,24 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { WebContents } from 'electron'
+import type { WebContents } from '#desktop'
 
-const electron = vi.hoisted(() => ({
+const desktop = vi.hoisted(() => ({
   directoryPath: '',
   messageBoxResponse: 0,
   openPath: vi.fn(async (_path: string) => ''),
   showItemInFolder: vi.fn((_path: string) => undefined),
-  showOpenDialog: vi.fn(async () => ({ canceled: false, filePaths: [electron.directoryPath] })),
+  showOpenDialog: vi.fn(async () => ({ canceled: false, filePaths: [desktop.directoryPath] })),
   showMessageBox: vi.fn(async () => ({
-    response: electron.messageBoxResponse,
+    response: desktop.messageBoxResponse,
     checkboxChecked: false
   }))
 }))
 
-vi.mock('electron', () => ({
+vi.mock('#desktop', () => ({
   app: { getLocale: () => 'zh-CN' },
-  dialog: { showOpenDialog: electron.showOpenDialog, showMessageBox: electron.showMessageBox },
-  shell: { openPath: electron.openPath, showItemInFolder: electron.showItemInFolder }
+  dialog: { showOpenDialog: desktop.showOpenDialog, showMessageBox: desktop.showMessageBox },
+  shell: { openPath: desktop.openPath, showItemInFolder: desktop.showItemInFolder }
 }))
 
 vi.mock('../../../src/main/mongo/desktopSession', () => ({
@@ -50,12 +50,12 @@ describe('open exported file', () => {
 
   beforeEach(() => {
     outputDir = mkdtempSync(join(tmpdir(), 'amdm-export-open-'))
-    electron.directoryPath = outputDir
-    electron.messageBoxResponse = 0
-    electron.openPath.mockClear()
-    electron.showItemInFolder.mockClear()
-    electron.showOpenDialog.mockClear()
-    electron.showMessageBox.mockClear()
+    desktop.directoryPath = outputDir
+    desktop.messageBoxResponse = 0
+    desktop.openPath.mockClear()
+    desktop.showItemInFolder.mockClear()
+    desktop.showOpenDialog.mockClear()
+    desktop.showMessageBox.mockClear()
   })
 
   afterEach(() => {
@@ -66,7 +66,7 @@ describe('open exported file', () => {
     const exportingOwner = owner(1)
     const directory = await chooseExportDirectory(null, exportingOwner, outputDir, true)
     expect(directory?.path).toBe(outputDir)
-    expect(electron.showOpenDialog).not.toHaveBeenCalled()
+    expect(desktop.showOpenDialog).not.toHaveBeenCalled()
     const result = await exportData(
       {
         taskId: 'default-directory',
@@ -147,7 +147,7 @@ describe('open exported file', () => {
     const exportingOwner = owner(1)
     const directory = await chooseExportDirectory(null, exportingOwner, outputDir)
     expect(directory).not.toBeNull()
-    expect(electron.showOpenDialog).toHaveBeenCalledWith(
+    expect(desktop.showOpenDialog).toHaveBeenCalledWith(
       expect.objectContaining({
         defaultPath: outputDir,
         properties: ['openDirectory', 'createDirectory']
@@ -171,7 +171,7 @@ describe('open exported file', () => {
     const filePath = join(outputDir, 'result.csv')
     expect(result).toMatchObject({ ok: true, filePath, count: 1 })
     await expect(openExportedFile('export-1', exportingOwner)).resolves.toBeNull()
-    expect(electron.openPath).toHaveBeenCalledWith(filePath)
+    expect(desktop.openPath).toHaveBeenCalledWith(filePath)
 
     await expect(openExportedFile('export-1', owner(2))).resolves.toBe(
       'Exported file is no longer available.'
@@ -179,7 +179,7 @@ describe('open exported file', () => {
     await expect(openExportedFile('another-task', exportingOwner)).resolves.toBe(
       'Exported file is no longer available.'
     )
-    expect(electron.openPath).toHaveBeenCalledTimes(1)
+    expect(desktop.openPath).toHaveBeenCalledTimes(1)
   })
 
   it('exports result documents as a canonical JSON array', async () => {
@@ -329,12 +329,12 @@ describe('open exported file', () => {
     )
 
     expect(revealExportedFile('export-1', exportingOwner)).toBeNull()
-    expect(electron.showItemInFolder).toHaveBeenCalledWith(join(outputDir, 'result.csv'))
+    expect(desktop.showItemInFolder).toHaveBeenCalledWith(join(outputDir, 'result.csv'))
     expect(revealExportedFile('export-1', owner(2))).toBe('Exported file is no longer available.')
     expect(revealExportedFile('another-task', exportingOwner)).toBe(
       'Exported file is no longer available.'
     )
-    expect(electron.showItemInFolder).toHaveBeenCalledTimes(1)
+    expect(desktop.showItemInFolder).toHaveBeenCalledTimes(1)
   })
 
   it('requires a directory capability owned by the requesting Renderer', async () => {
@@ -365,7 +365,7 @@ describe('open exported file', () => {
     const directory = await chooseExportDirectory(null, exportingOwner, outputDir)
     const filePath = join(outputDir, 'result.csv')
     writeFileSync(filePath, 'original')
-    electron.messageBoxResponse = 1
+    desktop.messageBoxResponse = 1
 
     const result = await exportData(
       {
@@ -384,7 +384,7 @@ describe('open exported file', () => {
 
     expect(result).toEqual({ ok: false, cancelled: true, filePath })
     expect(readFileSync(filePath, 'utf8')).toBe('original')
-    expect(electron.showMessageBox).toHaveBeenCalledWith(
+    expect(desktop.showMessageBox).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'warning', defaultId: 1, cancelId: 1 })
     )
   })
@@ -412,6 +412,6 @@ describe('open exported file', () => {
 
     expect(result).toMatchObject({ ok: true, filePath, count: 1 })
     expect(readFileSync(filePath, 'utf8')).not.toBe('original')
-    expect(electron.showMessageBox).toHaveBeenCalledTimes(1)
+    expect(desktop.showMessageBox).toHaveBeenCalledTimes(1)
   })
 })

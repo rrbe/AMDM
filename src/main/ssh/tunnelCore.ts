@@ -1,5 +1,5 @@
 /**
- * Pure core for SSH tunnel option assembly (no ssh2 / electron deps), so the
+ * Pure core for SSH tunnel option assembly (no ssh2 / desktop deps), so the
  * auth-method decision is unit-testable. The effectful wrapper ({@link SshTunnel}
  * in `tunnel.ts`) only does the ssh2 Client + net.Server side effects.
  *
