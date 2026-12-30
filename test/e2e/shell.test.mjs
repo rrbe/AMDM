@@ -188,9 +188,18 @@ test(
       await key('a', 'KeyA', 65, modifier)
       await expectSelection(original)
       await renderer.evaluate(`navigator.clipboard.writeText(${JSON.stringify(replacement)})`)
-      // Matching the physical shortcut matters here. Supplying a CDP Paste
-      // command explicitly would bypass the application's keyboard path.
-      await key('v', 'KeyV', 86, modifier)
+      if (process.platform === 'darwin') {
+        // Headless Chrome has no AppKit menu to translate Cmd+V into Paste.
+        const shortcut = { key: 'v', code: 'KeyV', modifiers: modifier }
+        await renderer.call('Input.dispatchKeyEvent', {
+          type: 'rawKeyDown',
+          ...shortcut,
+          commands: ['Paste']
+        })
+        await renderer.call('Input.dispatchKeyEvent', { type: 'keyUp', ...shortcut })
+      } else {
+        await key('v', 'KeyV', 86, modifier)
+      }
       await expectCode(replacement)
       await key('z', 'KeyZ', 90, modifier)
       await expectCode(original)

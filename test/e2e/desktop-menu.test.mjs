@@ -1,3 +1,4 @@
+import { pressKey } from '../helpers/quickSearch.mjs'
 import assert from 'node:assert/strict'
 import { cp, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -33,6 +34,10 @@ test('macOS menu closes tabs before requesting native shutdown and speaks only s
     assert.deepEqual(await renderer.evaluate('hostMessages'), [])
     await renderer.evaluate('menu("close:tab")')
     assert.deepEqual(await renderer.evaluate('hostMessages'), ['close:window'])
+
+    await clickElement(renderer, 'document.querySelector(".cm-content")')
+    await pressKey(renderer, 'v', 'KeyV', 86, 4)
+    assert.deepEqual(await renderer.evaluate('hostMessages'), ['close:window', 'edit paste'])
 
     const spoken = await renderer.evaluate(`(() => {
       const result = []

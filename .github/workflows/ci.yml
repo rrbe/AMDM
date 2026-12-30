@@ -141,7 +141,7 @@ jobs:
         if: runner.os == 'Linux'
         run: pnpm test:e2e:smoke
       - name: Check Query clipboard shortcuts and Quick Search focus in Chrome
-        run: node --test --test-concurrency=1 --test-name-pattern='Query context menu editing|quick search navigates' test/e2e/{shell,quick-search}.test.mjs
+        run: node --test --test-concurrency=1 --test-name-pattern='Query context menu editing|quick search navigates|macOS menu' test/e2e/{shell,quick-search,desktop-menu}.test.mjs
       - name: Measure desktop interactions
         if: runner.os == 'macOS'
         run: pnpm bench:desktop
