@@ -12,11 +12,13 @@ keeps connections, history, saved queries and preferences in its own profile.
 
 | Platform | Profile | Credential key |
 | --- | --- | --- |
-| macOS | `~/Library/Application Support/AMDM Preview` | Keychain |
+| macOS | `~/Library/Application Support/amdm` | Keychain |
 | Windows | `%APPDATA%\AMDM Preview` | Credential Manager |
 | Linux | `$XDG_CONFIG_HOME/AMDM Preview` or `~/.config/AMDM Preview` | Secret Service |
 
-To transfer credentials, export an AMDM backup with secrets and a passphrase
+On macOS, startup reuses the Electron profile and converts stored credentials through Keychain. The original encrypted file is retained as `connections.electron.json`. If only the preview profile has data, AMDM continues using it.
+
+To transfer credentials between profiles, export an AMDM backup with secrets and a passphrase
 from the previous installation before replacing it, then import it in NSH. Keep the backup and passphrase private. The Linux desktop needs a
 running Secret Service to store credentials.
 

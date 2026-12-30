@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { connect } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -276,5 +276,59 @@ test(
     })
     assert.equal(new URL(uri).password, 'sample-password')
     await reopened.close()
+  }
+)
+
+test(
+  'macOS upgrades Electron credentials once and preserves the original profile',
+  {
+    skip: process.platform !== 'darwin'
+  },
+  async (t) => {
+    const dir = await isolatedRuntime(t)
+    const profile = join(dir, 'Library/Application Support/amdm')
+    await mkdir(profile, { recursive: true })
+    await mkdir(join(dir, 'Library/Application Support/AMDM Preview'))
+    assert.equal(profilePath(dir, isolatedEnv(dir)), profile)
+    const provider = join(dir, 'runtime/credential-key.cjs')
+    const stub = 'module.exports = async () => Buffer.alloc(32, 1);'
+    await writeFile(
+      provider,
+      stub + "module.exports.macStoragePassword = async () => 'fixture-key'"
+    )
+    const file = join(profile, 'connections.json')
+    const encrypted = 'djEwFmnPCcTtH3tg0/2tWzfK3Q=='
+    const original = JSON.stringify({
+      version: 1,
+      connections: [
+        {
+          id: 'one',
+          name: 'Local',
+          host: '127.0.0.1:27017',
+          useSrv: false,
+          auth: { type: 'scram', username: 'fixture' },
+          tls: { enabled: false },
+          ssh: { enabled: false },
+          encPassword: encrypted,
+          encSshPassword: encrypted,
+          encSshPassphrase: encrypted,
+          encJumpSshPassphrase: encrypted
+        }
+      ]
+    })
+    await writeFile(file, original)
+    const first = await openDesktop(t, dir)
+    await first.close()
+    assert.equal(await readFile(join(profile, 'connections.electron.json'), 'utf8'), original)
+    const converted = await readFile(file, 'utf8')
+    assert.ok(!converted.includes(encrypted))
+    assert.doesNotMatch(converted, /sample-password/)
+    await writeFile(provider, stub)
+    const second = await openDesktop(t, dir)
+    const [connection] = await second.call('connections:list')
+    const uri = await second.call('connections:buildUri', connection, { includePassword: true })
+    assert.equal(new URL(uri).password, 'sample-password')
+    await second.close()
+    assert.equal(await readFile(file, 'utf8'), converted)
   }
 )

@@ -16,7 +16,10 @@ import { shutdownImports } from '../../src/main/io/importer'
 import { serializerPool } from '../../src/main/workers/serializerPool'
 import { handlers, windows, listen, profile, loadKey, native } from './desktop.mjs'
 
+import { migrateMacCredentials } from './mac-credentials.mjs'
+
 await mkdir(profile, { recursive: true, mode: 0o700 })
+if (process.platform === 'darwin') await migrateMacCredentials(profile)
 for (const store of [connectionStore, queryStore, settingsStore, schemaStore]) store.init()
 if (
   connectionStore

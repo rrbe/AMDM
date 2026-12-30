@@ -15,3 +15,10 @@ module.exports = async function credentialKey(create) {
   await entry.setSecret(key, signal)
   return key
 }
+
+module.exports.macStoragePassword = async function () {
+  const entry = new AsyncEntry('amdm Safe Storage', 'amdm Key')
+  const password = await entry.getPassword(AbortSignal.timeout(60000))
+  if (!password) throw new Error('AMDM Safe Storage is unavailable in Keychain')
+  return password
+}
