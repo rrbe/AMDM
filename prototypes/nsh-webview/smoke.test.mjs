@@ -16,7 +16,8 @@ import { packagedRuntime } from './host.mjs'
 
 async function isolatedRuntime(t) {
   const dir = await mkdtemp(join(tmpdir(), 'amdm-nsh-test-'))
-  t.after(() => rm(dir, { recursive: true, force: true }))
+  // Windows can keep the copied node.exe locked briefly after the child closes.
+  t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 3 }))
   await cp(packagedRuntime, join(dir, 'runtime'), { recursive: true })
   return dir
 }
@@ -28,7 +29,7 @@ async function openDesktop(t, dir) {
     env: { ...process.env, ...isolatedEnv(dir) }
   })
   t.after(() => child.kill())
-  const exit = once(child, 'exit')
+  const closed = once(child, 'close')
   let logs = ''
   child.stderr.on('data', (data) => (logs += data))
   const lines = createInterface({ input: child.stdout })
@@ -135,7 +136,7 @@ async function openDesktop(t, dir) {
       // Keep the event stream alive for the window lifetime, including across GC.
       await events.body.cancel()
       child.stdin.end()
-      assert.deepEqual(await exit, [0, null], logs)
+      assert.deepEqual(await closed, [0, null], logs)
       assert.doesNotMatch(logs, /Worker unavailable/)
     }
   }
