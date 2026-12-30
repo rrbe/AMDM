@@ -176,10 +176,16 @@ test(
       )
       await waitForExpression(
         renderer,
-        'document.querySelector(".tree-node.active .tree-label")?.textContent === "items"'
+        'document.querySelector(".tree-node.active:focus .tree-label")?.textContent === "items"'
       )
       assert.equal(await renderer.evaluate('document.querySelectorAll(".qtab").length'), tabCount)
-      report.steps.push('catalog search reveals and selects without running another query')
+      assert.equal(
+        await renderer.evaluate('getComputedStyle(document.activeElement).outlineColor'),
+        'rgb(229, 151, 0)'
+      )
+      report.steps.push(
+        'catalog search focuses and highlights the collection without running another query'
+      )
 
       await openQuickSearch(renderer)
       await searchQuickly(renderer, 'Saved items')
