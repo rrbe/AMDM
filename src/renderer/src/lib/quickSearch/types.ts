@@ -1,3 +1,5 @@
+import type { SearchVisit } from '@shared/searchVisits'
+
 export const SEARCH_GROUPS = ['connections', 'queries', 'data', 'saved', 'history'] as const
 export type SearchGroup = (typeof SEARCH_GROUPS)[number]
 export type SearchScope = SearchGroup | 'all'
@@ -16,10 +18,7 @@ export interface SearchDocument {
   visitIds?: string[]
 }
 
-export interface SearchVisit {
-  id: string
-  at: number
-}
+export type { SearchVisit } from '@shared/searchVisits'
 
 export type SearchRank = [number, number, number, number, string]
 export interface SearchHit {

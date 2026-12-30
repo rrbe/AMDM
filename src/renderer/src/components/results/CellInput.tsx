@@ -46,6 +46,7 @@ export function CellInput({
         defaultValue={initial}
         spellCheck={false}
         onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return
           if (e.key === 'Enter') {
             e.preventDefault()
             handled.current = true

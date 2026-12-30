@@ -42,7 +42,11 @@ import { MAX_AUTO_WIDTH, measureTableColumnWidths } from '@renderer/lib/tableCol
 import { useHorizontalReorder } from '@renderer/lib/useHorizontalReorder'
 import { coerceEdit, editableText } from '@renderer/lib/cellEdit'
 import { confirmDeleteDoc, docHasId, type DocActionContext } from '@renderer/lib/docActions'
-import { allDocumentIndexes, computeVisibleSelection } from '@renderer/lib/selection'
+import {
+  allDocumentIndexes,
+  computeVisibleSelection,
+  selectedIndexesInOrder
+} from '@renderer/lib/selection'
 import { handleSelectAllShortcut } from '@renderer/lib/keyboardShortcuts'
 import { getActiveResult, getActiveTab, useAppStore } from '@renderer/store/useAppStore'
 import { ContextMenu, type ContextMenuEntry } from '@renderer/components/ContextMenu'
@@ -61,7 +65,7 @@ import i18n from '@renderer/i18n'
 import { CellInput } from './CellInput'
 import { DocEditor } from './DocEditor'
 import { JsonPreviewModal, type JsonPreviewSource } from './JsonPreviewModal'
-import { Tooltip } from '@renderer/components/ui/Tooltip'
+import { CellTooltip, Tooltip } from '@renderer/components/ui/Tooltip'
 import { resourcePreview } from '@renderer/lib/resourcePreview'
 import { ResourcePreview, useResourcePreviewSettings } from './ResourcePreview'
 import { AdvancedJsonCopyModal } from './AdvancedJsonCopyModal'
@@ -302,11 +306,27 @@ export function TableView({
     onDocumentOrderChange(order)
   }, [onDocumentOrderChange, order])
 
+  // Keep the uncontrolled editor mounted when its row scrolls out of view.
+  const editingRow = useMemo(
+    () => (editing ? (order?.indexOf(editing.row) ?? editing.row) : -1),
+    [editing, order]
+  )
   const rowVirtualizer = useVirtualizer({
     count: docs.length,
     getScrollElement: () => parentRef.current,
     estimateSize: () => fontSize + 11,
-    overscan: 5
+    overscan: 5,
+    rangeExtractor: useCallback(
+      (range) => {
+        const rows = defaultRangeExtractor(range)
+        if (editingRow >= 0 && editingRow < range.count && !rows.includes(editingRow)) {
+          rows.push(editingRow)
+          rows.sort((a, b) => a - b)
+        }
+        return rows
+      },
+      [editingRow]
+    )
   })
 
   const columnLayout = useMemo(
@@ -362,11 +382,17 @@ export function TableView({
     setMenu(null)
   }, [nestedDisplay])
 
-  // Cmd/Ctrl+C copies the focused cell or the whole table after selecting all rows.
+  const selectedInDisplayOrder = () =>
+    order ? selectedIndexesInOrder(selectedRows, order) : [...selectedRows].sort((a, b) => a - b)
+
+  // Match the context menu: a multi-row selection takes precedence over a cell.
   useCopyHotkey(() => {
     if (preview) return null
-    if (!selectedCell && docs.length > 0 && selectedRows.size === docs.length) {
-      const picked = order ? order.map((index) => docs.at(index)) : toDocuments(docs)
+    if (selectedRows.size > 1 || (!selectedCell && selectedRows.size === 1)) {
+      const picked =
+        !order && selectedRows.size === docs.length
+          ? toDocuments(docs)
+          : selectedInDisplayOrder().map((index) => docs.at(index))
       return toPlainJson(picked.length === 1 ? picked[0] : picked)
     }
     return tableCellCopyText(
@@ -455,10 +481,7 @@ export function TableView({
     editingFromMenu.current = false
     // Right-clicking inside a multi-selection keeps it; otherwise focus this row
     // (and the cell under the cursor, if any).
-    const selectedInDisplayOrder = order
-      ? order.filter((index) => selectedRows.has(index))
-      : [...selectedRows].sort((a, b) => a - b)
-    const selectedIndexes = selectedRows.has(row) ? selectedInDisplayOrder : [row]
+    const selectedIndexes = selectedRows.has(row) ? selectedInDisplayOrder() : [row]
     if (!selectedRows.has(row)) {
       onSelectedDocIndexesChange(new Set([row]))
       setAnchorRow(row)
@@ -540,28 +563,32 @@ export function TableView({
       style.position = 'absolute'
       style.left = item.start
     }
-    return { column, style }
+    return { column, style, colIndex: item.index + 2 }
   })
   const totalWidth = INDEX_COL_WIDTH + columns.reduce((sum, c) => sum + widthOf(c), 0)
 
   const editDoc = editIndex !== null ? docs.at(editIndex) : undefined
 
-  const renderColumnHeader = (col: TableColumn, left?: number): React.JSX.Element => (
-    <TableColumnHeader
-      key={col.id}
-      column={col}
-      width={widthOf(col)}
-      left={left}
-      direction={tableSort?.column === col.id ? tableSort.direction : undefined}
-      onResize={(event) => startColResize(col, event)}
-      onSort={() =>
-        setTableSort((current) => {
-          if (current?.column !== col.id) return { column: col.id, direction: 'asc' }
-          return current.direction === 'asc' ? { column: col.id, direction: 'desc' } : null
-        })
-      }
-    />
-  )
+  const renderColumnHeader = (index: number, left?: number): React.JSX.Element => {
+    const col = columns[index]
+    return (
+      <TableColumnHeader
+        colIndex={index + 2}
+        key={col.id}
+        column={col}
+        width={widthOf(col)}
+        left={left}
+        direction={tableSort?.column === col.id ? tableSort.direction : undefined}
+        onResize={(event) => startColResize(col, event)}
+        onSort={() =>
+          setTableSort((current) => {
+            if (current?.column !== col.id) return { column: col.id, direction: 'asc' }
+            return current.direction === 'asc' ? { column: col.id, direction: 'desc' } : null
+          })
+        }
+      />
+    )
+  }
 
   if (loading)
     return (
@@ -593,11 +620,24 @@ export function TableView({
     >
       <div
         className="tbl"
+        role="table"
+        aria-rowcount={docs.length + 1}
+        aria-colcount={columns.length + 1}
         style={{ width: totalWidth, height: rowVirtualizer.getTotalSize() + headerHeight }}
       >
         {/* Sticky header */}
-        <div className="tbl-head" style={{ width: totalWidth, height: headerHeight }}>
-          <div className="tbl-th idx" style={{ width: INDEX_COL_WIDTH }}>
+        <div
+          className="tbl-head"
+          role="row"
+          aria-rowindex={1}
+          style={{ width: totalWidth, height: headerHeight }}
+        >
+          <div
+            className="tbl-th idx"
+            role="columnheader"
+            aria-colindex={1}
+            style={{ width: INDEX_COL_WIDTH }}
+          >
             #
           </div>
           {[...visibleGroups].map(([groupIndex, items]) => {
@@ -620,23 +660,19 @@ export function TableView({
               >
                 {group.columns[0].path.length > 1 ? (
                   <>
-                    <div
-                      className="tbl-group-title"
-                      role="columnheader"
-                      aria-colspan={group.columns.length}
-                    >
+                    <div className="tbl-group-title" aria-hidden="true">
                       <Tooltip content={group.key}>
                         <span className="tbl-col-label">{group.key}</span>
                       </Tooltip>
                     </div>
                     <div className="tbl-group-children" style={{ position: 'relative' }}>
                       {items.map((item) =>
-                        renderColumnHeader(columns[item.index], item.start - layout.left)
+                        renderColumnHeader(item.index, item.start - layout.left)
                       )}
                     </div>
                   </>
                 ) : (
-                  renderColumnHeader(group.columns[0])
+                  renderColumnHeader(items[0].index)
                 )}
               </div>
             )
@@ -650,12 +686,16 @@ export function TableView({
           return (
             <div
               key={sourceIndex}
+              role="row"
+              aria-rowindex={vi.index + 2}
               className={`tbl-row${selectedRows.has(sourceIndex) ? ' selected' : ''}`}
               style={{ transform: `translateY(${vi.start + headerHeight}px)`, width: totalWidth }}
             >
               <Tooltip content={selectRowTip}>
                 <div
                   className="tbl-td idx idx-select"
+                  role="rowheader"
+                  aria-colindex={1}
                   style={{ width: INDEX_COL_WIDTH }}
                   onClick={(e) => clickHandle(vi.index, e)}
                   onContextMenu={(e) => openMenu(e, sourceIndex, null)}
@@ -663,9 +703,10 @@ export function TableView({
                   {vi.index + 1}
                 </div>
               </Tooltip>
-              {bodyColumns.map(({ column: col, style }) => (
+              {bodyColumns.map(({ column: col, style, colIndex }) => (
                 <Cell
                   key={col.id}
+                  colIndex={colIndex}
                   doc={doc}
                   column={col}
                   style={style}
@@ -740,6 +781,7 @@ export function TableView({
 
 function TableColumnHeader({
   column,
+  colIndex,
   width,
   left,
   direction,
@@ -747,6 +789,7 @@ function TableColumnHeader({
   onResize
 }: {
   column: TableColumn
+  colIndex: number
   width: number
   left?: number
   direction?: TableSortDirection
@@ -770,6 +813,8 @@ function TableColumnHeader({
       data-column-path={column.id}
       style={{ width, ...(left === undefined ? {} : { position: 'absolute', left }) }}
       role="columnheader"
+      aria-colindex={colIndex}
+      aria-label={column.path.join('.')}
       aria-sort={
         direction === undefined ? 'none' : direction === 'asc' ? 'ascending' : 'descending'
       }
@@ -846,6 +891,7 @@ function tableCopyMenuItems(
 function Cell({
   doc,
   column,
+  colIndex,
   style,
   selected,
   editing,
@@ -859,6 +905,7 @@ function Cell({
 }: {
   doc: unknown
   column: TableColumn
+  colIndex: number
   style: CSSProperties
   selected: boolean
   editing: boolean
@@ -872,12 +919,13 @@ function Cell({
 }): React.JSX.Element {
   const timeZone = useResultTimeZone()
   const previewSettings = useResourcePreviewSettings()
+  const [hovered, setHovered] = useState(false)
   const { present, value } = cellValue(doc, column.path)
   const cellCls = `tbl-td${column.path[0] === '_id' ? ' tbl-pinned-id' : ''}${selected ? ' selected' : ''}`
 
   if (editing) {
     return (
-      <div className={cellCls} style={style}>
+      <div className={cellCls} role="cell" aria-colindex={colIndex} style={style}>
         <CellInput
           initial={editableText(value) ?? ''}
           error={editError}
@@ -890,7 +938,14 @@ function Cell({
 
   if (!present) {
     return (
-      <div className={cellCls} style={style} onClick={onClick} onContextMenu={onContextMenu}>
+      <div
+        className={cellCls}
+        role="cell"
+        aria-colindex={colIndex}
+        style={style}
+        onClick={onClick}
+        onContextMenu={onContextMenu}
+      >
         <span className="empty">—</span>
       </div>
     )
@@ -899,45 +954,71 @@ function Cell({
   const tokens = expandable ? toInlineJsonTokens(value, timeZone) : null
   const scalar = tokens ? null : formatScalar(value, timeZone)
   const resource = resourcePreview(value, previewSettings)
+  const scalarContent = scalar && (
+    <span className={`v-${scalar.type}`}>
+      {column.path[0] === '_id' && scalar.type === 'objectId'
+        ? plainScalarText(value)
+        : scalar.text}
+    </span>
+  )
+  // Keep the cell mounted across pointer entry. Only the hovered scalar needs
+  // a tooltip trigger; keyboard-focusable values keep their focus trigger.
+  if (scalar && !resource) {
+    return (
+      <div
+        className={cellCls}
+        role="cell"
+        aria-colindex={colIndex}
+        style={style}
+        onPointerEnter={(event) => {
+          if (event.pointerType === 'mouse') setHovered(true)
+        }}
+        onClick={onClick}
+        onContextMenu={onContextMenu}
+      >
+        {scalarContent}
+        {hovered && scalar.text.trim() && <CellTooltip text={scalar.text} />}
+      </div>
+    )
+  }
   return (
     <Tooltip
       content={
         resource
           ? () => <ResourcePreview key={resource.url} resource={resource} />
-          : expandable
-            ? () => formatJsonPreview(value, { timeZone }).text
-            : scalar!.text
+          : () => formatJsonPreview(value, { timeZone }).text
       }
       footer={expandable ? openPreviewHint : undefined}
-      variant={resource ? 'image' : expandable ? 'code' : 'compact'}
+      variant={resource ? 'image' : 'code'}
     >
       <div
         className={cellCls}
+        role="cell"
+        aria-colindex={colIndex}
         style={{ ...style, cursor: expandable ? 'pointer' : undefined }}
-        role={expandable ? 'button' : undefined}
-        tabIndex={expandable ? 0 : undefined}
         onClick={onClick}
-        onKeyDown={(e) => {
-          if (expandable && (e.key === 'Enter' || e.key === ' ')) {
-            e.preventDefault()
-            onOpen(value)
-          }
-        }}
         onDoubleClick={expandable ? () => onOpen(value) : undefined}
         onContextMenu={onContextMenu}
       >
         {tokens ? (
-          tokens.map((token, index) => (
-            <span key={index} className={token.cls}>
-              {token.text}
-            </span>
-          ))
-        ) : (
-          <span className={`v-${scalar!.type}`}>
-            {column.path[0] === '_id' && scalar!.type === 'objectId'
-              ? plainScalarText(value)
-              : scalar!.text}
+          <span
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault()
+                onOpen(value)
+              }
+            }}
+          >
+            {tokens.map((token, index) => (
+              <span key={index} className={token.cls}>
+                {token.text}
+              </span>
+            ))}
           </span>
+        ) : (
+          scalarContent
         )}
       </div>
     </Tooltip>

@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactElement, type ReactNode } from 'react'
 import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip'
 import { cva } from 'class-variance-authority'
 
@@ -118,6 +118,27 @@ export function Tooltip({
       delay={delay}
       {...(overflowOnly ? { [OVERFLOW_ONLY_ATTR]: '' } : {})}
       render={trigger}
+    />
+  )
+}
+
+// Mounted on pointer entry, after the native mousemove that normally starts
+// the delay. Keep the shared popup anchored to the cell while it is hovered.
+export function CellTooltip({ text }: { text: string }): React.JSX.Element {
+  const id = useId()
+  const ref = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (ref.current?.matches(':hover')) tooltipHandle.open(id)
+    }, SHOW_DELAY)
+    return () => clearTimeout(timer)
+  }, [id])
+  return (
+    <BaseTooltip.Trigger
+      id={id}
+      handle={tooltipHandle}
+      payload={{ content: text, variant: 'compact', side: 'top' }}
+      render={<span ref={ref} className="absolute inset-0" />}
     />
   )
 }

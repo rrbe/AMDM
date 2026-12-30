@@ -319,15 +319,6 @@ export const ShellEditor = forwardRef<ShellEditorHandle, ShellEditorProps>(funct
       ...(wordWrap ? [EditorView.lineWrapping] : []),
       Prec.highest(
         keymap.of([
-          // WKWebView delivers Command-V as a keydown without a paste event.
-          {
-            mac: 'Mod-v',
-            run: (view) => {
-              if (__WEB__) return false
-              void paste(view.state)
-              return true
-            }
-          },
           { key: 'Mod-z', run: history.undo, preventDefault: true },
           { key: 'Mod-y', mac: 'Mod-Shift-z', run: history.redo, preventDefault: true },
           { linux: 'Ctrl-Shift-z', run: history.redo, preventDefault: true },
@@ -507,6 +498,15 @@ export const ShellEditor = forwardRef<ShellEditorHandle, ShellEditorProps>(funct
   async function paste(editorState: EditorState): Promise<void> {
     const view = viewRef.current
     if (!view) return
+    const nativePaste = window.api.app.paste
+    if (nativePaste) {
+      withView((current) => {
+        if (current.state.doc !== editorState.doc) return
+        current.dispatch({ selection: editorState.selection })
+        nativePaste()
+      })
+      return
+    }
     let text: string
     try {
       text = await navigator.clipboard.readText()

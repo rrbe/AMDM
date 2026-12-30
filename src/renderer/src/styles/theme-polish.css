@@ -207,8 +207,6 @@ body {
 .sliding-selection > button {
   position: relative;
   z-index: 1;
-  transition-duration: var(--motion-base);
-  transition-timing-function: var(--ease-standard);
 }
 .sliding-selection > .is-selected {
   background: transparent;

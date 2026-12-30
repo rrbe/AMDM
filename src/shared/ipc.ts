@@ -3,6 +3,7 @@
  * bridge. Keep this in sync on both sides — the renderer only ever talks to the
  * main process through this contract.
  */
+import type { SearchVisit } from './searchVisits'
 import type { ConnectionTransferApi } from './connectionTransfer'
 import type { SchemaSampleSize } from './schemaStoreCore'
 import type {
@@ -106,9 +107,12 @@ export const IPC = {
   ioImportCancel: 'io:importCancel',
 
   settingsGet: 'settings:get',
+  editorPalettePreview: 'amdm-editor-palette-preview',
   settingsUpdate: 'settings:update',
 
   appOpenSettings: 'app:openSettings',
+  appLoadSearchVisits: 'app:loadSearchVisits',
+  appSaveSearchVisits: 'app:saveSearchVisits',
   appWorkspaceChanged: 'app:workspaceChanged',
 
   updatesCheck: 'updates:check',
@@ -128,6 +132,12 @@ export interface Api {
     openSettings(): Promise<void>
     /** Desktop-only workspace loss warning; carries no query text or credentials. */
     workspaceChanged(hasContent: boolean): void
+    /** Ask the focused WebView to paste into the active selection. */
+    paste?(): void
+    onCloseTab?(listener: () => void): () => void
+    closeWindow?(): void
+    loadSearchVisits(): Promise<SearchVisit[]>
+    saveSearchVisits(visits: SearchVisit[]): Promise<void>
   }
   connections: {
     list(): Promise<ConnectionConfig[]>

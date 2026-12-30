@@ -180,11 +180,18 @@ export async function desktopScenario(iterations) {
   await until(() => !bar.getAnimations({ subtree: true }).length)
   const motion = getComputedStyle(indicator)
   const label = getComputedStyle(tree)
+  const easing = document.createElement('span').style
+  easing.transitionTimingFunction = motion.getPropertyValue('--ease-standard')
   check(
     motion.transitionProperty === 'transform' &&
-      motion.transitionDuration === label.transitionDuration &&
-      motion.transitionTimingFunction === label.transitionTimingFunction,
-    'Selection fill and text should move and change color together'
+      motion.transitionTimingFunction === easing.transitionTimingFunction &&
+      label.transitionTimingFunction.includes(motion.transitionTimingFunction) &&
+      (matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? parseFloat(motion.transitionDuration) < 0.001 &&
+          parseFloat(label.transitionDuration) < 0.001
+        : motion.transitionDuration === '0.18s' &&
+          label.transitionDuration.split(',').every((duration) => duration.trim() === '0.12s')),
+    'Expected the original 180 ms indicator and 120 ms label transitions'
   )
   const fill = indicator.getBoundingClientRect()
   const target = tree.getBoundingClientRect()
@@ -193,27 +200,17 @@ export async function desktopScenario(iterations) {
     'Selection fill does not cover the selected button and its dividers'
   )
   if (navigator.platform.includes('Mac')) {
-    // Exercise the WebView keydown path without reading the system clipboard.
+    // The native command delivers a paste event. Exercise CodeMirror without
+    // reading or modifying the system clipboard.
     const text = 'value-50-0'
-    Object.defineProperty(navigator, 'clipboard', {
-      configurable: true,
-      value: { readText: async () => text }
-    })
-    try {
-      editor.focus()
-      editor.dispatchEvent(
-        new KeyboardEvent('keydown', {
-          key: 'v',
-          code: 'KeyV',
-          metaKey: true,
-          bubbles: true,
-          cancelable: true
-        })
-      )
-      await until(() => editor.textContent.includes(text))
-    } finally {
-      delete navigator.clipboard
-    }
+    editor.focus()
+    const clipboardData = new DataTransfer()
+    clipboardData.setData('text/plain', text)
+    editor.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true })
+    )
+    await until(() => editor.textContent.includes(text))
+    check(editor.textContent.split(text).length === 2, 'Duplicate query paste')
   }
   report.editor = samples
   return report

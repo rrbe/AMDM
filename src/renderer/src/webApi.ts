@@ -1,3 +1,4 @@
+import { parseSearchVisits } from '@shared/searchVisits'
 import type { Api } from '@shared/ipc'
 import type { ConnectionStatus } from '@shared/types'
 
@@ -26,6 +27,10 @@ function unavailable(): Promise<never> {
 export const webApi: Api = {
   app: {
     workspaceChanged: () => {},
+    loadSearchVisits: async () =>
+      parseSearchVisits(localStorage.getItem('amdm.quickSearch.visits')),
+    saveSearchVisits: async (visits) =>
+      localStorage.setItem('amdm.quickSearch.visits', JSON.stringify(visits)),
     openSettings: async () => {
       if (window.location.hash === '#settings') return
       window.history.pushState(

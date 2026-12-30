@@ -150,6 +150,29 @@ describe('quick search', () => {
     expect((await index.search(request({ scope: 'queries' })))?.hits).toHaveLength(2)
   })
 
+  it('orders restored visits across connections and prioritizes the active connection for matches', async () => {
+    const index = new QuickSearchIndex()
+    const local = searchId('connections', 'c1')
+    const remote = searchId('connections', 'c2')
+    await index.sync(
+      [
+        doc(local, { group: 'connections', connectionId: 'c1' }),
+        doc(remote, { group: 'connections', connectionId: 'c2' })
+      ],
+      []
+    )
+    const visits = parseSearchVisits(
+      JSON.stringify([
+        { id: local, at: 10 },
+        { id: remote, at: 20 }
+      ])
+    )
+    const hits = async (query: string) =>
+      (await index.search(request({ query, visits })))?.hits.map((hit) => hit.id)
+    expect(await hits('')).toEqual([remote, local])
+    expect(await hits('orders')).toEqual([local, remote])
+  })
+
   it('abandons superseded searches between chunks', async () => {
     const index = new QuickSearchIndex()
     await index.sync(
