@@ -39,6 +39,8 @@
   --motion-slow: 220ms;
   --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
 
+  --catalog-focus: #e59700;
+
   /* ---- LIGHT · Neutral Paper + Graphite (default) ---- */
   --surface-canvas: #ececef;
   --surface-content: #ffffff;

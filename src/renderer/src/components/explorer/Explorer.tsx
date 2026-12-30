@@ -637,7 +637,11 @@ export function Explorer({
         const target = [
           ...(bodyRef.current?.querySelectorAll<HTMLElement>('[data-explorer-row]') ?? [])
         ].find((row) => row.dataset.explorerRow === reveal.rowId)
-        if (!hasOpenShortcutLayer()) target?.focus({ preventScroll: true })
+        if (target && !hasOpenShortcutLayer()) {
+          target.focus({ preventScroll: true })
+          target.dataset.revealed = ''
+          target.addEventListener('blur', () => delete target.dataset.revealed, { once: true })
+        }
       })
     })
     return () => cancelAnimationFrame(frame)
