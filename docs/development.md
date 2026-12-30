@@ -18,6 +18,11 @@ Use `pnpm exec oxfmt --write <path>` to format a file or directory before stagin
 Run `pnpm format` to format all JavaScript and TypeScript files. The Shell editor
 uses Prettier standalone in the Renderer.
 
+The [input rules](../scripts/oxlint/input.mjs) enforce disabled spellchecking and
+autocorrection. Prefer the shared `Input` component. Set `autoCorrect="off"` on
+native text inputs and textareas. JSX inherits `spellcheck="false"` from the HTML
+root. Set `webPreferences.spellcheck` to `false` when creating Electron windows.
+
 ## NSH desktop preview
 
 Run `pnpm install --frozen-lockfile` to install the desktop and Web dependencies. The default `pnpm dev` and `pnpm build` scripts use NSH on macOS, Linux and Windows. See the [NSH guide](../prototypes/nsh-webview/README.md) for prerequisites, `pnpm build:nsh` and `pnpm test:nsh`. Use the [desktop benchmark](../benchmarks/README.md#desktop-comparison) to compare interaction timings with packaged Electron.

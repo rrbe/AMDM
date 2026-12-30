@@ -80,7 +80,9 @@ test(
         assert.equal(body.ok, true, JSON.stringify(body))
         return body.result
       }
-      assert.match(await (await fetch(origin)).text(), /AMDM/)
+      const html = await (await fetch(origin)).text()
+      assert.match(html, /AMDM/)
+      assert.match(html, /<html\b[^>]*\sspellcheck="false"/)
       const connection = await call('connections.save', {
         id: '',
         name: 'Runtime',

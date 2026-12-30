@@ -21,6 +21,15 @@ export async function desktopScenario(iterations) {
       .find((label) => label.textContent === text)
       ?.closest('.tree-node')
   await until(() => $('.conn-item') && $('.cm-content'))
+  check(
+    document.documentElement.getAttribute('spellcheck') === 'false',
+    'Document spellcheck enabled'
+  )
+  for (const selector of ['.explorer-search input', '.cm-content']) {
+    const field = $(selector)
+    check(field?.spellcheck === false, 'Spellcheck enabled on ' + selector)
+    check(field.getAttribute('autocorrect') === 'off', 'Autocorrect enabled on ' + selector)
+  }
   await document.fonts.ready
   const report = {
     viewport: [innerWidth, innerHeight, devicePixelRatio],
