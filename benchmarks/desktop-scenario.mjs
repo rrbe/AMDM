@@ -321,17 +321,29 @@ export async function desktopScenario(iterations) {
     )
   )
   hit.click()
-  const row = await until(
-    () => treeNode('items') === document.activeElement && document.activeElement.closest('.active')
-  )
+  // Dismissing the search dialog can restore focus before the virtualized
+  // Explorer finishes scrolling to the requested row on the next two frames.
+  await until(() => !$('[data-quick-search]'))
+  const row = await until(() => {
+    const item = treeNode('items')
+    return item?.matches('.active[data-revealed]') && item === document.activeElement && item
+  })
+  await frame()
   check(document.querySelectorAll('.qtab').length === tabCount, 'Reveal opened another query')
   if (!forced) {
     const style = getComputedStyle(row)
+    const { outlineColor, outlineWidth, outlineStyle } = style
     check(
-      style.outlineColor === 'rgb(229, 151, 0)' &&
-        style.outlineWidth === '2px' &&
-        style.outlineStyle === 'solid',
-      'Missing amber catalog focus outline'
+      outlineColor === 'rgb(229, 151, 0)' && outlineWidth === '2px' && outlineStyle === 'solid',
+      'Missing amber catalog focus outline ' +
+        JSON.stringify({
+          outlineColor,
+          outlineWidth,
+          outlineStyle,
+          focused: document.hasFocus(),
+          revealed: row.hasAttribute('data-revealed'),
+          active: document.activeElement === row
+        })
     )
   }
   // An inactive WebView can change activeElement without dispatching blur.
