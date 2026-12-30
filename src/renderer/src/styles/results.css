@@ -695,8 +695,7 @@
   box-shadow: none;
 }
 .result-bar-spacer {
-  /* Reserve breathing room between the view controls and the metadata when wrapping. */
-  flex: 1 0 0.5em;
+  flex: 1;
 }
 .result-action {
   display: inline-flex;
