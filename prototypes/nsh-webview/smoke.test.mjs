@@ -37,8 +37,10 @@ async function openDesktop(t, dir) {
     signal: AbortSignal.timeout(5000)
   })
   const { origin, token, placement } = JSON.parse(first)
+  const openFiles = []
   lines.on('line', (line) => {
-    const { id, method } = JSON.parse(line)
+    const { id, method, options } = JSON.parse(line)
+    if (method === 'openFile') openFiles.push(options)
     if (method === 'quit') return
     const result = {
       openFile: join(dir, 'items.json'),
@@ -69,6 +71,7 @@ async function openDesktop(t, dir) {
   }
   return {
     placement,
+    openFiles,
     disconnect: () => events.body.cancel(),
     async watchPreview() {
       const peer = await request('/events/' + crypto.randomUUID(), { headers: { cookie } })
@@ -265,6 +268,16 @@ test('quit confirmation follows workspace content and the saved preference', asy
   assert.equal(await quitPrompt(), true)
   await call('settings:update', { confirmBeforeQuit: false })
   assert.equal(await quitPrompt(), false)
+  await close()
+})
+
+test('SSH file picker starts in the requested directory', async (t) => {
+  const dir = await isolatedRuntime(t)
+  await mkdir(join(dir, '.ssh'))
+  const { call, close, openFiles } = await openDesktop(t, dir)
+  const selected = await call('dialog:openFile', { title: 'Private key', defaultPath: '~/.ssh' })
+  assert.deepEqual(openFiles, [{ title: 'Private key', directory: join(dir, '.ssh') }])
+  assert.equal(selected, join(dir, 'items.json'))
   await close()
 })
 

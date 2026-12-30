@@ -2,7 +2,7 @@
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
 import { homedir } from 'node:os'
 import { profilePath } from './platform.mjs'
-import { dirname, isAbsolute, join } from 'node:path'
+import { isAbsolute, join, normalize } from 'node:path'
 import { createInterface } from 'node:readline'
 
 export const profile = profilePath(homedir(), process.env)
@@ -96,11 +96,10 @@ export const dialog = {
   async showOpenDialog(...args) {
     const { properties, title, filters, defaultPath } = args.at(-1)
     const folder = properties.includes('openDirectory')
-    const directory = defaultPath && (folder ? defaultPath : dirname(defaultPath))
     const path = await native(folder ? 'openFolder' : 'openFile', {
       title,
       filters,
-      directory: directory && isAbsolute(directory) ? directory : undefined
+      directory: defaultPath && isAbsolute(defaultPath) ? normalize(defaultPath) : undefined
     })
     return { canceled: !path, filePaths: path ? [path] : [] }
   },
