@@ -319,6 +319,15 @@ export const ShellEditor = forwardRef<ShellEditorHandle, ShellEditorProps>(funct
       ...(wordWrap ? [EditorView.lineWrapping] : []),
       Prec.highest(
         keymap.of([
+          // WKWebView delivers Command-V as a keydown without a paste event.
+          {
+            mac: 'Mod-v',
+            run: (view) => {
+              if (__WEB__) return false
+              void paste(view.state)
+              return true
+            }
+          },
           { key: 'Mod-z', run: history.undo, preventDefault: true },
           { key: 'Mod-y', mac: 'Mod-Shift-z', run: history.redo, preventDefault: true },
           { linux: 'Ctrl-Shift-z', run: history.redo, preventDefault: true },
