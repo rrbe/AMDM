@@ -175,14 +175,20 @@ test(
           renderer,
           `[...document.querySelectorAll('[data-search-id]')].find(row => JSON.parse(row.dataset.searchId)[0] === 'connections' && row.textContent.includes('items'))`
         )
-        await waitForExpression(
+        // Sample focus and the outline on the same rendered row after dialog dismissal.
+        const outline = await waitForExpression(
           renderer,
-          'document.activeElement.matches(".tree-node.active[data-revealed]") && document.activeElement.querySelector(".tree-label")?.textContent === "items"'
+          `(async () => {
+            await new Promise(requestAnimationFrame)
+            const row = document.activeElement
+            if (document.querySelector('[data-quick-search]') ||
+                !row?.matches('.tree-node.active[data-revealed]') ||
+                row.querySelector('.tree-label')?.textContent !== 'items') return null
+            const style = getComputedStyle(row)
+            return [style.outlineColor, style.outlineWidth, style.outlineStyle]
+          })()`
         )
-        assert.equal(
-          await renderer.evaluate('getComputedStyle(document.activeElement).outlineColor'),
-          'rgb(229, 151, 0)'
-        )
+        assert.deepEqual(outline, ['rgb(229, 151, 0)', '2px', 'solid'])
       }
       await selectCollection()
       await openQuickSearch(renderer)
