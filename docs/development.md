@@ -23,6 +23,13 @@ autocorrection. Prefer the shared `Input` component. Set `autoCorrect="off"` on
 native text inputs and textareas. JSX inherits `spellcheck="false"` from the HTML
 root.
 
+The [desktop rules](../scripts/oxlint/desktop.mjs) guard Renderer storage,
+cross-window messaging, clipboard access and global key handlers. Register
+global shortcuts with `listenGlobalKeydown` and run its cleanup on unmount.
+Keep browser API exceptions on individual adapter calls. Define native menu
+and window labels in [strings.ts](../prototypes/nsh-webview/strings.ts) and
+dialog translations in [nativeDialogs.ts](../src/main/nativeDialogs.ts).
+
 ## NSH desktop
 
 Run `pnpm install --frozen-lockfile` to install the desktop and Web dependencies. The default `pnpm dev` and `pnpm build` scripts use NSH on macOS, Linux and Windows. See the [NSH guide](../prototypes/nsh-webview/README.md) for prerequisites, `pnpm build:nsh` and `pnpm test:nsh`. See the [desktop benchmark](../benchmarks/README.md#desktop-interactions) for query, view and scroll measurements.

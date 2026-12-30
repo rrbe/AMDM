@@ -175,14 +175,20 @@ test(
           renderer,
           `[...document.querySelectorAll('[data-search-id]')].find(row => JSON.parse(row.dataset.searchId)[0] === 'connections' && row.textContent.includes('items'))`
         )
-        await waitForExpression(
+        // Chrome on Windows can still be transitioning the outline after focus moves.
+        const outline = await waitForExpression(
           renderer,
-          'document.activeElement.matches(".tree-node.active[data-revealed]") && document.activeElement.querySelector(".tree-label")?.textContent === "items"'
+          `(() => {
+            const row = document.activeElement
+            if (document.querySelector('[data-quick-search]') ||
+                !row?.matches('.tree-node.active[data-revealed]') ||
+                row.querySelector('.tree-label')?.textContent !== 'items' ||
+                row.getAnimations().some(a => a.transitionProperty?.startsWith('outline'))) return null
+            const style = getComputedStyle(row)
+            return [style.outlineColor, style.outlineWidth, style.outlineStyle]
+          })()`
         )
-        assert.equal(
-          await renderer.evaluate('getComputedStyle(document.activeElement).outlineColor'),
-          'rgb(229, 151, 0)'
-        )
+        assert.deepEqual(outline, ['rgb(229, 151, 0)', '2px', 'solid'])
       }
       await selectCollection()
       await openQuickSearch(renderer)
@@ -190,7 +196,14 @@ test(
       await searchQuickly(renderer, 'items')
       await selectCollection()
       assert.equal(await renderer.evaluate('document.querySelectorAll(".qtab").length'), tabCount)
-      report.steps.push('catalog search reveals and selects without running another query')
+      await clickElement(renderer, 'document.querySelector(".cm-content")')
+      await waitForExpression(
+        renderer,
+        'document.activeElement?.closest(".cm-editor") && !document.querySelector("[data-explorer-row][data-revealed]")'
+      )
+      report.steps.push(
+        'catalog search highlights the focused collection until focus returns to Query'
+      )
 
       await openQuickSearch(renderer)
       await searchQuickly(renderer, 'Saved items')

@@ -509,6 +509,7 @@ export const ShellEditor = forwardRef<ShellEditorHandle, ShellEditorProps>(funct
     }
     let text: string
     try {
+      // oxlint-disable-next-line desktop/no-direct-clipboard
       text = await navigator.clipboard.readText()
     } catch {
       useAppStore.getState().notify({

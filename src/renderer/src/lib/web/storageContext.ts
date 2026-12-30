@@ -42,12 +42,14 @@ export function webStorageContext(): Promise<StorageContext> {
       const { userId } = await requestWebRpc<{ userId: string }>('app.context', [], {
         storageMode: 'server'
       })
+      // oxlint-disable-next-line desktop/no-direct-storage
       const stored = localStorage.getItem(`amdm:web-storage:${userId}`)
       if (stored !== null && stored !== 'server' && stored !== 'browser')
         throw new Error('Invalid Web storage mode.')
       currentMode = stored ?? 'server'
       const key = `amdm:web-storage:${userId}`
       const reloadIfChanged = (): void => {
+        // oxlint-disable-next-line desktop/no-direct-storage
         if ((localStorage.getItem(key) ?? 'server') !== currentMode) window.location.reload()
       }
       // Pagehide releases live sessions/results; a restored page needs fresh state.
@@ -63,6 +65,7 @@ export function webStorageContext(): Promise<StorageContext> {
         : { userId, mode: 'server' }
     })()
   return context.then((current) => {
+    // oxlint-disable-next-line desktop/no-direct-storage
     if ((localStorage.getItem(`amdm:web-storage:${current.userId}`) ?? 'server') !== current.mode) {
       window.location.reload()
       throw new Error('Storage mode changed. Reloading AMDM.')
@@ -78,6 +81,7 @@ export function currentWebStorageMode(): WebStorageMode {
 export async function switchWebStorageMode(mode: WebStorageMode): Promise<void> {
   const current = await webStorageContext()
   if (mode === current.mode) return
+  // oxlint-disable-next-line desktop/no-direct-storage
   localStorage.setItem(`amdm:web-storage:${current.userId}`, mode)
   // Page teardown closes SSE and releases the old mode's owned sessions/results.
   window.location.reload()

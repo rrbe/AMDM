@@ -1,3 +1,4 @@
+import { nativeDialogs } from '../nativeDialogs'
 import { createReadStream } from 'node:fs'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -156,7 +157,7 @@ export async function importData(
         properties: ['openFile' as const],
         filters: [
           {
-            name: 'Supported data files',
+            name: nativeDialogs().dataFiles,
             extensions: ['json', 'jsonl', 'ndjson', 'csv', 'tsv', 'xlsx', 'bson', 'gz']
           }
         ]

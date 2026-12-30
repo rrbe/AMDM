@@ -13,6 +13,7 @@ import {
 } from 'nsh/desktop'
 import { promptForUpdate } from 'nsh/updater'
 import { spawn } from 'process'
+import { strings } from './strings'
 import { runtime } from './runtime'
 
 interface Session {
@@ -49,7 +50,7 @@ interface Request {
 
 const views = new Map<string, { view: WebViewRef; forceReload: () => void }>()
 
-function setMacMenu() {
+function setMacMenu(text: typeof strings.en) {
   const separator = { type: 'separator' } as const
   const active = () => views.get(focusedWindow()?.id ?? '')
   Menu.setApplicationMenu([
@@ -66,21 +67,21 @@ function setMacMenu() {
       ]
     },
     {
-      label: 'File',
+      label: text.file,
       submenu: [
         {
-          label: 'Close Tab',
+          label: text.closeTab,
           shortcut: 'mod+w',
           onSelect: () => {
             if (focusedWindow()?.id === 'main') active()?.view.postMessage('close:tab')
             else Menu.perform('close')
           }
         },
-        { role: 'close', label: 'Close Window', shortcut: 'mod+shift+w' }
+        { role: 'close', label: text.closeWindow, shortcut: 'mod+shift+w' }
       ]
     },
     {
-      label: 'Edit',
+      label: text.edit,
       submenu: [
         { role: 'undo' },
         { role: 'redo' },
@@ -90,22 +91,25 @@ function setMacMenu() {
         { role: 'paste' },
         // All editable surfaces in AMDM accept plain text.
         {
-          label: 'Paste and Match Style',
+          label: text.pasteStyle,
           shortcut: 'mod+alt+shift+v',
           onSelect: () => Menu.perform('paste')
         },
         {
-          label: 'Delete',
+          label: text.delete,
           onSelect: () => active()?.view.postMessage('edit:delete')
         },
         { role: 'selectAll' },
         separator,
         {
-          label: 'Speech',
+          label: text.speech,
           submenu: [
-            { label: 'Start Speaking', onSelect: () => active()?.view.postMessage('speech:start') },
             {
-              label: 'Stop Speaking',
+              label: text.startSpeaking,
+              onSelect: () => active()?.view.postMessage('speech:start')
+            },
+            {
+              label: text.stopSpeaking,
               onSelect: () => {
                 for (const { view } of views.values()) view.postMessage('speech:stop')
               }
@@ -115,46 +119,46 @@ function setMacMenu() {
       ]
     },
     {
-      label: 'View',
+      label: text.view,
       submenu: [
         {
-          label: 'Reload',
+          label: text.reload,
           shortcut: 'mod+r',
           onSelect: () => active()?.view.reload()
         },
         {
-          label: 'Force Reload',
+          label: text.forceReload,
           shortcut: 'mod+shift+r',
           onSelect: () => active()?.forceReload()
         },
         separator,
         {
-          label: 'Actual Size',
+          label: text.actualSize,
           shortcut: 'mod+0',
           onSelect: () => active()?.view.postMessage('zoom:reset')
         },
         {
-          label: 'Zoom In',
+          label: text.zoomIn,
           shortcut: 'mod+plus',
           onSelect: () => active()?.view.postMessage('zoom:in')
         },
         {
-          label: 'Zoom Out',
+          label: text.zoomOut,
           shortcut: 'mod+minus',
           onSelect: () => active()?.view.postMessage('zoom:out')
         },
         separator,
-        { role: 'toggleFullScreen', label: 'Toggle Full Screen', shortcut: 'ctrl+cmd+f' }
+        { role: 'toggleFullScreen', label: text.fullScreen, shortcut: 'ctrl+cmd+f' }
       ]
     },
     {
-      label: 'Window',
+      label: text.window,
       submenu: [
         { role: 'minimize' },
         { role: 'zoom' },
         separator,
         {
-          label: 'Bring All to Front',
+          label: text.bringAll,
           onSelect: () => {
             const current = focusedWindow()
             for (const id of views.keys()) Window.get(id)?.focus()
@@ -236,7 +240,11 @@ function App() {
   const ready = signal<Session>()
   const failure = signal('')
   Application.setQuitMode('explicit')
-  if (platform.os === 'macos') setMacMenu()
+  let text = strings.en
+  function setLanguage(locale: keyof typeof strings) {
+    text = strings[locale]
+    if (platform.os === 'macos') setMacMenu(text)
+  }
   const server = spawn(runtime.node, [runtime.server], {
     lines: true,
     stdin: 'pipe'
@@ -278,7 +286,7 @@ function App() {
       case 'settings':
         Window.open(() => <Page session={ready()!} settings />, {
           id: 'settings',
-          title: 'Settings',
+          title: text.settings,
           defaultSize: { width: 900, height: 620 },
           minSize: { width: 720, height: 500 },
           maximizable: false,
@@ -319,9 +327,11 @@ function App() {
   server.on('stdout', (line) => {
     const message = JSON.parse(line)
     if (message.method === 'ready') {
+      setLanguage(message.locale)
       if (message.placement) Window.get('main')?.setPlacement(message.placement)
       ready.set(message)
-    } else if (message.method === 'quit') void finish(message.confirm, message.prompt)
+    } else if (message.method === 'language') setLanguage(message.locale)
+    else if (message.method === 'quit') void finish(message.confirm, message.prompt)
     else
       void handle(message).then(
         (result) => server.write(JSON.stringify({ id: message.id, result }) + '\n'),
@@ -332,7 +342,7 @@ function App() {
   server.on('exit', () => {
     exited = true
     if (quitting) Application.quit()
-    else failure.set('Local server stopped.')
+    else failure.set(text.stopped)
   })
   Application.on('quitRequest', quit)
   return (
@@ -351,7 +361,7 @@ function App() {
       ) : ready() ? (
         <Page session={ready()!} onClose={quit} />
       ) : (
-        <Text>Starting AMDM…</Text>
+        <Text>{text.starting}</Text>
       )}
     </Window>
   )

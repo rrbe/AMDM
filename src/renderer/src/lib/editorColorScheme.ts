@@ -39,7 +39,12 @@ export const PINE_EDITOR_COLOR_SCHEME: EditorColorScheme = {
   }
 }
 
-export const EDITOR_PALETTE_PREVIEW_CHANNEL = IPC.editorPalettePreview
+export function openPalettePreviewChannel(): BroadcastChannel | null {
+  if (typeof BroadcastChannel === 'undefined') return null
+  // NSH relays this channel between isolated WebViews via the desktop bridge.
+  // oxlint-disable-next-line desktop/no-direct-channel
+  return new BroadcastChannel(IPC.editorPalettePreview)
+}
 
 export interface EditorPalettePreviewMessage {
   palette: EditorColorPalette | null

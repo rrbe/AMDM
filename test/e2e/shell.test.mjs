@@ -188,21 +188,22 @@ test(
       await key('a', 'KeyA', 65, modifier)
       await expectSelection(original)
       await renderer.evaluate(`navigator.clipboard.writeText(${JSON.stringify(replacement)})`)
-      await renderer.call('Input.dispatchKeyEvent', {
-        type: 'rawKeyDown',
-        key: 'v',
-        code: 'KeyV',
-        modifiers: modifier,
-        commands: ['Paste']
-      })
-      await renderer.call('Input.dispatchKeyEvent', {
-        type: 'keyUp',
-        key: 'v',
-        code: 'KeyV',
-        modifiers: modifier
-      })
+      if (process.platform === 'darwin') {
+        // Headless Chrome has no AppKit menu to translate Cmd+V into Paste.
+        const shortcut = { key: 'v', code: 'KeyV', modifiers: modifier }
+        await renderer.call('Input.dispatchKeyEvent', {
+          type: 'rawKeyDown',
+          ...shortcut,
+          commands: ['Paste']
+        })
+        await renderer.call('Input.dispatchKeyEvent', { type: 'keyUp', ...shortcut })
+      } else {
+        await key('v', 'KeyV', 86, modifier)
+      }
       await expectCode(replacement)
-      report.steps.push('native paste command also replaces the selection')
+      await key('z', 'KeyZ', 90, modifier)
+      await expectCode(original)
+      report.steps.push('Paste shortcut replaces the selection in one undoable edit')
 
       await enterQuery(original)
       await queryMenuCommand(renderer, 'Select all')

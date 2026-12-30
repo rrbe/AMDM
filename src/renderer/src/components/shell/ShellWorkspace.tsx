@@ -33,6 +33,7 @@ import { useTabReorder } from '@renderer/lib/useTabReorder'
 import { Tooltip } from '@renderer/components/ui/Tooltip'
 import { ContextMenu } from '@renderer/components/ContextMenu'
 import {
+  listenGlobalKeydown,
   dataTabDigitIndex,
   dataTabDirection,
   hasOpenShortcutLayer,
@@ -145,8 +146,7 @@ export function ShellWorkspace({
       if (resultShortcut) state.setActiveResultTab(tab.id)
       else state.setActiveTab(tab.id)
     }
-    window.addEventListener('keydown', onKey, true)
-    return () => window.removeEventListener('keydown', onKey, true)
+    return listenGlobalKeydown(onKey, true)
   }, [disabledKeyboardShortcuts, keyboardShortcutsEnabled])
 
   return (
@@ -435,10 +435,10 @@ function TabBar({
         useAppStore.getState().newTab()
       }
     }
-    window.addEventListener('keydown', onKey, true)
+    const stopKeydown = listenGlobalKeydown(onKey, true)
     return () => {
       unsubscribe?.()
-      window.removeEventListener('keydown', onKey, true)
+      stopKeydown()
     }
   }, [disabledKeyboardShortcuts, keyboardShortcutsEnabled])
 

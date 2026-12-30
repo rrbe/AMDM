@@ -40,7 +40,7 @@ import { NumberField } from '@renderer/components/ui/NumberField'
 import { Checkbox } from '@renderer/components/ui/Checkbox'
 import { TableNestedDisplayPreview } from '@renderer/components/settings/TableNestedDisplayPreview'
 import { EditorColorSchemeSettings } from '@renderer/components/settings/EditorColorSchemeSettings'
-import { isMacPlatform } from '@renderer/lib/keyboardShortcuts'
+import { listenGlobalKeydown, isMacPlatform } from '@renderer/lib/keyboardShortcuts'
 import { cn } from '@renderer/lib/utils'
 import { WebStorageSettings } from '@renderer/components/web/WebStorageSettings'
 import { IS_WEB } from '@renderer/lib/platform'
@@ -272,8 +272,7 @@ export function SettingsWindow({ onClose }: { onClose?: () => void }): React.JSX
     const close = (event: KeyboardEvent): void => {
       if (event.key === 'Escape' && !event.defaultPrevented) onClose()
     }
-    window.addEventListener('keydown', close)
-    return () => window.removeEventListener('keydown', close)
+    return listenGlobalKeydown(close)
   }, [onClose])
 
   const runUpdateCheck = async (): Promise<void> => {

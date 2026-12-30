@@ -28,8 +28,10 @@ export const webApi: Api = {
   app: {
     workspaceChanged: () => {},
     loadSearchVisits: async () =>
+      // oxlint-disable-next-line desktop/no-direct-storage
       parseSearchVisits(localStorage.getItem('amdm.quickSearch.visits')),
     saveSearchVisits: async (visits) =>
+      // oxlint-disable-next-line desktop/no-direct-storage
       localStorage.setItem('amdm.quickSearch.visits', JSON.stringify(visits)),
     openSettings: async () => {
       if (window.location.hash === '#settings') return

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
+  listenGlobalKeydown,
   hasOpenShortcutLayer,
   isMacPlatform,
   shortcutHintModifier,
@@ -53,13 +54,13 @@ export function useShortcutHints(enabled: boolean): ShortcutHintModifier | null 
       if (document.hidden) hide()
     }
 
-    window.addEventListener('keydown', onKeyDown, true)
+    const stopKeydown = listenGlobalKeydown(onKeyDown, true)
     window.addEventListener('keyup', onKeyUp, true)
     window.addEventListener('blur', hide)
     document.addEventListener('visibilitychange', onVisibilityChange)
     return () => {
       cancelTimer()
-      window.removeEventListener('keydown', onKeyDown, true)
+      stopKeydown()
       window.removeEventListener('keyup', onKeyUp, true)
       window.removeEventListener('blur', hide)
       document.removeEventListener('visibilitychange', onVisibilityChange)

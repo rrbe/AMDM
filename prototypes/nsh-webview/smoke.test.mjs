@@ -36,11 +36,16 @@ async function openDesktop(t, dir) {
   const [first] = await once(lines, 'line', {
     signal: AbortSignal.timeout(5000)
   })
-  const { origin, token, placement } = JSON.parse(first)
+  const { origin, token, placement, locale: initialLocale } = JSON.parse(first)
+  let locale = initialLocale
   const openFiles = []
   lines.on('line', (line) => {
-    const { id, method, options } = JSON.parse(line)
+    const { id, method, options, locale: nextLocale } = JSON.parse(line)
     if (method === 'openFile') openFiles.push(options)
+    if (method === 'language') {
+      locale = nextLocale
+      return
+    }
     if (method === 'quit') return
     const result = {
       openFile: join(dir, 'items.json'),
@@ -125,6 +130,9 @@ async function openDesktop(t, dir) {
       const body = await response.json()
       assert.equal(body.error, undefined, JSON.stringify(body))
       return body.value
+    },
+    get locale() {
+      return locale
     },
     async quitPrompt(bounds, expected) {
       const reply = once(lines, 'line', { signal: AbortSignal.timeout(5000) })
@@ -231,6 +239,7 @@ test('desktop restores the profile window and uses the selected quit language', 
     ),
     true
   )
+  assert.equal(first.locale, 'en')
   await first.call('settings:update', { language: 'zh-CN' })
   assert.equal(
     await first.quitPrompt(
@@ -239,6 +248,7 @@ test('desktop restores the profile window and uses the selected quit language', 
     ),
     true
   )
+  assert.equal(first.locale, 'zh-CN')
   await first.call('settings:update', { language: 'zh-TW' })
   assert.equal(
     await first.quitPrompt(
@@ -247,8 +257,10 @@ test('desktop restores the profile window and uses the selected quit language', 
     ),
     true
   )
+  assert.equal(first.locale, 'zh-TW')
   await first.close()
   const next = await openDesktop(t, dir)
+  assert.equal(next.locale, 'zh-TW')
   assert.deepEqual(next.placement, placement)
   const fullScreen = {
     mode: 'fullScreen',
@@ -420,7 +432,8 @@ test(
       join(dir, 'runtime/credential-key.cjs'),
       'module.exports = async () => Buffer.alloc(32, 1);'
     )
-    const { call, close } = await openDesktop(t, dir)
+    const { call, close, openFiles } = await openDesktop(t, dir)
+    await call('settings:update', { language: 'zh-TW' })
     const saved = await call('connections:save', {
       id: '',
       name: 'Local',
@@ -444,6 +457,8 @@ test(
     assert.equal(exported.count, 1, JSON.stringify(exported))
     assert.doesNotMatch(await readFile(join(dir, 'items.json'), 'utf8'), /sample-password/)
     const preview = await call('connections:importPreview', {})
+    assert.equal(openFiles[0].title, '匯入連線')
+    assert.equal(openFiles[0].filters[0].name, '連線檔案')
     assert.equal(preview.rows[0].config.name, 'Local')
     assert.equal(preview.rows[0].config.password, undefined)
     await close()

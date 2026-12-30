@@ -1,3 +1,4 @@
+import { listenGlobalKeydown } from './keyboardShortcuts'
 import { useEffect, useRef } from 'react'
 import { copyText } from './resultCopy'
 import { useAppStore } from '@renderer/store/useAppStore'
@@ -65,7 +66,6 @@ export function useCopyHotkey(getText: () => string | null): void {
         }
       })
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    return listenGlobalKeydown(onKey)
   }, [])
 }

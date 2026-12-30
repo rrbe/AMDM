@@ -134,3 +134,13 @@ export function isAppShortcutEnabled(
 ): boolean {
   return enabled && !disabled.includes(id)
 }
+
+// Preserve capture order for shortcuts that run before the focused editor.
+export function listenGlobalKeydown(
+  handler: (event: globalThis.KeyboardEvent) => void,
+  capture = false
+): () => void {
+  // oxlint-disable-next-line desktop/no-global-keydown
+  window.addEventListener('keydown', handler, capture)
+  return () => window.removeEventListener('keydown', handler, capture)
+}

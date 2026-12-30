@@ -35,3 +35,9 @@ Keep editor analysis off the interactive path. Diagnostics use the loaded catalo
 Validate desktop interactions in the NSH WebView. Run `pnpm build` and `pnpm test:packaged`. Use the native WebView inspector or the isolated NSH test host to check computed styles, events, focus, scrolling and state.
 
 Use screenshots only for final visual judgments such as color, spacing, radius, and shadow. They do not replace interaction and computed-style validation.
+
+### Desktop regression checks
+
+Oxlint checks direct access to localStorage, BroadcastChannel and navigator.clipboard in Renderer TypeScript. The file exceptions in .oxlintrc.json identify current callers, including legacy search history and palette preview. Remove their exceptions as each caller moves to the desktop bridge. A new feature should reuse profile storage, window messages or the existing clipboard functions.
+
+For an interaction regression, reproduce the failure with the affected host and retain the smallest check that catches it. Run the same scenario after the fix. The desktop scenario checks result page restoration, selection movement and Quick Search focus. On macOS it also follows the Table copy submenu through Query selection replacement and undo using an in-memory clipboard. The Chrome shell test exercises keyboard paste with browser clipboard permissions. For OS menu routing or clipboard permissions, also try physical keys in the packaged app with a disposable profile.

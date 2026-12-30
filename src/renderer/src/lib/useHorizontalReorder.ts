@@ -1,3 +1,4 @@
+import { listenGlobalKeydown } from './keyboardShortcuts'
 import { useEffect, type RefObject } from 'react'
 
 interface ReorderOptions {
@@ -215,7 +216,7 @@ export function useHorizontalReorder(
     window.addEventListener('pointerup', up)
     window.addEventListener('pointercancel', cancel)
     window.addEventListener('blur', cancel)
-    window.addEventListener('keydown', key, true)
+    const stopKeydown = listenGlobalKeydown(key, true)
     return () => {
       cancel()
       strip.removeEventListener('pointerdown', down)
@@ -225,7 +226,7 @@ export function useHorizontalReorder(
       window.removeEventListener('pointerup', up)
       window.removeEventListener('pointercancel', cancel)
       window.removeEventListener('blur', cancel)
-      window.removeEventListener('keydown', key, true)
+      stopKeydown()
     }
   }, [stripRef, order, options, onSelect, onMove, onDragEnd, layout])
 }

@@ -31,6 +31,7 @@ export function seedStoreFile(name: string, contents: unknown): void {
 }
 
 export const app = {
+  getLocale: () => 'en',
   getPath: (_name: string): string => userDataDir
 }
 

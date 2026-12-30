@@ -1,4 +1,4 @@
-import { resolveLanguage } from '../../src/shared/language'
+import { nativeLocale, nativeDialogs } from '../../src/main/nativeDialogs'
 import { randomBytes } from 'node:crypto'
 import { EventEmitter, once } from 'node:events'
 import { writeJson } from '../../src/main/store/writeJson'
@@ -31,6 +31,7 @@ if (
     .some((c) => c.hasPassword || c.hasSshPassword || c.hasSshPassphrase || c.hasJumpSshPassphrase)
 )
   await loadKey(false)
+let locale = nativeLocale()
 registerIpc(() => {
   void native('settings').catch(console.error)
 })
@@ -129,6 +130,11 @@ async function invoke(sender, req, res, save) {
       await loadKey(true)
     const value = await handler({ sender }, ...args)
     if (channel === IPC.settingsUpdate) {
+      const next = nativeLocale()
+      if (next !== locale) {
+        locale = next
+        console.log(JSON.stringify({ method: 'language', locale }))
+      }
       for (const { webContents } of windows.values())
         if (webContents !== sender) webContents.send('settings:sync', value)
     }
@@ -206,25 +212,6 @@ function savedPlacement() {
   }
 }
 
-const messages = {
-  en: {
-    message: 'Close AMDM?',
-    detail:
-      'All database connections will be disconnected and running queries will be cancelled. Open tabs and unsaved content will not be restored.',
-    buttons: ['Cancel', 'Close AMDM']
-  },
-  'zh-CN': {
-    message: '关闭 AMDM？',
-    detail: '将断开所有数据库连接并取消正在执行的查询。已打开的标签页和未保存的内容不会恢复。',
-    buttons: ['取消', '关闭 AMDM']
-  },
-  'zh-TW': {
-    message: '關閉 AMDM？',
-    detail: '將中斷所有資料庫連線並取消正在執行的查詢。已開啟的分頁和未儲存的內容不會還原。',
-    buttons: ['取消', '關閉 AMDM']
-  }
-}
-
 listen((placement) => {
   if (placement) {
     const {
@@ -246,14 +233,12 @@ listen((placement) => {
     settingsStore.get().confirmBeforeQuit &&
     (sessionManager.hasActiveSessions() ||
       Array.from(windows.values()).some((w) => w.webContents.hasContent))
-  const locale = resolveLanguage(settingsStore.get().language, [
-    Intl.DateTimeFormat().resolvedOptions().locale
-  ])
-  console.log(JSON.stringify({ method: 'quit', confirm, prompt: messages[locale] }))
+  console.log(JSON.stringify({ method: 'quit', confirm, prompt: nativeDialogs().quit }))
 }, shutdown)
 console.log(
   JSON.stringify({
     method: 'ready',
+    locale,
     placement: savedPlacement(),
     origin,
     token

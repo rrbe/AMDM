@@ -12,6 +12,7 @@ let updatesSubscribed = false
 function getSettingsChannel(): BroadcastChannel | null {
   if (settingsChannel !== undefined) return settingsChannel
   settingsChannel =
+    // oxlint-disable-next-line desktop/no-direct-channel
     typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('amdm-settings')
   return settingsChannel
 }

@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "jsPlugins": ["./scripts/oxlint/input.mjs"],
+  "jsPlugins": ["./scripts/oxlint/input.mjs", "./scripts/oxlint/desktop.mjs"],
   "categories": {
     "correctness": "warn"
   },
@@ -14,5 +14,32 @@
         "ignoreRestSiblings": true
       }
     ]
-  }
+  },
+  "overrides": [
+    {
+      "files": ["src/renderer/src/**/*.{ts,tsx}"],
+      "rules": {
+        "desktop/no-direct-storage": "error",
+        "desktop/no-direct-channel": "error",
+        "desktop/no-direct-clipboard": "error",
+        "desktop/no-global-keydown": "error"
+      }
+    },
+    {
+      "files": ["prototypes/nsh-webview/browser.mjs"],
+      "rules": {
+        "desktop/no-global-keydown": "error"
+      }
+    },
+    {
+      "files": [
+        "prototypes/nsh-webview/**/*.tsx",
+        "prototypes/nsh-webview/{server,desktop}.mjs",
+        "src/main/{ipc,io}/**/*.ts"
+      ],
+      "rules": {
+        "desktop/no-hardcoded-native-text": "error"
+      }
+    }
+  ]
 }

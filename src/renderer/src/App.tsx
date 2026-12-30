@@ -24,6 +24,7 @@ import { Button } from '@renderer/components/common/Button'
 import { useShortcutHints } from '@renderer/lib/useShortcutHints'
 import { useIsDark } from '@renderer/lib/useIsDark'
 import {
+  listenGlobalKeydown,
   hasOpenShortcutLayer,
   isAppShortcutEnabled,
   isMacPlatform,
@@ -32,7 +33,7 @@ import {
 } from '@renderer/lib/keyboardShortcuts'
 import {
   applyEditorColorPalette,
-  EDITOR_PALETTE_PREVIEW_CHANNEL,
+  openPalettePreviewChannel,
   isEditorColorPalette,
   resolveEditorColorScheme,
   type EditorPalettePreviewMessage
@@ -211,13 +212,12 @@ export default function App(): React.JSX.Element {
         setNewConnectionRequested(true)
       }
     }
-    window.addEventListener('keydown', onKey, true)
-    return () => window.removeEventListener('keydown', onKey, true)
+    return listenGlobalKeydown(onKey, true)
   }, [disabledKeyboardShortcuts, keyboardShortcutsEnabled, openSettings])
 
   useEffect(() => {
-    if (typeof BroadcastChannel === 'undefined') return
-    const channel = new BroadcastChannel(EDITOR_PALETTE_PREVIEW_CHANNEL)
+    const channel = openPalettePreviewChannel()
+    if (!channel) return
     const receive = (event: MessageEvent<EditorPalettePreviewMessage>): void => {
       if (event.data?.palette === null) setPalettePreview(null)
       else if (isEditorColorPalette(event.data?.palette)) setPalettePreview(event.data.palette)
