@@ -88,6 +88,26 @@ document.addEventListener('dblclick', (e) => {
 // Let editor keymaps and structured result copying handle their own shortcuts.
 if (window.nsh && navigator.platform.includes('Mac')) {
   window.api.app.paste = () => window.nsh.postMessage('edit paste')
+  const scales = [0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5]
+  let scale = scales.indexOf(1)
+  window.addEventListener('message', ({ data, source }) => {
+    if (source) return
+    if (data === 'edit:delete') {
+      const target = document.activeElement
+      if (
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target?.isContentEditable
+      )
+        document.execCommand('delete')
+      return
+    }
+    if (data === 'zoom:reset') scale = scales.indexOf(1)
+    else if (data === 'zoom:in') scale = Math.min(scale + 1, scales.length - 1)
+    else if (data === 'zoom:out') scale = Math.max(scale - 1, 0)
+    else return
+    document.documentElement.style.zoom = String(scales[scale])
+  })
   const commands = new Map([
     ['a', 'selectAll'],
     ['c', 'copy'],

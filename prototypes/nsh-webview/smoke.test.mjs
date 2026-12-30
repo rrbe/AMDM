@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { execFileSync, spawn } from 'node:child_process'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { request as httpRequest } from 'node:http'
@@ -140,6 +140,29 @@ async function openDesktop(t, dir) {
   }
 }
 
+test('packaged mongosh loads its code cache and recompiles when V8 rejects it', async (t) => {
+  const dir = join(await isolatedRuntime(t), 'runtime')
+  const load = () => {
+    const result = spawnSync(
+      join(dir, nodeName),
+      [
+        '--input-type=module',
+        '-e',
+        `
+          import { ShellEvaluator, CompassServiceProvider } from './mongosh-runtime.mjs'
+          if (typeof ShellEvaluator !== 'function' || typeof CompassServiceProvider !== 'function') process.exit(1)
+        `
+      ],
+      { cwd: dir, timeout: 15000, encoding: 'utf8' }
+    )
+    assert.equal(result.status, 0, result.stderr)
+    return result.stderr
+  }
+  assert.doesNotMatch(load(), /V8 recompiled/)
+  await writeFile(join(dir, 'mongosh-cache.bin'), Buffer.from('invalid'))
+  assert.match(load(), /V8 recompiled/)
+})
+
 test('large query bodies survive a restart with Unicode and line breaks intact', async (t) => {
   const dir = await isolatedRuntime(t)
   const first = await openDesktop(t, dir)
@@ -178,10 +201,12 @@ test('recent visits survive restarts and contain only identifiers and timestamps
   const dir = await isolatedRuntime(t)
   const first = await openDesktop(t, dir)
   const visit = { id: '["saved","example"]', at: 42 }
-  await first.call('app:saveSearchVisits', [{ ...visit, code: 'private' }])
+  const newer = { id: '["connections","two"]', at: 120 }
+  const older = { id: '["connections","one"]', at: 90 }
+  await first.call('app:saveSearchVisits', [{ ...visit, code: 'private' }, older, newer])
   await first.close()
   const next = await openDesktop(t, dir)
-  assert.deepEqual(await next.call('app:loadSearchVisits'), [visit])
+  assert.deepEqual(await next.call('app:loadSearchVisits'), [newer, older, visit])
   await next.close()
 })
 
@@ -193,6 +218,14 @@ test('desktop restores the profile window and uses the selected quit language', 
     bounds: { origin: { x: 35, y: 50 }, size: { width: 1111, height: 703 } }
   }
   await first.call('app:workspaceChanged', true)
+  await first.call('settings:update', { language: 'en' })
+  assert.equal(
+    await first.quitPrompt(
+      undefined,
+      'All database connections will be disconnected and running queries will be cancelled. Open tabs and unsaved content will not be restored.'
+    ),
+    true
+  )
   await first.call('settings:update', { language: 'zh-CN' })
   assert.equal(
     await first.quitPrompt(
@@ -212,7 +245,15 @@ test('desktop restores the profile window and uses the selected quit language', 
   await first.close()
   const next = await openDesktop(t, dir)
   assert.deepEqual(next.placement, placement)
+  const fullScreen = {
+    mode: 'fullScreen',
+    bounds: { origin: { x: -1100, y: 0 }, size: { width: 1100, height: 660 } }
+  }
+  await next.quitPrompt(fullScreen)
   await next.close()
+  const restored = await openDesktop(t, dir)
+  assert.deepEqual(restored.placement, fullScreen)
+  await restored.close()
 })
 
 test('quit confirmation follows workspace content and the saved preference', async (t) => {

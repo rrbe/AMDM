@@ -75,6 +75,13 @@ function setMacMenu() {
         { role: 'cut' },
         { role: 'copy' },
         { role: 'paste' },
+        // All editable surfaces in AMDM accept plain text.
+        {
+          label: 'Paste and Match Style',
+          shortcut: 'mod+alt+shift+v',
+          onSelect: () => Menu.perform('paste')
+        },
+        { label: 'Delete', onSelect: () => active()?.postMessage('edit:delete') },
         { role: 'selectAll' }
       ]
     },
@@ -82,6 +89,22 @@ function setMacMenu() {
       label: 'View',
       submenu: [
         { label: 'Reload', shortcut: 'mod+r', onSelect: () => active()?.reload() },
+        separator,
+        {
+          label: 'Actual Size',
+          shortcut: 'mod+0',
+          onSelect: () => active()?.postMessage('zoom:reset')
+        },
+        {
+          label: 'Zoom In',
+          shortcut: 'mod+plus',
+          onSelect: () => active()?.postMessage('zoom:in')
+        },
+        {
+          label: 'Zoom Out',
+          shortcut: 'mod+minus',
+          onSelect: () => active()?.postMessage('zoom:out')
+        },
         separator,
         { role: 'toggleFullScreen', label: 'Toggle Full Screen', shortcut: 'ctrl+cmd+f' }
       ]

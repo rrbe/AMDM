@@ -170,14 +170,25 @@ test(
       report.steps.push(
         'scoped search returns to all groups, preserving the search term and input focus'
       )
-      await clickElement(
-        renderer,
-        `[...document.querySelectorAll('[data-search-id]')].find(row => JSON.parse(row.dataset.searchId)[0] === 'connections' && row.textContent.includes('items'))`
-      )
-      await waitForExpression(
-        renderer,
-        'document.querySelector(".tree-node.active .tree-label")?.textContent === "items"'
-      )
+      const selectCollection = async () => {
+        await clickElement(
+          renderer,
+          `[...document.querySelectorAll('[data-search-id]')].find(row => JSON.parse(row.dataset.searchId)[0] === 'connections' && row.textContent.includes('items'))`
+        )
+        await waitForExpression(
+          renderer,
+          'document.activeElement.matches(".tree-node.active[data-revealed]") && document.activeElement.querySelector(".tree-label")?.textContent === "items"'
+        )
+        assert.equal(
+          await renderer.evaluate('getComputedStyle(document.activeElement).outlineColor'),
+          'rgb(229, 151, 0)'
+        )
+      }
+      await selectCollection()
+      await openQuickSearch(renderer)
+      assert.equal(await renderer.evaluate('document.querySelector("[data-revealed]")'), null)
+      await searchQuickly(renderer, 'items')
+      await selectCollection()
       assert.equal(await renderer.evaluate('document.querySelectorAll(".qtab").length'), tabCount)
       report.steps.push('catalog search reveals and selects without running another query')
 
