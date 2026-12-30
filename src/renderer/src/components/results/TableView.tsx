@@ -306,11 +306,27 @@ export function TableView({
     onDocumentOrderChange(order)
   }, [onDocumentOrderChange, order])
 
+  // Keep the uncontrolled editor mounted when its row scrolls out of view.
+  const editingRow = useMemo(
+    () => (editing ? (order?.indexOf(editing.row) ?? editing.row) : -1),
+    [editing, order]
+  )
   const rowVirtualizer = useVirtualizer({
     count: docs.length,
     getScrollElement: () => parentRef.current,
     estimateSize: () => fontSize + 11,
-    overscan: 5
+    overscan: 5,
+    rangeExtractor: useCallback(
+      (range) => {
+        const rows = defaultRangeExtractor(range)
+        if (editingRow >= 0 && editingRow < range.count && !rows.includes(editingRow)) {
+          rows.push(editingRow)
+          rows.sort((a, b) => a - b)
+        }
+        return rows
+      },
+      [editingRow]
+    )
   })
 
   const columnLayout = useMemo(
