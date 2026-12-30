@@ -42,7 +42,11 @@ import { MAX_AUTO_WIDTH, measureTableColumnWidths } from '@renderer/lib/tableCol
 import { useHorizontalReorder } from '@renderer/lib/useHorizontalReorder'
 import { coerceEdit, editableText } from '@renderer/lib/cellEdit'
 import { confirmDeleteDoc, docHasId, type DocActionContext } from '@renderer/lib/docActions'
-import { allDocumentIndexes, computeVisibleSelection } from '@renderer/lib/selection'
+import {
+  allDocumentIndexes,
+  computeVisibleSelection,
+  selectedIndexesInOrder
+} from '@renderer/lib/selection'
 import { handleSelectAllShortcut } from '@renderer/lib/keyboardShortcuts'
 import { getActiveResult, getActiveTab, useAppStore } from '@renderer/store/useAppStore'
 import { ContextMenu, type ContextMenuEntry } from '@renderer/components/ContextMenu'
@@ -362,11 +366,17 @@ export function TableView({
     setMenu(null)
   }, [nestedDisplay])
 
-  // Cmd/Ctrl+C copies the focused cell or the whole table after selecting all rows.
+  const selectedInDisplayOrder = () =>
+    order ? selectedIndexesInOrder(selectedRows, order) : [...selectedRows].sort((a, b) => a - b)
+
+  // Match the context menu: a multi-row selection takes precedence over a cell.
   useCopyHotkey(() => {
     if (preview) return null
-    if (!selectedCell && docs.length > 0 && selectedRows.size === docs.length) {
-      const picked = order ? order.map((index) => docs.at(index)) : toDocuments(docs)
+    if (selectedRows.size > 1 || (!selectedCell && selectedRows.size === 1)) {
+      const picked =
+        !order && selectedRows.size === docs.length
+          ? toDocuments(docs)
+          : selectedInDisplayOrder().map((index) => docs.at(index))
       return toPlainJson(picked.length === 1 ? picked[0] : picked)
     }
     return tableCellCopyText(
@@ -455,10 +465,7 @@ export function TableView({
     editingFromMenu.current = false
     // Right-clicking inside a multi-selection keeps it; otherwise focus this row
     // (and the cell under the cursor, if any).
-    const selectedInDisplayOrder = order
-      ? order.filter((index) => selectedRows.has(index))
-      : [...selectedRows].sort((a, b) => a - b)
-    const selectedIndexes = selectedRows.has(row) ? selectedInDisplayOrder : [row]
+    const selectedIndexes = selectedRows.has(row) ? selectedInDisplayOrder() : [row]
     if (!selectedRows.has(row)) {
       onSelectedDocIndexesChange(new Set([row]))
       setAnchorRow(row)

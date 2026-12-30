@@ -57,7 +57,7 @@ export function measureTableColumnWidths(
     SAMPLE_ROWS,
     Math.max(1, Math.floor(SAMPLE_CELLS / columns.length))
   )
-  const textWidths = new Map<string, number>()
+  const textWidths = new Map<string | number, number>()
   for (const column of columns) {
     const samples: number[] = []
     for (let row = 0; row < sampleSize; row++) {
@@ -76,10 +76,13 @@ export function measureTableColumnWidths(
             : scalar.text
       }
       text = inlineText(text)
-      let width = textWidths.get(text)
+      // Printable ASCII has a fixed advance in the table's monospace body font.
+      // Unicode can use fallback fonts, combining marks or wide glyphs.
+      const key = /^[\x20-\x7e]+$/.test(text) ? text.length : text
+      let width = textWidths.get(key)
       if (width === undefined) {
         width = Math.ceil(context.measureText(text).width) + 21
-        textWidths.set(text, width)
+        textWidths.set(key, width)
       }
       samples.push(width)
     }

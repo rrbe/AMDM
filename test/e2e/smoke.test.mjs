@@ -62,3 +62,36 @@ test(
       report.steps.push('editor keyboard shortcut produced the third document')
     })
 )
+
+test('Table copies a partial row selection in display order', { timeout: 60_000 }, () =>
+  runShellScenario('table-copy', async ({ renderer, enterQuery, key, modifier }) => {
+    await renderer.call('Browser.grantPermissions', {
+      origin: await renderer.evaluate('location.origin'),
+      permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite']
+    })
+    await enterQuery('db.items.find({n:{$lt:3}}).sort({n:-1})')
+    await key('Enter', 'Enter', 13, modifier)
+    await waitForExpression(
+      renderer,
+      'document.querySelector(".result-total")?.textContent.includes("Total results: 3")'
+    )
+    await clickElement(renderer, 'document.querySelector(".result-bar button[aria-label=Table]")')
+    const handles = 'document.querySelectorAll(".tbl-row .idx-select")'
+    await waitForExpression(renderer, handles + '.length === 3')
+    await clickElement(renderer, handles + '[1]')
+    await renderer.evaluate(
+      handles + '[0].dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey: true }))'
+    )
+    await waitForExpression(renderer, 'document.querySelectorAll(".tbl-row.selected").length === 2')
+    await key('c', 'KeyC', 67, modifier)
+    await waitForExpression(
+      renderer,
+      'navigator.clipboard.readText().then(text => text.includes("e2e-visible-2"))'
+    )
+    const rows = JSON.parse(await renderer.evaluate('navigator.clipboard.readText()'))
+    assert.deepEqual(
+      rows.map((row) => row.n),
+      [2, 1]
+    )
+  })
+)
