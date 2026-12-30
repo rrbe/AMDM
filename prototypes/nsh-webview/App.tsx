@@ -47,7 +47,7 @@ interface Request {
   }
 }
 
-const views = new Map<string, WebViewRef>()
+const views = new Map<string, { view: WebViewRef; forceReload: () => void }>()
 
 function setMacMenu() {
   const separator = { type: 'separator' } as const
@@ -81,29 +81,41 @@ function setMacMenu() {
           shortcut: 'mod+alt+shift+v',
           onSelect: () => Menu.perform('paste')
         },
-        { label: 'Delete', onSelect: () => active()?.postMessage('edit:delete') },
+        {
+          label: 'Delete',
+          onSelect: () => active()?.view.postMessage('edit:delete')
+        },
         { role: 'selectAll' }
       ]
     },
     {
       label: 'View',
       submenu: [
-        { label: 'Reload', shortcut: 'mod+r', onSelect: () => active()?.reload() },
+        {
+          label: 'Reload',
+          shortcut: 'mod+r',
+          onSelect: () => active()?.view.reload()
+        },
+        {
+          label: 'Force Reload',
+          shortcut: 'mod+shift+r',
+          onSelect: () => active()?.forceReload()
+        },
         separator,
         {
           label: 'Actual Size',
           shortcut: 'mod+0',
-          onSelect: () => active()?.postMessage('zoom:reset')
+          onSelect: () => active()?.view.postMessage('zoom:reset')
         },
         {
           label: 'Zoom In',
           shortcut: 'mod+plus',
-          onSelect: () => active()?.postMessage('zoom:in')
+          onSelect: () => active()?.view.postMessage('zoom:in')
         },
         {
           label: 'Zoom Out',
           shortcut: 'mod+minus',
-          onSelect: () => active()?.postMessage('zoom:out')
+          onSelect: () => active()?.view.postMessage('zoom:out')
         },
         separator,
         { role: 'toggleFullScreen', label: 'Toggle Full Screen', shortcut: 'ctrl+cmd+f' }
@@ -132,6 +144,11 @@ function Page(props: { session: Session; settings?: boolean }) {
   const window = currentWindow()
   window.on('close', () => views.delete(window.id))
   const error = signal('')
+  // A new incognito WebView gets its own website data store and HTTP cache.
+  const generation = signal(0)
+  function forceReload() {
+    generation.update((value) => value + 1)
+  }
   function titleBar({ data }: { data: string }) {
     if (data.startsWith('edit ')) {
       const role = data.slice(5)
@@ -158,24 +175,27 @@ function Page(props: { session: Session; settings?: boolean }) {
         origin: { x: Number(match[1]), y: Number(match[2]) }
       })
   }
-  return error() ? (
-    <Text>{error()}</Text>
-  ) : (
-    <WebView
-      class="flex-1"
-      incognito
-      allowOrigin={props.session.origin}
-      ref={(view) => {
-        views.set(window.id, view)
-        view.load({
-          src: props.session.origin + (props.settings ? '/#settings' : '/'),
-          headers: { Authorization: 'Bearer ' + props.session.token }
-        })
-      }}
-      onMessage={titleBar}
-      onError={(e) => error.set(e.message)}
-    />
-  )
+  return () => {
+    generation()
+    return error() ? (
+      <Text>{error()}</Text>
+    ) : (
+      <WebView
+        class="flex-1"
+        incognito
+        allowOrigin={props.session.origin}
+        ref={(view) => {
+          views.set(window.id, { view, forceReload })
+          view.load({
+            src: props.session.origin + (props.settings ? '/#settings' : '/'),
+            headers: { Authorization: 'Bearer ' + props.session.token }
+          })
+        }}
+        onMessage={titleBar}
+        onError={(e) => error.set(e.message)}
+      />
+    )
+  }
 }
 
 function App() {
