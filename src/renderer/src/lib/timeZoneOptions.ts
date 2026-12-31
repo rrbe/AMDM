@@ -74,6 +74,20 @@ export function createTimeZoneChoices(
   ]
 }
 
+let dailyChoices: { key: string; entries: readonly TimeZoneChoice[] } | undefined
+
+export function getDailyTimeZoneChoices(
+  date: Date,
+  locale: string,
+  systemTimeZone: string
+): readonly TimeZoneChoice[] {
+  const key = `${date.toDateString()}:${locale}:${systemTimeZone}`
+  if (dailyChoices?.key !== key) {
+    dailyChoices = { key, entries: createTimeZoneChoices(date, locale, systemTimeZone) }
+  }
+  return dailyChoices.entries
+}
+
 /** Signed queries match that offset; an unsigned hour matches either sign. */
 export function matchesTimeZoneSearch(choice: TimeZoneChoice, query: string): boolean {
   const offsetQuery = /^(?:utc|gmt)?([+-])?(\d{1,2})(?::?(\d{2}))?$/i.exec(query.replace(/\s/g, ''))

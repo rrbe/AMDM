@@ -7,7 +7,7 @@ import {
   resolveResultTimeZone
 } from '@renderer/lib/dateTimeZone'
 import {
-  createTimeZoneChoices,
+  getDailyTimeZoneChoices,
   matchesTimeZoneSearch,
   type TimeZoneChoice
 } from '@renderer/lib/timeZoneOptions'
@@ -64,7 +64,7 @@ export function TimeZoneSelect({
     <SearchableSelect
       value={value}
       onChange={onChange}
-      onOpen={() => setEntries(createTimeZoneChoices(new Date(), locale, getSystemTimeZone()))}
+      onOpen={() => setEntries(getDailyTimeZoneChoices(new Date(), locale, getSystemTimeZone()))}
       side={variant === 'menu' ? 'right' : 'bottom'}
       options={options}
       matches={matches}

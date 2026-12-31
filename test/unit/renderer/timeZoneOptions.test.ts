@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { isValidTimeZone } from '@shared/timeZones'
-import { createTimeZoneChoices, matchesTimeZoneSearch } from '@renderer/lib/timeZoneOptions'
+import {
+  createTimeZoneChoices,
+  getDailyTimeZoneChoices,
+  matchesTimeZoneSearch
+} from '@renderer/lib/timeZoneOptions'
 
 const winter = new Date('2026-01-15T12:00:00Z')
 const summer = new Date('2026-07-15T12:00:00Z')
@@ -8,6 +12,20 @@ const choices = createTimeZoneChoices(winter, 'zh-CN', 'Asia/Shanghai')
 const matches = (query: string) => choices.filter((choice) => matchesTimeZoneSearch(choice, query))
 
 describe('time zone choices', () => {
+  it('reuses choices until local midnight, a language change or a system time zone change', () => {
+    const morning = new Date(2026, 0, 15, 0, 1)
+    const evening = new Date(2026, 0, 15, 23, 59)
+    const midnight = new Date(2026, 0, 16)
+    const first = getDailyTimeZoneChoices(morning, 'en', 'Asia/Shanghai')
+    expect(getDailyTimeZoneChoices(evening, 'en', 'Asia/Shanghai')).toBe(first)
+    const nextDay = getDailyTimeZoneChoices(midnight, 'en', 'Asia/Shanghai')
+    expect(nextDay).not.toBe(first)
+    const translated = getDailyTimeZoneChoices(midnight, 'zh-CN', 'Asia/Shanghai')
+    expect(translated).not.toBe(nextDay)
+    const moved = getDailyTimeZoneChoices(midnight, 'zh-CN', 'Asia/Tokyo')
+    expect(moved[0].offsetMinutes).toBe(540)
+  })
+
   it('keeps system first, values unique and every value persistable', () => {
     expect(choices[0]).toMatchObject({ value: 'system', offsetMinutes: 480 })
     expect(new Set(choices.map((choice) => choice.value)).size).toBe(choices.length)
