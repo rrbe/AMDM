@@ -1,4 +1,8 @@
 {
+  "align release runners and Windows installer build paths": {
+    "en": "Use compatible build runners and native Windows paths for installer builds",
+    "zh": "调整安装包构建环境和 Windows 编译路径"
+  },
   "restore desktop installers and migrate existing installations to signed NSH updates": {
     "en": "Restore Intel Mac support, desktop installers and in-app upgrades from Electron to NSH",
     "zh": "恢复 Intel Mac 支持和桌面安装包，支持从 Electron 版在应用内升级到 NSH 版"

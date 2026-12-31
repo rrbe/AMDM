@@ -13,7 +13,7 @@ on:
 
 # 同一个 tag 不重复并发跑;但不取消已在跑的(打包很贵,跑完更划算)。
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ github.event_name == 'workflow_dispatch' && github.sha || github.ref }}
   cancel-in-progress: false
 
 permissions:
@@ -53,13 +53,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
+          - os: macos-latest
             name: macos-arm64
           - os: macos-15-intel
             name: macos-x64
           - os: windows-latest
             name: windows
-          - os: ubuntu-latest
+          - os: ubuntu-24.04
             name: linux
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35

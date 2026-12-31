@@ -9,7 +9,7 @@ cp -R dist/nsh/AMDM "$stage/desktop"
 if [[ $RUNNER_OS == Windows ]]; then
   os=win32
   digest=41bd7900bd42d0f49110a81617876137041fbbf473466920248ddb076349ef91
-  "$SYSTEMROOT/Microsoft.NET/Framework64/v4.0.30319/csc.exe" -target:winexe -platform:x64 -win32icon:build/icon.ico -out:"$stage/AMDM.exe" scripts/release/launcher.cs
+  "$SYSTEMROOT/Microsoft.NET/Framework64/v4.0.30319/csc.exe" -target:winexe -platform:x64 -win32icon:"$(cygpath -w "$PWD/build/icon.ico")" -out:"$(cygpath -w "$PWD/$stage/AMDM.exe")" "$(cygpath -w "$PWD/scripts/release/launcher.cs")"
   cp dist/nsh/*-windows-x86_64.zip "$out/"
   target=--win
 else
