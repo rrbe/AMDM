@@ -20,6 +20,7 @@ export const strings = {
     bringAll: 'Bring All to Front',
     settings: 'Settings',
     starting: 'Starting AMDM…',
+    updateFailed: 'Installation failed. Reopen AMDM and try again.',
     stopped: 'Local server stopped.'
   },
   'zh-CN': {
@@ -43,6 +44,7 @@ export const strings = {
     bringAll: '全部置于前台',
     settings: '设置',
     starting: '正在启动 AMDM…',
+    updateFailed: '更新安装失败，请重新打开 AMDM 后重试。',
     stopped: '本地服务已停止。'
   },
   'zh-TW': {
@@ -66,6 +68,7 @@ export const strings = {
     bringAll: '全部移至最前方',
     settings: '設定',
     starting: '正在啟動 AMDM…',
+    updateFailed: '更新安裝失敗，請重新開啟 AMDM 後重試。',
     stopped: '本機服務已停止。'
   }
 }

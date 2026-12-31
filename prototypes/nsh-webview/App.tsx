@@ -11,7 +11,7 @@ import {
   Window,
   type FileFilter
 } from 'nsh/desktop'
-import { promptForUpdate } from 'nsh/updater'
+import { checkForUpdate, downloadUpdate, installAndRestart, installOnQuit } from 'nsh/updater'
 import { spawn } from 'process'
 import { strings } from './strings'
 import { runtime } from './runtime'
@@ -29,6 +29,10 @@ interface Request {
     | 'confirm'
     | 'settings'
     | 'update'
+    | 'downloadUpdate'
+    | 'cancelUpdate'
+    | 'restartUpdate'
+    | 'installOnQuit'
     | 'copy'
     | 'openPath'
     | 'revealPath'
@@ -43,7 +47,7 @@ interface Request {
     detail: string
     buttons: string[]
     cancelId: number
-    quiet: boolean
+    update?: boolean
     locale?: string
   }
 }
@@ -260,6 +264,7 @@ function App() {
     lines: true,
     stdin: 'pipe'
   })
+  let restart = false
   let quitting = false
   let exited = false
   function quit() {
@@ -284,15 +289,19 @@ function App() {
         ]
       })
       if (action !== 'close') {
+        restart = false
         quitting = false
         Application.cancelQuitRequest()
         return
       }
     }
     server.end()
-    setTimeout(() => Application.quit(), 10000)
+    setTimeout(() => {
+      if (!exited) Application.quit()
+    }, 10000)
   }
-  async function handle({ method, options }: Request) {
+  let transfer: AbortController | undefined
+  async function handle({ id, method, options }: Request) {
     switch (method) {
       case 'settings':
         Window.open(() => <Page session={ready()!} settings />, {
@@ -325,13 +334,39 @@ function App() {
           actions: options.buttons.map((label, i) => ({
             id: String(i),
             label,
-            role: i === options.cancelId ? 'cancel' : 'destructive'
+            role: i === options.cancelId ? 'cancel' : options.update ? 'default' : 'destructive'
           }))
         })
         return action == null ? options.cancelId : Number(action)
       }
       case 'update':
-        await promptForUpdate({ quiet: options.quiet, locale: options.locale })
+        return checkForUpdate({ locale: options.locale })
+      case 'downloadUpdate': {
+        const controller = new AbortController()
+        transfer = controller
+        try {
+          await downloadUpdate(
+            (progress) => {
+              server.write(JSON.stringify({ id, progress }) + '\n')
+            },
+            { signal: controller.signal }
+          )
+          return true
+        } catch (error) {
+          if (controller.signal.aborted) return false
+          throw error
+        } finally {
+          transfer = undefined
+        }
+      }
+      case 'cancelUpdate':
+        transfer?.abort()
+        return true
+      case 'installOnQuit':
+        return installOnQuit()
+      case 'restartUpdate':
+        restart = true
+        quit()
         return true
     }
   }
@@ -352,7 +387,12 @@ function App() {
   server.on('stderr', (line) => console.error(line))
   server.on('exit', () => {
     exited = true
-    if (quitting) Application.quit()
+    if (restart)
+      void installAndRestart().catch((error) => {
+        console.error(error)
+        failure.set(text.updateFailed)
+      })
+    else if (quitting) Application.quit()
     else failure.set(text.stopped)
   })
   Application.on('quitRequest', quit)

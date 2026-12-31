@@ -723,6 +723,7 @@ export interface AppSettings {
   acknowledgedUpdateVersion: string | null
   /** Automatic update checks for the desktop host. */
   automaticUpdateChecks: boolean
+  skippedUpdateVersion?: string
   confirmBeforeQuit: boolean
   /** App-wide navigation/new-item shortcuts; editor-local key bindings are separate. */
   keyboardShortcutsEnabled: boolean
@@ -749,7 +750,7 @@ export interface UpdateState {
   phase: UpdatePhase
   /** Version shown by the reminder, or null when no update is pending. */
   availableVersion: string | null
-  /** Present only while a Windows/Linux package is downloading. */
+  /** Present only while an update is downloading. */
   downloadProgress: UpdateDownloadProgress | null
 }
 

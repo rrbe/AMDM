@@ -240,7 +240,7 @@ export interface Api {
     setAutomaticChecks(enabled: boolean): Promise<UpdateState>
     /** Show the native macOS updater, download an update, or restart to install it. */
     showAvailableUpdate(): Promise<boolean>
-    /** Cancel an active Windows/Linux update download. */
+    /** Cancel an active desktop update download. */
     cancelDownload(): Promise<boolean>
     onStateChanged(listener: (state: UpdateState) => void): () => void
   }

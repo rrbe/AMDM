@@ -1,0 +1,27 @@
+appId: com.shawn.amdm
+productName: AMDM
+electronVersion: 44.9.1
+electronUpdaterCompatibility: ">=6"
+directories:
+  output: dist/installer
+publish:
+  provider: github
+  owner: rrbe
+  repo: AMDM
+win:
+  icon: build/icon.ico
+  verifyUpdateCodeSignature: false
+  target: nsis
+nsis:
+  artifactName: AMDM.Setup.${version}.exe
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  differentialPackage: true
+linux:
+  icon: build/icon.png
+  category: Development
+  maintainer: shawn
+  executableName: amdm
+  target: AppImage
+  artifactName: AMDM-${version}.AppImage

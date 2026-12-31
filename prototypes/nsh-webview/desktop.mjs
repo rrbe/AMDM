@@ -1,5 +1,5 @@
 // Build-time platform adapter for the desktop stores and registered IPC handlers.
-import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
+import { encrypt, decrypt } from './storage.cjs'
 import { homedir } from 'node:os'
 import { profilePath } from './platform.mjs'
 import { isAbsolute, join, normalize } from 'node:path'
@@ -29,17 +29,8 @@ export const safeStorage = {
     if (!key) throw new Error('Credential store unavailable')
     return true
   },
-  encryptString(text) {
-    const iv = randomBytes(12)
-    const cipher = createCipheriv('aes-256-gcm', key, iv)
-    const data = Buffer.concat([cipher.update(text, 'utf8'), cipher.final()])
-    return Buffer.concat([iv, cipher.getAuthTag(), data])
-  },
-  decryptString(data) {
-    const decipher = createDecipheriv('aes-256-gcm', key, data.subarray(0, 12))
-    decipher.setAuthTag(data.subarray(12, 28))
-    return Buffer.concat([decipher.update(data.subarray(28)), decipher.final()]).toString('utf8')
-  }
+  encryptString: (text) => encrypt(key, text),
+  decryptString: (data) => decrypt(key, data)
 }
 
 /**
@@ -69,24 +60,28 @@ export function listen(onQuit, onClose) {
   const input = createInterface({ input: process.stdin })
   input.once('close', onClose)
   input.on('line', (line) => {
-    const { id, result, error, method, placement } = JSON.parse(line)
+    const { id, result, error, method, placement, progress } = JSON.parse(line)
     if (method === 'quit') return onQuit(placement)
     const request = pending.get(id)
     if (!request) return
+    if (progress) return request.onProgress(progress)
     pending.delete(id)
     clearTimeout(request.timer)
     if (error) request.reject(new Error(error))
     else request.resolve(result)
   })
 }
-export function native(method, options) {
+export function native(method, options, onProgress) {
   return new Promise((resolve, reject) => {
     const id = ++serial
-    const timer = setTimeout(() => {
-      pending.delete(id)
-      reject(new Error('Native dialog timed out'))
-    }, 300000)
-    pending.set(id, { resolve, reject, timer })
+    const timer = setTimeout(
+      () => {
+        pending.delete(id)
+        reject(new Error('Native dialog timed out'))
+      },
+      onProgress ? 1800000 : 300000
+    )
+    pending.set(id, { resolve, reject, timer, onProgress })
     process.stdout.write(JSON.stringify({ id, method, options }) + '\n')
   })
 }

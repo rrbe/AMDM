@@ -9,6 +9,8 @@ const { handlers, native, preferences } = vi.hoisted(() => ({
 }))
 vi.mock('../../../prototypes/nsh-webview/desktop.mjs', () => ({
   ipcMain: { handle: (channel: string, handler: unknown) => handlers.set(channel, handler) },
+  app: { getLocale: () => 'en' },
+  windows: new Map(),
   native
 }))
 vi.mock('../../../src/main/store/settingsStore', () => ({
@@ -26,7 +28,7 @@ afterEach(() => {
 it('routes manual and timed checks to the native updater when a feed is configured', async () => {
   vi.useFakeTimers()
   vi.stubGlobal('__HAS_FEED__', true)
-  native.mockResolvedValue(true)
+  native.mockResolvedValue(null)
   registerUpdatesIpc()
   expect(handlers.get(IPC.updatesGetState)().available).toBe(true)
   await handlers.get(IPC.updatesCheck)()
@@ -35,7 +37,28 @@ it('routes manual and timed checks to the native updater when a feed is configur
   expect(native).toHaveBeenLastCalledWith('update', { quiet: true, locale: 'zh-TW' })
   handlers.get(IPC.updatesSetAutomaticChecks)(null, false)
   await vi.advanceTimersByTimeAsync(6 * 60 * 60 * 1000)
-  expect(native).toHaveBeenCalledTimes(2)
+  expect(native).toHaveBeenCalledTimes(3)
   native.mockRejectedValueOnce(new Error('Update unavailable'))
   await expect(handlers.get(IPC.updatesCheck)()).rejects.toThrow('Update unavailable')
+})
+
+it('downloads once in the background and schedules a verified update for quit', async () => {
+  vi.useFakeTimers()
+  vi.stubGlobal('__HAS_FEED__', true)
+  preferences.automaticUpdateChecks = true
+  registerUpdatesIpc()
+  native
+    .mockReset()
+    .mockResolvedValueOnce({ version: '27.1.1', canInstall: true })
+    .mockImplementationOnce(async (_method, _opts, progress) => {
+      progress({ received: 10, total: 40 })
+      expect(handlers.get(IPC.updatesGetState)().downloadProgress.percent).toBe(25)
+      return true
+    })
+  await vi.advanceTimersByTimeAsync(30000)
+  expect(handlers.get(IPC.updatesGetState)().phase).toBe('downloaded')
+  native.mockResolvedValueOnce(1)
+  await handlers.get(IPC.updatesShowAvailable)()
+  expect(native).toHaveBeenCalledWith('installOnQuit', {})
+  expect(native.mock.calls.filter(([method]) => method === 'downloadUpdate')).toHaveLength(1)
 })

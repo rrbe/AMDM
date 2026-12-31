@@ -1,4 +1,8 @@
 {
+  "restore desktop installers and migrate existing installations to signed NSH updates": {
+    "en": "Restore Intel Mac support, desktop installers and in-app upgrades from Electron to NSH",
+    "zh": "恢复 Intel Mac 支持和桌面安装包，支持从 Electron 版在应用内升级到 NSH 版"
+  },
   "forward macOS menu shortcuts from focused WebViews": {
     "en": "Restore macOS menu shortcuts such as Command-Q when a WebView has focus",
     "zh": "修复 WebView 获得焦点时 Command-Q 等 macOS 菜单快捷键失效的问题"

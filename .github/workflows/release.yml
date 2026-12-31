@@ -1,6 +1,12 @@
 name: Release
 
 on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to rebuild for verification
+        required: true
+        type: string
   push:
     tags:
       - 'v*'
@@ -12,6 +18,9 @@ concurrency:
 
 permissions:
   contents: read
+
+env:
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
   notes:
@@ -28,8 +37,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           git merge-base --is-ancestor "$GITHUB_SHA" origin/master
+          test "$RELEASE_TAG" = "v$(node -p "require('./package.json').version")"
+          git merge-base --is-ancestor "$RELEASE_TAG" "$GITHUB_SHA"
           gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
-          node scripts/generate-release-notes.mjs --releases "$RUNNER_TEMP/releases.json" --tag "$GITHUB_REF_NAME" --output release-notes
+          node scripts/generate-release-notes.mjs --releases "$RUNNER_TEMP/releases.json" --tag "$RELEASE_TAG" --output release-notes
       - uses: actions/upload-artifact@v7
         with:
           name: release-notes
@@ -42,13 +53,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: local-mac
-            name: macos
+          - os: macos-15
+            name: macos-arm64
+          - os: macos-15-intel
+            name: macos-x64
           - os: windows-latest
             name: windows
           - os: ubuntu-latest
             name: linux
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v6
 
@@ -60,7 +74,7 @@ jobs:
         shell: bash
         run: |
           PKG=$(node -p "require('./package.json').version")
-          TAG="${GITHUB_REF_NAME#v}"
+          TAG="${RELEASE_TAG#v}"
           echo "package.json=$PKG  tag=$TAG"
           if [ "$PKG" != "$TAG" ]; then
             echo "::error::Git tag v$TAG 与 package.json 版本 $PKG 不一致;请先 \`pnpm version\` 再打 tag。"
@@ -73,17 +87,58 @@ jobs:
         env:
           NSH_UPDATE_PUBLIC_KEY: ${{ vars.NSH_UPDATE_PUBLIC_KEY }}
         run: |
+          : "${NSH_UPDATE_PUBLIC_KEY:?Missing NSH_UPDATE_PUBLIC_KEY}"
           bash .github/scripts/build-nsh.sh prototypes/nsh-webview/build.mjs
-          if [[ "$RUNNER_OS" == macOS ]]; then codesign --verify --deep --strict "dist/nsh/AMDM.app"; fi
+          pnpm exec tsc -p out/nsh
+      - uses: ./.github/actions/setup-webkit
+        if: runner.os == 'Linux'
+      - name: Verify desktop runtime and WebView
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            xvfb-run -a dbus-run-session -- pnpm test:nsh
+          else
+            pnpm test:nsh
+          fi
+      - name: Build installer and portable archive
+        if: runner.os != 'macOS'
+        shell: bash
+        run: bash scripts/release/installer.sh
+      - name: Verify Windows installation and upgrade
+        if: runner.os == 'Windows'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .\scripts\release\test-installer.ps1
+      - name: Verify Linux AppImage
+        if: runner.os == 'Linux'
+        run: xvfb-run -a dbus-run-session -- bash scripts/release/test-appimage.sh
+      - uses: actions/download-artifact@v8
+        if: runner.os == 'macOS'
+        with:
+          name: release-notes
+          path: release-notes
+      - name: Build Mac installers and verify Sparkle patches
+        if: runner.os == 'macOS'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash scripts/release/mac.sh
+          curl -fsSL --max-time 180 https://github.com/sparkle-project/Sparkle/releases/download/2.9.2/Sparkle-2.9.2.tar.xz -o out/sparkle.tar.xz
+          echo "1cb340cbbef04c6c0d162078610c25e2221031d794a3449d89f2f56f4df77c95  out/sparkle.tar.xz" | shasum -a 256 -c -
+          mkdir -p build/sparkle
+          tar -xJf out/sparkle.tar.xz -C build/sparkle
+          bash scripts/release/sparkle-deltas.sh
+      - name: Sign Sparkle feeds
+        if: runner.os == 'macOS'
+        env:
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+        run: node scripts/release/sparkle.mjs
       - uses: actions/upload-artifact@v7
         with:
           name: dist-nsh-${{ matrix.name }}
           if-no-files-found: error
-          path: |
-            dist/nsh/*-macos-*.tar.gz
-            dist/nsh/*-macos-*.zip
-            dist/nsh/*-linux-*.tar.gz
-            dist/nsh/*-windows-*.zip
+          compression-level: 0
+          path: dist/release/
 
   release:
     needs: build
@@ -101,23 +156,36 @@ jobs:
         with:
           pattern: dist-*
           path: artifacts
-          merge-multiple: true   # 三个 job 的产物拍平到 artifacts/ 下
+          merge-multiple: true   # 四个 job 的产物拍平到 artifacts/ 下
 
       - uses: actions/checkout@v6
-        if: vars.NSH_UPDATE_PUBLIC_KEY != ''
         with:
           path: source
           persist-credentials: false
       - uses: ./source/.github/actions/setup-nsh
-        if: vars.NSH_UPDATE_PUBLIC_KEY != ''
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Download previous stable NSH archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash source/scripts/release/previous.sh
       - name: Sign NSH update manifest
-        if: vars.NSH_UPDATE_PUBLIC_KEY != ''
         env:
           NSH_UPDATE_PUBLIC_KEY: ${{ vars.NSH_UPDATE_PUBLIC_KEY }}
           NSH_UPDATE_PRIVATE_KEY: ${{ secrets.NSH_UPDATE_PRIVATE_KEY }}
         run: node source/prototypes/nsh-webview/sign-updates.mjs
 
+      - name: Verify installer checksums and appcasts
+        run: python3 source/scripts/release/check-assets.py
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: verified-release
+          path: artifacts/
+          compression-level: 0
       - name: Create GitHub Release
+        if: github.event_name == 'push'
         uses: softprops/action-gh-release@v3
         with:
           draft: false
@@ -129,6 +197,7 @@ jobs:
           files: artifacts/**/*
 
   changelog:
+    if: github.event_name == 'push'
     needs: release
     runs-on: ubuntu-latest
     # Every write rebuilds all published entries, including releases whose queued

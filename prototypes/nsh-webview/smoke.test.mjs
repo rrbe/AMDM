@@ -51,9 +51,10 @@ async function openDesktop(t, dir) {
       openFile: join(dir, 'items.json'),
       saveFile: join(dir, 'items.json'),
       openFolder: dir,
-      update: true
+      update: null,
+      confirm: 0
     }[method]
-    assert.ok(result, method)
+    assert.notEqual(result, undefined, method)
     child.stdin.write(JSON.stringify({ id, result }) + '\n')
   })
   const request = (path, init) =>

@@ -182,6 +182,16 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   if (values.output) {
     if (!values.tag) throw new Error('--tag is required with --output')
     mkdirSync(values.output, { recursive: true })
+    for (const [language, releases] of [
+      ['zh', chinese],
+      ['en', english]
+    ]) {
+      const release = releases.find((item) => item.tag === values.tag)
+      const notes = release.groups
+        .map(([title, items]) => [title, ...items.map((item) => '• ' + item)].join('\n'))
+        .join('\n\n')
+      writeFileSync(join(values.output, language + '.md'), notes || labels[language].empty)
+    }
     writeFileSync(
       join(values.output, 'release-notes.md'),
       `${renderMarkdown(
