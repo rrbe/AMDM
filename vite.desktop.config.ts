@@ -2,7 +2,7 @@ import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import { version } from './package.json'
+import pkg from './package.json' with { type: 'json' }
 import { mongoshEditorPlugin } from './scripts/mongosh-editor-types.mjs'
 
 export default defineConfig({
@@ -11,7 +11,7 @@ export default defineConfig({
     entries: ['src/**/*.{ts,tsx}']
   },
   define: {
-    __APP_VERSION__: JSON.stringify(version),
+    __APP_VERSION__: JSON.stringify(pkg.version),
     __WEB__: 'false'
   },
   resolve: {
