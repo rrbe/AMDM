@@ -39,6 +39,31 @@ test('macOS menu closes tabs before requesting native shutdown and speaks only s
     await pressKey(renderer, 'v', 'KeyV', 86, 4)
     assert.deepEqual(await renderer.evaluate('hostMessages'), ['close:window', 'edit paste'])
 
+    await renderer.evaluate('hostMessages.length = 0')
+    await pressKey(renderer, 'q', 'KeyQ', 81, 4)
+    await pressKey(renderer, 'r', 'KeyR', 82, 4)
+    await pressKey(renderer, 'R', 'KeyR', 82, 12)
+    // The editor owns font sizing. A focused text field leaves zoom to the app.
+    await pressKey(renderer, '-', 'Minus', 189, 4)
+    await renderer.evaluate("document.body.appendChild(document.createElement('input')).focus()")
+    await pressKey(renderer, '-', 'Minus', 189, 4)
+    await pressKey(renderer, '=', 'Equal', 187, 4)
+    await pressKey(renderer, '0', 'Digit0', 48, 4)
+    await pressKey(renderer, 'W', 'KeyW', 87, 12)
+    await pressKey(renderer, 'q', 'KeyQ', 81, 12)
+    await renderer.evaluate(
+      "window.dispatchEvent(new KeyboardEvent('keydown',{key:'q',metaKey:true}))"
+    )
+    assert.deepEqual(await renderer.evaluate('hostMessages'), [
+      'menu:quit',
+      'menu:reload',
+      'menu:forceReload',
+      'zoom:out',
+      'zoom:in',
+      'zoom:reset',
+      'menu:close'
+    ])
+
     const spoken = await renderer.evaluate(`(() => {
       const result = []
       const input = document.body.appendChild(document.createElement('input'))

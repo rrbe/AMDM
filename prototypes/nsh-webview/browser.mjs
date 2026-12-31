@@ -161,6 +161,16 @@ if (window.nsh && navigator.platform.includes('Mac')) {
     ['v', 'paste'],
     ['z', 'undo']
   ])
+  const menuCommands = new Map([
+    ['q', 'menu:quit'],
+    ['r', 'menu:reload'],
+    ['shift+r', 'menu:forceReload'],
+    ['shift+w', 'menu:close'],
+    ['0', 'zoom:reset'],
+    ['=', 'zoom:in'],
+    ['shift++', 'zoom:in'],
+    ['-', 'zoom:out']
+  ])
   // Native edit commands run after the renderer has handled the shortcut.
   // oxlint-disable-next-line desktop/no-global-keydown
   window.addEventListener('keydown', (event) => {
@@ -174,6 +184,12 @@ if (window.nsh && navigator.platform.includes('Mac')) {
     )
       return
     const key = event.key.toLowerCase()
+    const command = menuCommands.get(event.shiftKey ? 'shift+' + key : key)
+    if (command) {
+      event.preventDefault()
+      if (!event.repeat || command.startsWith('zoom:')) window.nsh.postMessage(command)
+      return
+    }
     const role = event.shiftKey ? key === 'z' && 'redo' : commands.get(key)
     if (
       !role ||

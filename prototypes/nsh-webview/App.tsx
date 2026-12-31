@@ -184,6 +184,17 @@ function Page(props: { session: Session; settings?: boolean; onClose?: () => voi
       props.onClose?.()
       return
     }
+    if (data.startsWith('menu:') || data.startsWith('zoom:')) {
+      if (!window.state()?.focused) return
+      const active = views.get(window.id)
+      if (data === 'menu:quit') Menu.perform('quit')
+      else if (data === 'menu:close') Menu.perform('close')
+      else if (data === 'menu:reload') active?.view.reload()
+      else if (data === 'menu:forceReload') active?.forceReload()
+      else if (data === 'zoom:in' || data === 'zoom:out' || data === 'zoom:reset')
+        active?.view.postMessage(data)
+      return
+    }
     if (data.startsWith('edit ')) {
       const role = data.slice(5)
       if (
