@@ -14,7 +14,7 @@ plutil -replace SUPublicEDKey -string "$key" "$plist"
 codesign --force --sign - "$bundle"
 codesign --verify --strict --deep "$bundle"
 for binary in MacOS/AMDM Resources/nsh/assets/runtime/{node,keyring.node}; do
-  lipo -verify_arch "$cpu" "$bundle/Contents/$binary"
+  lipo "$bundle/Contents/$binary" -verify_arch "$cpu"
 done
 test "$("$bundle/Contents/Resources/nsh/assets/runtime/node" -p 'process.arch')" = "$arch"
 out="$PWD/dist/release"

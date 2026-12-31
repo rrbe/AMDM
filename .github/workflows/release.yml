@@ -7,13 +7,17 @@ on:
         description: Existing tag to rebuild for verification
         required: true
         type: string
+      publish:
+        description: Replace assets of the latest release after verification
+        type: boolean
+        default: false
   push:
     tags:
       - 'v*'
 
 # 同一个 tag 不重复并发跑;但不取消已在跑的(打包很贵,跑完更划算)。
 concurrency:
-  group: release-${{ github.event_name == 'workflow_dispatch' && github.sha || github.ref }}
+  group: release-${{ github.event_name == 'workflow_dispatch' && !inputs.publish && github.sha || inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 permissions:
@@ -39,6 +43,10 @@ jobs:
           git merge-base --is-ancestor "$GITHUB_SHA" origin/master
           test "$RELEASE_TAG" = "v$(node -p "require('./package.json').version")"
           git merge-base --is-ancestor "$RELEASE_TAG" "$GITHUB_SHA"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            test "$GITHUB_REF" = refs/heads/master
+            test "$(gh release view --json tagName -q .tagName)" = "$RELEASE_TAG"
+          fi
           gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
           node scripts/generate-release-notes.mjs --releases "$RUNNER_TEMP/releases.json" --tag "$RELEASE_TAG" --output release-notes
       - uses: actions/upload-artifact@v7
@@ -179,15 +187,23 @@ jobs:
       - name: Verify installer checksums and appcasts
         run: python3 source/scripts/release/check-assets.py
       - uses: actions/upload-artifact@v7
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && !inputs.publish
         with:
           name: verified-release
           path: artifacts/
           compression-level: 0
+      - name: Record verified rebuild source
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "$RELEASE_TAG"
+          echo "本次安装包的[构建源码](https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA)" >> release-notes/release-notes.md
       - name: Create GitHub Release
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' || inputs.publish
         uses: softprops/action-gh-release@v3
         with:
+          tag_name: ${{ env.RELEASE_TAG }}
           draft: false
           # tag 里带 "-"(如 v0.2.0-beta.1)视为预发布。
           prerelease: ${{ contains(github.ref_name, '-') }}

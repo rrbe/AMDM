@@ -1,4 +1,8 @@
 {
+  "verify installer upgrades and native desktop architectures": {
+    "en": "Verify installer upgrades and Mac architectures before publishing desktop updates",
+    "zh": "发布前验证安装包升级流程和 Mac 架构"
+  },
   "align release runners and Windows installer build paths": {
     "en": "Use compatible build runners and native Windows paths for installer builds",
     "zh": "调整安装包构建环境和 Windows 编译路径"

@@ -9,8 +9,15 @@ foreach ($exe in @($old, $new)) {
 }
 if (Test-Path "$dir/resources/app.asar") { throw 'Old app still installed' }
 if (!(Test-Path "$dir/desktop/nsh/app.json")) { throw 'NSH application missing' }
+$profileDir = Join-Path $env:APPDATA 'amdm'
+New-Item -ItemType Directory -Path $profileDir -Force | Out-Null
+'{"version":1,"settings":{"theme":"dark"}}' | Set-Content "$profileDir/settings.json" -Encoding utf8NoBOM
+'{"version":1,"connections":[{"id":"fixture","name":"Upgrade","encPassword":"plain:dGVzdA=="}]}' | Set-Content "$profileDir/connections.json" -Encoding utf8NoBOM
 $app = Start-Process "$dir/AMDM.exe" -PassThru
-Start-Sleep -Seconds 6
+Start-Sleep -Seconds 12
+$converted = Get-Content "$env:APPDATA/AMDM Preview/connections.json" -Raw | ConvertFrom-Json
+if (!$converted.connections[0].encPassword -or $converted.connections[0].encPassword.StartsWith('plain:')) { throw 'Credential conversion failed' }
+if (!(Test-Path "$env:APPDATA/AMDM Preview/settings.json")) { throw 'Settings migration failed' }
 $hostApp = Get-Process AMDM | Where-Object { $_.Path -eq "$dir\desktop\AMDM.exe" }
 if (!$hostApp) { throw 'NSH host did not start' }
 $hostApp | Stop-Process

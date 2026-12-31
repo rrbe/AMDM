@@ -21,7 +21,11 @@ else
 fi
 curl -fsSL --max-time 300 "https://github.com/electron/electron/releases/download/v44.9.1/electron-v44.9.1-$os-x64.zip" -o out/legacy.zip
 echo "$digest  out/legacy.zip" | sha256sum -c -
-unzip -q out/legacy.zip -d "$stage/legacy"
+if [[ $RUNNER_OS == Windows ]]; then
+  python -m zipfile -e out/legacy.zip "$stage/legacy"
+else
+  unzip -q out/legacy.zip -d "$stage/legacy"
+fi
 helper="$stage/legacy/resources/app"
 mkdir -p "$helper"
 echo '{"name":"amdm","version":"26.12.3","main":"legacy-profile.cjs"}' > "$helper/package.json"

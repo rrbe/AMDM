@@ -47,6 +47,11 @@ export function registerUpdatesIpc() {
       throw error
     }
   }
+  function skip() {
+    settingsStore.update({ skippedUpdateVersion: update.version })
+    update = undefined
+    publish('idle')
+  }
   async function show() {
     if (!update || showing || phase === 'downloading') return false
     showing = true
@@ -60,14 +65,16 @@ export function registerUpdatesIpc() {
       }
       if (phase !== 'downloaded') {
         const action = await ask(title, notes, [t.download, t.skip, t.later])
-        if (action === 1) {
-          settingsStore.update({ skippedUpdateVersion: update.version })
-          update = undefined
-          publish('idle')
-        }
+        if (action === 1) skip()
         if (action !== 0 || !(await download())) return true
       }
-      const action = await ask(title, t.ready + '\n\n' + notes, [t.restart, t.onQuit, t.later])
+      const action = await ask(title, t.ready + '\n\n' + notes, [
+        t.restart,
+        t.onQuit,
+        t.skip,
+        t.later
+      ])
+      if (action === 2) skip()
       if (action === 0) await native('restartUpdate', {})
       if (action === 1) {
         await native('installOnQuit', {})
