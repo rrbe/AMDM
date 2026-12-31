@@ -1,0 +1,15 @@
+name: Setup tests
+description: Install project dependencies and share MongoDB across test working directories
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/setup-project
+    - shell: bash
+      run: |
+        echo "MONGOMS_VERSION=8.2.1" >> "$GITHUB_ENV"
+        echo "MONGOMS_DOWNLOAD_DIR=$GITHUB_WORKSPACE/.cache/mongodb-binaries" >> "$GITHUB_ENV"
+    - name: Cache MongoDB binary
+      uses: actions/cache@v6
+      with:
+        path: .cache/mongodb-binaries
+        key: mongodb-${{ runner.os }}-${{ runner.arch }}-${{ env.MONGOMS_VERSION }}

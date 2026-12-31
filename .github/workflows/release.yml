@@ -52,19 +52,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      # 不写 version——pnpm/action-setup 从 package.json 的 packageManager 字段读取
-      # (单一真相源)。两处都写会报错。与 ci.yml 保持一致。
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-
-      - name: Setup Node
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install
-        run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup-project
 
       # 强约束:tag(去掉前导 v)必须等于 package.json 的 version,否则产物版本会与
       # Release tag 漂移。漂移时直接快速失败,提示用 `pnpm version` 先 bump。
@@ -85,7 +73,7 @@ jobs:
         env:
           NSH_UPDATE_PUBLIC_KEY: ${{ vars.NSH_UPDATE_PUBLIC_KEY }}
         run: |
-          PATH="$(dirname "$(command -v node)"):$(dirname "$(command -v nsh)"):/usr/bin:/bin:/usr/sbin:/sbin" node prototypes/nsh-webview/build.mjs
+          bash .github/scripts/build-nsh.sh prototypes/nsh-webview/build.mjs
           if [[ "$RUNNER_OS" == macOS ]]; then codesign --verify --deep --strict "dist/nsh/AMDM.app"; fi
       - uses: actions/upload-artifact@v7
         with:

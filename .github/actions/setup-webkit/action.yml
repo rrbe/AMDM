@@ -1,0 +1,17 @@
+name: Setup WebKitGTK
+description: Install Linux desktop test dependencies on Ubuntu 24.04
+runs:
+  using: composite
+  steps:
+    - name: Install WebKitGTK
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y libgtk-4-1 libwebkitgtk-6.0-4 xvfb dbus-x11
+        # Allow WebKitGTK's bubblewrap launcher to create its sandbox on Ubuntu 24.04.
+        sudo apparmor_parser -r <<'EOF'
+        abi <abi/4.0>,
+        profile nsh-bwrap /usr/bin/bwrap flags=(unconfined) {
+          userns,
+        }
+        EOF

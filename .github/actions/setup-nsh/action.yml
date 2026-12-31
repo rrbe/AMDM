@@ -3,8 +3,8 @@ description: Install the pinned native CLI and prebuilt desktop host
 runs:
   using: composite
   steps:
-    - shell: bash
-      working-directory: ${{ runner.temp }}
+    - id: release
+      shell: bash
       run: |
         case "$RUNNER_OS-$RUNNER_ARCH" in
           macOS-ARM64)
@@ -18,7 +18,24 @@ runs:
             sha=1fd76c6694523373cdcc0e7fdc9c9c18d3e8d4e8bd88e7c925d0a51134435be6 ;;
           *) echo "Unsupported NSH runner $RUNNER_OS-$RUNNER_ARCH"; exit 1 ;;
         esac
-        curl --fail --location --max-time 120 -o cli "https://github.com/longbridge/nsh/releases/download/v0.11.1/$archive"
-        node -e "require('assert').equal(require('crypto').hash('sha256',require('fs').readFileSync('cli')), '$sha')"
-        if [[ "$RUNNER_OS" == Windows ]]; then python -m zipfile -e cli .; else tar -xzf cli; fi
+        echo "archive=$archive" >> "$GITHUB_OUTPUT"
+        echo "sha=$sha" >> "$GITHUB_OUTPUT"
+    - name: Cache NSH archive
+      id: cache
+      uses: actions/cache@v6
+      with:
+        path: ${{ runner.temp }}/nsh-archive
+        key: nsh-${{ steps.release.outputs.sha }}
+    - if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      working-directory: ${{ runner.temp }}
+      run: |
+        curl --fail --location --connect-timeout 15 --max-time 120 --retry 1 --retry-all-errors \
+          -o nsh-archive "https://github.com/longbridge/nsh/releases/download/v0.11.1/${{ steps.release.outputs.archive }}"
+    - name: Verify and extract NSH
+      shell: bash
+      working-directory: ${{ runner.temp }}
+      run: |
+        node -e "require('assert').equal(require('crypto').hash('sha256',require('fs').readFileSync('nsh-archive')), '${{ steps.release.outputs.sha }}')"
+        if [[ "$RUNNER_OS" == Windows ]]; then python -m zipfile -e nsh-archive .; else tar -xzf nsh-archive; fi
         echo "$RUNNER_TEMP/nsh/bin" >> "$GITHUB_PATH"

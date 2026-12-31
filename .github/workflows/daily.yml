@@ -22,33 +22,9 @@ jobs:
     defaults:
       run:
         shell: bash
-    env:
-      MONGOMS_VERSION: 8.2.1
-      MONGOMS_DOWNLOAD_DIR: .cache/mongodb-binaries
     steps:
       - uses: actions/checkout@v6
-
-      # No `version:` here — pnpm/action-setup reads it from package.json's
-      # `packageManager` field (single source of truth). Specifying both errors.
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-
-      - name: Setup Node
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Cache MongoDB binary
-        uses: actions/cache@v6
-        with:
-          path: ${{ env.MONGOMS_DOWNLOAD_DIR }}
-          key: mongodb-${{ runner.os }}-${{ runner.arch }}-8.2.1
-
-      # mongodb-memory-server's postinstall is intentionally not allowed
-      # (allowBuilds); it would otherwise try to download mongod.
-      - name: Install
-        run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup-tests
 
       - name: Typecheck
         run: pnpm typecheck
@@ -65,22 +41,11 @@ jobs:
       - name: Web runtime
         run: pnpm test:web
 
-      - name: Install WebKitGTK
+      - uses: ./.github/actions/setup-webkit
         if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libgtk-4-1 libwebkitgtk-6.0-4 xvfb dbus-x11
-          # Allow WebKitGTK's bubblewrap launcher to create its sandbox on Ubuntu 24.04.
-          sudo apparmor_parser -r <<'EOF'
-          abi <abi/4.0>,
-          profile nsh-bwrap /usr/bin/bwrap flags=(unconfined) {
-            userns,
-          }
-          EOF
       - uses: ./.github/actions/setup-nsh
       - name: Production build benchmark
-        run: |
-          PATH="$(dirname "$(command -v node)"):$(dirname "$(command -v nsh)"):/usr/bin:/bin:/usr/sbin:/sbin" node benchmarks/build.mjs --iterations 3
+        run: bash .github/scripts/build-nsh.sh benchmarks/build.mjs --iterations 3
       - name: Test packaged desktop
         run: |
           if [[ "$RUNNER_OS" == Linux ]]; then

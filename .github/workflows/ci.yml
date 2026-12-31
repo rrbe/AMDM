@@ -21,33 +21,9 @@ jobs:
     defaults:
       run:
         shell: bash
-    env:
-      MONGOMS_VERSION: 8.2.1
-      MONGOMS_DOWNLOAD_DIR: .cache/mongodb-binaries
     steps:
       - uses: actions/checkout@v6
-
-      # No `version:` here — pnpm/action-setup reads it from package.json's
-      # `packageManager` field (single source of truth). Specifying both errors.
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-
-      - name: Setup Node
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Cache MongoDB binary
-        uses: actions/cache@v6
-        with:
-          path: ${{ env.MONGOMS_DOWNLOAD_DIR }}
-          key: mongodb-${{ runner.os }}-${{ runner.arch }}-8.2.1
-
-      # mongodb-memory-server's postinstall is intentionally not allowed
-      # (allowBuilds); it would otherwise try to download mongod.
-      - name: Install
-        run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup-tests
 
       - name: Lint
         run: pnpm lint
@@ -87,46 +63,23 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
-    env:
-      MONGOMS_VERSION: 8.2.1
-      MONGOMS_DOWNLOAD_DIR: ${{ github.workspace }}/.cache/mongodb-binaries
     steps:
       - uses: actions/checkout@v6
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: pnpm
-      - uses: actions/cache@v6
-        with:
-          path: ${{ env.MONGOMS_DOWNLOAD_DIR }}
-          key: mongodb-${{ runner.os }}-${{ runner.arch }}-8.2.1
-      - name: Install WebKitGTK
+      - uses: ./.github/actions/setup-tests
+      - uses: ./.github/actions/setup-webkit
         if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libgtk-4-1 libwebkitgtk-6.0-4 xvfb dbus-x11
-          # Allow WebKitGTK's bubblewrap launcher to create its sandbox on Ubuntu 24.04.
-          sudo apparmor_parser -r <<'EOF'
-          abi <abi/4.0>,
-          profile nsh-bwrap /usr/bin/bwrap flags=(unconfined) {
-            userns,
-          }
-          EOF
       - uses: ./.github/actions/setup-nsh
       - name: Create disposable update keys
         working-directory: ${{ runner.temp }}
         run: |
           nsh keygen test-update
           echo "NSH_UPDATE_PUBLIC_KEY=$(cat test-update.pub)" >> "$GITHUB_ENV"
-      - run: pnpm install --frozen-lockfile
       - name: Build and verify NSH
         run: |
           for package in electron electron-builder electron-updater electron-vite; do
             test ! -e "node_modules/$package"
           done
-          # Use the release's prebuilt host independently of the runner's Rust toolchain.
-          PATH="$(dirname "$(command -v node)"):$(dirname "$(command -v nsh)"):/usr/bin:/bin:/usr/sbin:/sbin" node prototypes/nsh-webview/build.mjs
+          bash .github/scripts/build-nsh.sh benchmarks/build.mjs --iterations 1
           pnpm exec tsc -p out/nsh
           if [[ "$RUNNER_OS" == macOS ]]; then codesign --verify --deep --strict "dist/nsh/AMDM.app"; fi
       - name: Verify signed update manifest
@@ -157,8 +110,8 @@ jobs:
         if: runner.os == 'macOS' && github.event_name == 'pull_request'
         working-directory: out/pr-base
         run: |
-          pnpm install --frozen-lockfile
-          PATH="$(dirname "$(command -v node)"):$(dirname "$(command -v nsh)"):/usr/bin:/bin:/usr/sbin:/sbin" node prototypes/nsh-webview/build.mjs
+          pnpm install --frozen-lockfile --prefer-offline
+          bash "$GITHUB_WORKSPACE/.github/scripts/build-nsh.sh" prototypes/nsh-webview/build.mjs
           pnpm bench:desktop --output "$GITHUB_WORKSPACE/dist/benchmarks/desktop-base"
       - name: Compare desktop timings
         if: runner.os == 'macOS' && github.event_name == 'pull_request'
@@ -169,5 +122,6 @@ jobs:
           name: desktop-${{ runner.os }}-${{ runner.arch }}
           path: |
             dist/e2e-validation/
+            dist/benchmarks/build/
             dist/benchmarks/desktop-*/
           if-no-files-found: ignore

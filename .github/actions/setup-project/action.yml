@@ -1,0 +1,27 @@
+name: Setup project
+description: Install the project with the pnpm version pinned in package.json
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v6
+    - uses: actions/setup-node@v6
+      with:
+        node-version: 24
+        package-manager-cache: false
+    - name: Locate pnpm store
+      id: store
+      shell: bash
+      run: |
+        store=$(pnpm store path --silent)
+        manager=$(node -p "require('./package.json').packageManager")
+        echo "path=$store" >> "$GITHUB_OUTPUT"
+        echo "manager=$manager" >> "$GITHUB_OUTPUT"
+    - name: Cache pnpm store
+      uses: actions/cache@v6
+      with:
+        path: ${{ steps.store.outputs.path }}
+        key: store-${{ runner.os }}-${{ runner.arch }}-${{ steps.store.outputs.manager }}-${{ hashFiles('pnpm-lock.yaml') }}
+        restore-keys: |
+          store-${{ runner.os }}-${{ runner.arch }}-${{ steps.store.outputs.manager }}-
+    - shell: bash
+      run: pnpm install --frozen-lockfile --prefer-offline
