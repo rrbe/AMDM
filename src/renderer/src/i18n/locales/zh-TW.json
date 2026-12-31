@@ -202,9 +202,18 @@
     "schemaOverwritten": "已用分析結果覆蓋編輯稿"
   },
   "connection": {
+    "log": {
+      "viewTest": "查看日誌",
+      "title": "連線日誌",
+      "follow": "自動捲動",
+      "clear": "清空日誌",
+      "copy": "複製日誌",
+      "empty": "尚無連線日誌"
+    },
     "copyName": "{{name}}（副本）",
     "menu": {
       "connect": "連線",
+      "logs": "查看連線日誌",
       "disconnect": "中斷連線",
       "edit": "編輯",
       "duplicate": "建立副本",

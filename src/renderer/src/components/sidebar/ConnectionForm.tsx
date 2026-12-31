@@ -11,6 +11,8 @@ import type {
   TestResult
 } from '@shared/types'
 import { useAppStore } from '@renderer/store/useAppStore'
+import { ConnectionLogModal } from '@renderer/components/explorer/ConnectionLogModal'
+import { randomUuid } from '@renderer/lib/randomUuid'
 import { Modal } from '@renderer/components/common/Modal'
 import { Button } from '@renderer/components/common/Button'
 import { Dialog, DialogTitle } from '@renderer/components/ui/Dialog'
@@ -174,6 +176,8 @@ export function ConnectionForm({
 
   const [tab, setTab] = useState<Tab>('general')
   const [saving, setSaving] = useState(false)
+  const [testLog, setTestLog] = useState<{ testId: string } | null>(null)
+  const [showTestLog, setShowTestLog] = useState(false)
   const [testing, setTesting] = useState(false)
   const [test, setTest] = useState<TestResult | null>(null)
   const [authorization, setAuthorization] = useState<AuthorizationResult | null>(null)
@@ -399,7 +403,8 @@ export function ConnectionForm({
 
   // Esc / backdrop closes the open popup first, then the form itself.
   const handleModalClose = (): void => {
-    if (urlPanel) setUrlPanel(null)
+    if (showTestLog) setShowTestLog(false)
+    else if (urlPanel) setUrlPanel(null)
     else onClose()
   }
 
@@ -515,6 +520,7 @@ export function ConnectionForm({
   useEffect(() => {
     requestVersion.current += 1
     setTest(null)
+    setTestLog(null)
     setAuthorization(null)
     return () => {
       requestVersion.current += 1
@@ -568,7 +574,9 @@ export function ConnectionForm({
     setAuthorization(null)
     const version = ++requestVersion.current
     const key = inputKey
-    const r = await testConnection(buildInput())
+    const testId = randomUuid()
+    setTestLog({ testId })
+    const r = await testConnection(buildInput(), testId)
     if (version === requestVersion.current && key === currentInputKey.current) {
       setTest(r)
       if (r.ok) setAuthorization(r)
@@ -654,10 +662,15 @@ export function ConnectionForm({
           <Button busy={testing} disabled={submitDisabled} onClick={() => void runTest()}>
             {tFn('connection.action.test')}
           </Button>
+          {testLog && (
+            <Button variant="ghost" onClick={() => setShowTestLog(true)}>
+              {tFn('connection.log.viewTest')}
+            </Button>
+          )}
           {test && (
             <span
               className={cn(
-                'rounded-md px-2 py-1 font-mono text-[12px]',
+                'min-w-0 max-h-24 overflow-auto rounded-md px-2 py-1 font-mono text-[12px] [overflow-wrap:anywhere]',
                 test.ok
                   ? 'border border-[var(--ok)]/40 bg-[var(--ok)]/10 text-[var(--ok)]'
                   : 'border border-destructive/50 bg-destructive/10 text-destructive'
@@ -697,6 +710,13 @@ export function ConnectionForm({
         </>
       }
     >
+      {showTestLog && testLog && (
+        <ConnectionLogModal
+          target={testLog}
+          name={tFn('connection.action.test')}
+          onClose={() => setShowTestLog(false)}
+        />
+      )}
       {parseNote && <div className="mb-4 text-[12px] text-[var(--ok)]">{parseNote}</div>}
 
       {tab === 'general' && (

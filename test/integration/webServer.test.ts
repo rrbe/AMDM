@@ -324,10 +324,27 @@ describe('AMDM Web against MongoDB', () => {
       await expect(
         browserCall('session.connect', [{ ...connection, password: undefined }])
       ).rejects.toThrow('Enter the connection password')
+      const testId = crypto.randomUUID()
+      expect(await browserCall('connections.test', [connection, testId])).toMatchObject({
+        ok: true
+      })
+      expect(await browserCall('session.logs', [{ testId }, -1])).toContainEqual(
+        expect.objectContaining({ message: 'Connection ready' })
+      )
+      expect(await browserCall('session.logs', [{ testId }, -1], crypto.randomUUID())).toEqual([])
+      expect(await browserCall('session.logs', [connection.id, -1])).toEqual([])
       expect(await browserCall('session.connect', [connection])).toMatchObject({
         id: connection.id,
         state: 'connected'
       })
+      const logs = await browserCall('session.logs', [connection.id, -1])
+      expect(logs).toContainEqual(expect.objectContaining({ message: 'Connection ready' }))
+      expect(JSON.stringify(logs)).not.toContain(password)
+      expect(await browserCall('session.logs', [connection.id, -1], crypto.randomUUID())).toEqual(
+        []
+      )
+      await browserCall('session.clearLogs', [connection.id])
+      expect(await browserCall('session.logs', [connection.id, -1])).toEqual([])
       expect(
         await browserCall('session.authorization', [
           connection.id,

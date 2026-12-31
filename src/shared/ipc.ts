@@ -12,6 +12,8 @@ import type {
   CollectionInfo,
   ConnectionConfig,
   ConnectionInput,
+  ConnectionLogTarget,
+  ConnectionLogEntry,
   ConnectionStatus,
   DatabaseInfo,
   DiagnoseScope,
@@ -61,6 +63,8 @@ export const IPC = {
 
   sessionConnect: 'session:connect',
   sessionDisconnect: 'session:disconnect',
+  sessionLogs: 'session:logs',
+  sessionClearLogs: 'session:clearLogs',
   sessionStatus: 'session:status',
   sessionAuthorization: 'session:authorization',
   sessionStatusChanged: 'session:statusChanged',
@@ -143,7 +147,7 @@ export interface Api {
     list(): Promise<ConnectionConfig[]>
     save(input: ConnectionInput): Promise<ConnectionConfig>
     delete(id: string): Promise<void>
-    test(input: ConnectionInput): Promise<TestResult>
+    test(input: ConnectionInput, testId: string): Promise<TestResult>
     cachedAuthorization(input: ConnectionInput): Promise<AuthorizationResult | null>
     /** Single-hop SSH connectivity check (`scope`: the target host or the jump host). */
     diagnose(input: ConnectionInput, scope: DiagnoseScope): Promise<DiagnoseStage[]>
@@ -159,6 +163,8 @@ export interface Api {
   session: {
     connect(connectionId: string): Promise<ConnectionStatus>
     disconnect(connectionId: string): Promise<void>
+    logs(target: ConnectionLogTarget, revision: number): Promise<ConnectionLogEntry[] | null>
+    clearLogs(target: ConnectionLogTarget): Promise<void>
     status(connectionId: string): Promise<ConnectionStatus>
     authorization(connectionId: string, input: ConnectionInput): Promise<AuthorizationResult>
     /** Driver topology monitoring reports unexpected disconnects and recovery here. */

@@ -2,6 +2,8 @@ import type {
   AuthorizationResult,
   ConnectionConfig,
   ConnectionInput,
+  ConnectionLogTarget,
+  ConnectionLogEntry,
   ConnectionStatus,
   DiagnoseScope,
   DiagnoseStage,
@@ -73,7 +75,7 @@ export interface ConnectionsSlice {
   // ---- actions: connection crud ----
   saveConnection(input: ConnectionInput): Promise<ConnectionConfig | null>
   deleteConnection(id: string): Promise<void>
-  testConnection(input: ConnectionInput): Promise<TestResult>
+  testConnection(input: ConnectionInput, testId: string): Promise<TestResult>
   readConnectionAuthorization(id: string, input: ConnectionInput): Promise<AuthorizationResult>
   cachedConnectionAuthorization(input: ConnectionInput): Promise<AuthorizationResult | null>
   /** Build a connection string from the current form fields ("To URL"). */
@@ -98,6 +100,11 @@ export interface ConnectionsSlice {
   // ---- actions: session ----
   connect(id: string): Promise<void>
   disconnect(id: string): Promise<void>
+  connectionLogs(
+    target: ConnectionLogTarget,
+    revision: number
+  ): Promise<ConnectionLogEntry[] | null>
+  clearConnectionLogs(target: ConnectionLogTarget): Promise<void>
   syncSessionStatus(status: ConnectionStatus): void
 }
 
@@ -258,9 +265,9 @@ export const createConnectionsSlice: StoreSlice<ConnectionsSlice> = (set, get) =
     }
   },
 
-  async testConnection(input) {
+  async testConnection(input, testId) {
     try {
-      return await window.api.connections.test(input)
+      return await window.api.connections.test(input, testId)
     } catch (e) {
       const error = errMessage(e)
       get().notify(
@@ -331,6 +338,9 @@ export const createConnectionsSlice: StoreSlice<ConnectionsSlice> = (set, get) =
   },
 
   // ------------------------------------------------------------------- session
+  connectionLogs: (id, revision) => window.api.session.logs(id, revision),
+  clearConnectionLogs: (id) => window.api.session.clearLogs(id),
+
   async connect(id) {
     const pending = connectionAttempts.get(id)
     if (pending && get().statuses[id]?.state === 'connecting') return pending.promise

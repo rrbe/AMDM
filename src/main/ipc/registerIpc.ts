@@ -7,6 +7,7 @@ import { DEFAULT_SETTINGS } from '../../shared/types'
 import type {
   AppSettings,
   ConnectionConfig,
+  ConnectionLogTarget,
   ConnectionInput,
   DiagnoseScope,
   DocReadRequest,
@@ -27,6 +28,7 @@ import { connectionStore } from '../store/connectionStore'
 import { queryStore } from '../store/queryStore'
 import { settingsStore } from '../store/settingsStore'
 import { schemaStore } from '../store/schemaStore'
+import { testLogKey } from '../mongo/connectionLogs'
 import { sessionManager } from '../mongo/desktopSession'
 import { diagnoseConnection } from '../ssh/tunnel'
 import type { DecryptedConnection } from '../mongo/uri'
@@ -173,11 +175,12 @@ export function registerIpc(
   )
   ipcMain.handle(IPC.connectionsDelete, async (_e, id: string) => {
     await sessionManager.disconnect(id)
+    sessionManager.logs.clear(id)
     connectionStore.deleteConnection(id)
     schemaStore.deleteConnection(id)
   })
-  ipcMain.handle(IPC.connectionsTest, (_e, input: ConnectionInput) =>
-    sessionManager.test(inputToDecrypted(input))
+  ipcMain.handle(IPC.connectionsTest, (_e, input: ConnectionInput, testId: string) =>
+    sessionManager.test(inputToDecrypted(input), testId)
   )
   ipcMain.handle(IPC.connectionsCachedAuthorization, (_e, input: ConnectionInput) =>
     sessionManager.cachedAuthorization(inputToDecrypted(input))
@@ -209,6 +212,14 @@ export function registerIpc(
   // session
   ipcMain.handle(IPC.sessionConnect, (_e, id: string) => sessionManager.connect(id))
   ipcMain.handle(IPC.sessionDisconnect, (_e, id: string) => sessionManager.disconnect(id))
+  const logId = (target: ConnectionLogTarget) =>
+    typeof target === 'string' ? target : testLogKey(target.testId)
+  ipcMain.handle(IPC.sessionLogs, (_e, target: ConnectionLogTarget, revision: number) =>
+    sessionManager.logs.read(logId(target), revision)
+  )
+  ipcMain.handle(IPC.sessionClearLogs, (_e, target: ConnectionLogTarget) =>
+    sessionManager.logs.clear(logId(target))
+  )
   ipcMain.handle(IPC.sessionStatus, (_e, id: string) => sessionManager.getStatus(id))
   ipcMain.handle(IPC.sessionAuthorization, (_e, id: string, input: ConnectionInput) =>
     sessionManager.authorization(id, inputToDecrypted(input))

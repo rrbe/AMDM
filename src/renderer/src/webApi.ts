@@ -59,7 +59,7 @@ export const webApi: Api = {
       await rpc('session.disconnect', id)
       await context.store.deleteConnection(id)
     },
-    test: (input) => rpc('connections.test', input),
+    test: (input, testId) => rpc('connections.test', input, testId),
     cachedAuthorization: (input) => rpc('connections.cachedAuthorization', input),
     diagnose: unavailable,
     buildUri: (input, opts) =>
@@ -97,6 +97,8 @@ export const webApi: Api = {
       cancelConnectionPassword(id)
       return rpc('session.disconnect', id)
     },
+    logs: (id, revision) => rpc('session.logs', id, revision),
+    clearLogs: (id) => rpc('session.clearLogs', id),
     status: (id) => rpc('session.status', id),
     authorization: (id, input) => rpc('session.authorization', id, input),
     onStatusChanged: (listener) => {

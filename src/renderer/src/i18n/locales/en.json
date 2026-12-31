@@ -202,9 +202,18 @@
     "schemaOverwritten": "Draft replaced with the analysis result"
   },
   "connection": {
+    "log": {
+      "viewTest": "View logs",
+      "title": "Connection logs",
+      "follow": "Auto-scroll",
+      "clear": "Clear logs",
+      "copy": "Copy logs",
+      "empty": "No connection logs yet"
+    },
     "copyName": "{{name}} (copy)",
     "menu": {
       "connect": "Connect",
+      "logs": "View connection logs",
       "disconnect": "Disconnect",
       "edit": "Edit",
       "duplicate": "Duplicate",

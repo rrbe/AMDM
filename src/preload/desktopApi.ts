@@ -27,7 +27,7 @@ export function createDesktopApi({ invoke, send, subscribe }: DesktopTransport):
       list: () => invoke(IPC.connectionsList),
       save: (input) => invoke(IPC.connectionsSave, input),
       delete: (id) => invoke(IPC.connectionsDelete, id),
-      test: (input) => invoke(IPC.connectionsTest, input),
+      test: (input, testId) => invoke(IPC.connectionsTest, input, testId),
       cachedAuthorization: (input) => invoke(IPC.connectionsCachedAuthorization, input),
       diagnose: (input, scope) => invoke(IPC.connectionsDiagnose, input, scope),
       buildUri: (input, opts) => invoke(IPC.connectionsBuildUri, input, opts)
@@ -35,6 +35,8 @@ export function createDesktopApi({ invoke, send, subscribe }: DesktopTransport):
     session: {
       connect: (connectionId) => invoke(IPC.sessionConnect, connectionId),
       disconnect: (connectionId) => invoke(IPC.sessionDisconnect, connectionId),
+      logs: (id, revision) => invoke(IPC.sessionLogs, id, revision),
+      clearLogs: (id) => invoke(IPC.sessionClearLogs, id),
       status: (connectionId) => invoke(IPC.sessionStatus, connectionId),
       authorization: (connectionId, input) => invoke(IPC.sessionAuthorization, connectionId, input),
       onStatusChanged: (listener) => subscribe(IPC.sessionStatusChanged, listener)

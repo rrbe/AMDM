@@ -20,6 +20,7 @@ import {
   Database,
   Download,
   Eye,
+  FileText,
   FlaskConical,
   Key,
   KeyRound,
@@ -65,6 +66,7 @@ import {
   reorderConnectionIds,
   type DropEdge
 } from '@renderer/lib/connectionOrder'
+import { ConnectionLogModal } from './ConnectionLogModal'
 import { ExplorerSearchHeader } from './ExplorerSearchHeader'
 import { ConnectionForm } from '@renderer/components/sidebar/ConnectionForm'
 import { ContextMenu, type ContextMenuEntry } from '@renderer/components/ContextMenu'
@@ -268,6 +270,7 @@ export function Explorer({
     initialSelectedIds?: string[]
   } | null>(null)
   const [schemaTarget, setSchemaTarget] = useState<SchemaTarget | null>(null)
+  const [logConnection, setLogConnection] = useState<ConnectionConfig | null>(null)
   const [ctxMenu, setCtxMenu] = useState<{
     x: number
     y: number
@@ -306,6 +309,11 @@ export function Explorer({
               icon: <Plug size={14} />,
               onClick: () => void connect(row.id)
             },
+        {
+          label: t('connection.menu.logs'),
+          icon: <FileText size={14} />,
+          onClick: () => setLogConnection(row.conn)
+        },
         {
           label: t('common.refresh'),
           icon: <RefreshCw size={14} />,
@@ -961,6 +969,13 @@ export function Explorer({
             onClose={() => setConnectionTransfer(null)}
           />
         </Suspense>
+      )}
+      {logConnection && (
+        <ConnectionLogModal
+          target={logConnection.id}
+          name={logConnection.name}
+          onClose={() => setLogConnection(null)}
+        />
       )}
       {ctxMenu && (
         <ContextMenu

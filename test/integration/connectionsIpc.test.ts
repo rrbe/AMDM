@@ -170,7 +170,7 @@ describe('connection duplication through IPC', () => {
     }
     const onDisk = readFileSync(join(dir, 'connections.json'), 'utf8')
     const test = vi.spyOn(sessionManager, 'test').mockResolvedValue({ ok: true })
-    await api.connections.test(draft)
+    await api.connections.test(draft, 'draft')
     expect(test).toHaveBeenCalledWith(
       expect.objectContaining({
         config: expect.objectContaining({ host: draft.host }),
@@ -178,7 +178,8 @@ describe('connection duplication through IPC', () => {
         sshPassword: input.sshPassword,
         sshPassphrase: input.sshPassphrase,
         jumpSshPassphrase: input.jumpSshPassphrase
-      })
+      }),
+      'draft'
     )
     expect(await api.connections.buildUri(draft, { includePassword: true })).toContain(
       'mongo-secret@other.example.test'
@@ -239,7 +240,13 @@ describe('connection duplication through IPC', () => {
         ssh: { enabled: false },
         tls: { enabled: false }
       }
-      const result = await api.connections.test(testInput)
+      const result = await api.connections.test(testInput, 'trial')
+      const logs = await api.session.logs({ testId: 'trial' }, -1)
+      expect(logs).toContainEqual(expect.objectContaining({ message: 'Connection ready' }))
+      expect(JSON.stringify(logs)).not.toContain(testInput.password)
+      expect(await api.session.logs(testInput.id, -1)).toEqual([])
+      await api.session.clearLogs({ testId: 'trial' })
+      expect(await api.session.logs({ testId: 'trial' }, -1)).toEqual([])
       expect(result.ok).toBe(true)
       expect(result.authorizationError).toBeUndefined()
       expect(result.authorization?.users).toEqual([{ user: 'ezze', db: 'ezze' }])

@@ -12,6 +12,7 @@ import { classifyOperationFailure } from './errorCore'
 import { readAuthorization } from './authorization'
 import { AuthorizationCache, authorizationCacheKey } from './authorizationCache'
 import { clearFieldCache } from './catalog'
+import { ConnectionLogs, testLogKey } from './connectionLogs'
 import { DocumentReads } from './documentReads'
 import { shellResults } from './shellResults'
 
@@ -43,6 +44,7 @@ interface PendingSession {
 
 /** Owns all live MongoClient connections and their SSH tunnels. */
 export class SessionManager {
+  readonly logs = new ConnectionLogs()
   readonly documentReads = new DocumentReads(this)
   private sessions = new Map<string, Session>()
   private authorizationCache = new AuthorizationCache()
@@ -139,6 +141,7 @@ export class SessionManager {
       return status
     }
 
+    const log = this.logs.start(id, dec)
     const pending: PendingSession = {}
     this.pending.set(id, pending)
     let tunnel: SshTunnel | undefined
@@ -157,7 +160,7 @@ export class SessionManager {
       }
 
       const { uri, options } = buildClientArgs(dec, tunnelPort)
-      const connectedClient = new MongoClient(uri, options)
+      const connectedClient = new MongoClient(uri, { ...options, ...log.options })
       client = connectedClient
       pending.client = connectedClient
       await connectedClient.connect()
@@ -224,6 +227,7 @@ export class SessionManager {
       await client?.close().catch(() => {})
       tunnel?.close()
       if (cancelled) return { id, state: 'disconnected' }
+      log.failure(tunnel && !client ? 'ssh' : 'connection', err)
       const status: ConnectionStatus = {
         id,
         state: 'error',
@@ -259,7 +263,8 @@ export class SessionManager {
     return disconnecting
   }
 
-  async test(dec: DecryptedConnection): Promise<TestResult> {
+  async test(dec: DecryptedConnection, testId: string): Promise<TestResult> {
+    const log = this.logs.start(testLogKey(testId), dec)
     const key = authorizationCacheKey(dec)
     let tunnel: SshTunnel | undefined
     let client: MongoClient | undefined
@@ -270,7 +275,7 @@ export class SessionManager {
         tunnelPort = await tunnel.open(buildTunnelOptions(dec))
       }
       const { uri, options } = buildClientArgs(dec, tunnelPort)
-      client = new MongoClient(uri, options)
+      client = new MongoClient(uri, { ...options, ...log.options })
       await client.connect()
       const info = await this.probe(client)
       const authorization = await readAuthorization(client)
@@ -282,6 +287,7 @@ export class SessionManager {
         ...authorization
       }
     } catch (err) {
+      log.failure(tunnel && !client ? 'ssh' : 'connection', err)
       this.authorizationCache.set(key, {})
       return {
         ok: false,

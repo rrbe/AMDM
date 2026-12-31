@@ -14,6 +14,7 @@ import type {
   SavedQueryInput,
   ShellRequest
 } from '../shared/types'
+import { testLogKey } from '../main/mongo/connectionLogs'
 import { SessionManager } from '../main/mongo/sessionManager'
 import {
   estimateCollectionCount,
@@ -237,6 +238,17 @@ function ownerId(user: string): string {
   return createHash('sha256').update(user).digest('hex')
 }
 
+function testLogId(owner: string, id: unknown): string {
+  if (typeof id !== 'string' || !/^[a-f0-9-]{36}$/i.test(id)) throw new Error('Invalid test id.')
+  return `${owner}:${id}`
+}
+
+function logId(context: RequestContext, args: unknown[]): string {
+  return typeof args[0] === 'string'
+    ? context.sessionId(args[0])
+    : testLogKey(testLogId(context.owner, objectArg(args, 0).testId))
+}
+
 async function dispatch(
   store: WebStore,
   sessions: SessionManager,
@@ -272,13 +284,14 @@ async function dispatch(
       const id = stringArg(args, 0)
       const sessionId = context.sessionId(id)
       await sessions.disconnect(sessionId)
+      sessions.logs.clear(sessionId)
       store.deleteConnection(user, id)
       return
     }
     case 'connections.cachedAuthorization':
       return sessions.cachedAuthorization(context.decryptedInput(connectionInput(args)))
     case 'connections.test':
-      return sessions.test(context.decryptedInput(connectionInput(args)))
+      return sessions.test(context.decryptedInput(connectionInput(args)), testLogId(owner, args[1]))
     case 'connections.buildUri':
       return store.buildConnectionUri(
         user,
@@ -321,6 +334,11 @@ async function dispatch(
         context.sessionId(stringArg(args, 0)),
         context.decryptedInput(connectionInput(args, 1))
       )
+    case 'session.logs':
+      if (typeof args[1] !== 'number') throw new Error('Invalid RPC arguments.')
+      return sessions.logs.read(logId(context, args), args[1])
+    case 'session.clearLogs':
+      return sessions.logs.clear(logId(context, args))
     case 'session.status': {
       const id = stringArg(args, 0)
       return { ...sessions.getStatus(context.sessionId(id)), id }
@@ -657,6 +675,7 @@ export function createWebRequestHandler({ store, origin, staticDir }: WebServerO
     for (const id of browser.ids(owner)) {
       const current = browser.getDecrypted(id)
       await sessions.disconnect(id)
+      sessions.logs.clear(id)
       if (current) browser.forget(id, current)
     }
   }

@@ -90,6 +90,36 @@ describe('SessionManager', () => {
     fake.command.mockReset()
   })
 
+  it('keeps driver errors across attempts and clears only the requested connection', async () => {
+    const manager = new SessionManager(connectionStore)
+    const first = manager.connect('c1')
+    await vi.waitFor(() => expect(fake.clients).toHaveLength(1))
+    fake.failConnect(Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' }))
+    await first
+    const logs = manager.logs.read('c1', -1)!
+    expect(logs).toMatchObject([{ message: 'connect ECONNREFUSED', level: 'error' }])
+    expect(logs[0].details).toContain('ECONNREFUSED')
+    const second = manager.connect('c1')
+    await vi.waitFor(() => expect(fake.clients).toHaveLength(2))
+    expect(manager.logs.read('c1', logs[0].seq)).toBeNull()
+    fake.failConnect(new Error('second failure'))
+    await second
+    expect(manager.logs.read('c1', logs[0].seq)).toHaveLength(2)
+    manager.logs.clear('c1')
+    expect(manager.logs.read('c1', logs[0].seq)).toEqual([])
+  })
+
+  it('bounds connection logs and redacts credentials before exposing them', () => {
+    const manager = new SessionManager(connectionStore)
+    const log = manager.logs.start('c1', { config, password: 'private@value' })
+    for (let i = 0; i < 201; i++) log.failure('connection', new Error(String(i)))
+    log.failure('connection', new Error('private@value private%40value mongodb://host/db'))
+    const logs = manager.logs.read('c1', -1)!
+    expect(logs).toHaveLength(200)
+    expect(logs[0].message).toBe('2')
+    expect(logs.at(-1)?.message).toBe('[redacted] [redacted] [redacted]')
+  })
+
   it('disconnects an in-flight connection attempt without publishing an error', async () => {
     const manager = new SessionManager(connectionStore)
     const connecting = manager.connect('c1')
@@ -238,7 +268,7 @@ describe('SessionManager', () => {
       if (command.connectionStatus) throw new Error('command not supported')
       return {}
     })
-    const testing = new SessionManager(connectionStore).test({ config })
+    const testing = new SessionManager(connectionStore).test({ config }, 'trial')
     await vi.waitFor(() => expect(fake.clients).toHaveLength(1))
     fake.finishConnect()
     await expect(testing).resolves.toMatchObject({

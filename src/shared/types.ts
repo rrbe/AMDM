@@ -170,6 +170,17 @@ export type FailureKind =
   | 'ipc'
   | 'unknown'
 
+export type ConnectionLogTarget = string | { testId: string }
+
+export interface ConnectionLogEntry {
+  seq: number
+  time: string
+  level: string
+  component: string
+  message: string
+  details: string
+}
+
 export interface ConnectionStatus {
   id: string
   state: ConnectionState
