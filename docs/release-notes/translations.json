@@ -1,4 +1,104 @@
 {
+  "forward macOS menu shortcuts from focused WebViews": {
+    "en": "Restore macOS menu shortcuts such as Command-Q when a WebView has focus",
+    "zh": "修复 WebView 获得焦点时 Command-Q 等 macOS 菜单快捷键失效的问题"
+  },
+  "show live MongoDB driver logs for connections and connection tests": {
+    "en": "View live MongoDB driver logs when connecting or testing a connection",
+    "zh": "连接或测试连接时可实时查看 MongoDB 驱动日志"
+  },
+  "cache time zone choices by local date, language and system time zone": {
+    "en": "Cache time zone options and refresh them when the local date, language, or system time zone changes",
+    "zh": "缓存时区选项，并在本地日期、语言或系统时区变化时刷新"
+  },
+  "defer time zone list generation until the selector opens": {
+    "en": "Generate the time zone list only when you open the selector",
+    "zh": "打开时区选择器时再生成时区列表"
+  },
+  "use a JSON import attribute in the desktop Vite config": {
+    "en": "Use a JSON import attribute in the desktop Vite configuration",
+    "zh": "在桌面端 Vite 配置中使用 JSON 导入属性"
+  },
+  "fix Windows build paths and share dependency caches across workflows": {
+    "en": "Fix Windows build paths and share dependency caches across workflows",
+    "zh": "修正 Windows 构建路径，让各工作流共享依赖缓存"
+  },
+  "run macOS jobs on the local Mac runner (#59)": {
+    "en": "Run macOS CI jobs on the local Mac runner (#59)",
+    "zh": "将 macOS 持续集成任务移至本地 Mac 运行（#59）"
+  },
+  "guard desktop interactions and compare PR performance (#57)": {
+    "en": "Add desktop interaction tests and compare performance on pull requests (#57)",
+    "zh": "增加桌面交互测试，并在拉取请求中对比性能（#57）"
+  },
+  "restore desktop editing, query saves and window state in NSH (#58)": {
+    "en": "Restore editing, query saving, and window state in the NSH desktop app (#58)",
+    "zh": "修复 NSH 桌面端的编辑、查询保存和窗口状态恢复问题（#58）"
+  },
+  "check desktop selection transitions and query paste handling": {
+    "en": "Test selection transitions and pasting in the query editor",
+    "zh": "增加桌面端选中状态过渡和查询编辑器粘贴测试"
+  },
+  "animate selection indicators with transforms in desktop views": {
+    "en": "Use CSS transforms to animate selection indicators in desktop views",
+    "zh": "使用 CSS 变换实现桌面视图中选中标记的过渡动画"
+  },
+  "handle Command-V in the macOS query editor": {
+    "en": "Fix pasting with Command-V in the macOS query editor",
+    "zh": "修复 macOS 查询编辑器中 Command-V 粘贴失效的问题"
+  },
+  "make the collection focus outline consistent after quick search": {
+    "en": "Keep the collection focus outline consistent after quick search",
+    "zh": "统一快速搜索后集合的焦点边框样式"
+  },
+  "reuse the Electron profile and preserve saved credentials on macOS": {
+    "en": "Reuse the existing Electron profile and retain saved credentials on macOS",
+    "zh": "在 macOS 上沿用原有 Electron 配置和已保存的凭据"
+  },
+  "complete the desktop migration to NSH": {
+    "en": "Complete the desktop migration to NSH",
+    "zh": "完成桌面端向 NSH 的迁移"
+  },
+  "update tar to 8.1.9 for Electron packaging": {
+    "en": "Update tar to 8.1.9 for Electron packaging",
+    "zh": "将 Electron 打包使用的 tar 升级至 8.1.9"
+  },
+  "guard against spellcheck and autocorrect regressions with Oxlint (#56)": {
+    "en": "Add Oxlint checks to keep spell checking and autocorrection disabled (#56)",
+    "zh": "使用 Oxlint 检查拼写检查和自动更正是否保持关闭（#56）"
+  },
+  "enforce Oxlint and Oxfmt across JavaScript and TypeScript (#55)": {
+    "en": "Enforce Oxlint and Oxfmt checks across JavaScript and TypeScript files (#55)",
+    "zh": "对所有 JavaScript 和 TypeScript 文件执行 Oxlint 和 Oxfmt 检查（#55）"
+  },
+  "decouple the desktop app from Electron with NSH and Node.js (#53)": {
+    "en": "Run the desktop app on NSH and Node.js independently of Electron (#53)",
+    "zh": "桌面端改用 NSH 和 Node.js 运行，解除对 Electron 的依赖（#53）"
+  },
+  "upgrade Vite and semver to patched releases (#54)": {
+    "en": "Upgrade Vite and semver to patched versions (#54)",
+    "zh": "将 Vite 和 semver 升级至已修复漏洞的版本（#54）"
+  },
+  "disable spell checking and autocorrection across desktop and web (#51)": {
+    "en": "Disable spell checking and autocorrection in the desktop and web apps (#51)",
+    "zh": "关闭桌面端和网页版的拼写检查与自动更正（#51）"
+  },
+  "add a direct connection checkbox for single MongoDB hosts (#52)": {
+    "en": "Add a direct connection checkbox for single-host MongoDB connections (#52)",
+    "zh": "为单主机 MongoDB 连接增加直连复选框（#52）"
+  },
+  "dim disconnected query tabs and add a reconnect menu action": {
+    "en": "Dim disconnected query tabs and offer a reconnect action in the menu",
+    "zh": "淡化显示已断开连接的查询标签页，并在菜单中提供重新连接选项"
+  },
+  "upgrade project to pnpm 12.31.0": {
+    "en": "Upgrade the project to pnpm 12.31.0",
+    "zh": "将项目的 pnpm 版本升级至 12.31.0"
+  },
+  "stabilize daily checks for app shutdown, chart fields and Explorer navigation": {
+    "en": "Improve the reliability of daily checks for app shutdown, chart fields, and Explorer navigation",
+    "zh": "提高应用退出、图表字段和资源管理器导航每日测试的稳定性"
+  },
   "expand the first document of each new Tree result": {
     "en": "In Tree view, automatically expand the first document of each new query result",
     "zh": "树形视图默认展开新查询结果中的第一条文档"

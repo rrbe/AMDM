@@ -1,6 +1,6 @@
 {
   "name": "amdm",
-  "version": "26.12.3",
+  "version": "26.12.4",
   "description": "AMDM (Another Mongo Desktop Manager) — a lean, performance-first desktop GUI for MongoDB (NoSQLBooster alternative)",
   "author": "shawn",
   "license": "GPL-3.0-only",
