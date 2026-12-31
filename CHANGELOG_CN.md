@@ -4,6 +4,45 @@
 
 <!-- Generated from published release tags and translated commit entries. Dates follow the tagged commits. -->
 
+## [v26.12.4](https://github.com/rrbe/AMDM/releases/tag/v26.12.4) — 2026-12-31
+
+### 新功能
+
+- 连接或测试连接时可实时查看 MongoDB 驱动日志
+- 桌面端改用 NSH 和 Node\.js 运行，解除对 Electron 的依赖（\#53）
+- 为单主机 MongoDB 连接增加直连复选框（\#52）
+- 淡化显示已断开连接的查询标签页，并在菜单中提供重新连接选项
+
+### 修复
+
+- 修复 WebView 获得焦点时 Command\-Q 等 macOS 菜单快捷键失效的问题
+- 在桌面端 Vite 配置中使用 JSON 导入属性
+- 修复 NSH 桌面端的编辑、查询保存和窗口状态恢复问题（\#58）
+- 使用 CSS 变换实现桌面视图中选中标记的过渡动画
+- 修复 macOS 查询编辑器中 Command\-V 粘贴失效的问题
+- 统一快速搜索后集合的焦点边框样式
+- 在 macOS 上沿用原有 Electron 配置和已保存的凭据
+- 将 Electron 打包使用的 tar 升级至 8\.1\.9
+- 将 Vite 和 semver 升级至已修复漏洞的版本（\#54）
+- 关闭桌面端和网页版的拼写检查与自动更正（\#51）
+
+### 性能优化
+
+- 缓存时区选项，并在本地日期、语言或系统时区变化时刷新
+- 打开时区选择器时再生成时区列表
+
+### 其他更新
+
+- 修正 Windows 构建路径，让各工作流共享依赖缓存
+- 将 macOS 持续集成任务移至本地 Mac 运行（\#59）
+- 增加桌面交互测试，并在拉取请求中对比性能（\#57）
+- 增加桌面端选中状态过渡和查询编辑器粘贴测试
+- 完成桌面端向 NSH 的迁移
+- 使用 Oxlint 检查拼写检查和自动更正是否保持关闭（\#56）
+- 对所有 JavaScript 和 TypeScript 文件执行 Oxlint 和 Oxfmt 检查（\#55）
+- 将项目的 pnpm 版本升级至 12\.31\.0
+- 提高应用退出、图表字段和资源管理器导航每日测试的稳定性
+
 ## [v26.12.3](https://github.com/rrbe/AMDM/releases/tag/v26.12.3) — 2026-12-22
 
 ### 修复

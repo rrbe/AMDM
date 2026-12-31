@@ -4,6 +4,45 @@
 
 <!-- Generated from published release tags and translated commit entries. Dates follow the tagged commits. -->
 
+## [v26.12.4](https://github.com/rrbe/AMDM/releases/tag/v26.12.4) — 2026-12-31
+
+### Features
+
+- View live MongoDB driver logs when connecting or testing a connection
+- Run the desktop app on NSH and Node\.js independently of Electron \(\#53\)
+- Add a direct connection checkbox for single\-host MongoDB connections \(\#52\)
+- Dim disconnected query tabs and offer a reconnect action in the menu
+
+### Fixes
+
+- Restore macOS menu shortcuts such as Command\-Q when a WebView has focus
+- Use a JSON import attribute in the desktop Vite configuration
+- Restore editing, query saving, and window state in the NSH desktop app \(\#58\)
+- Use CSS transforms to animate selection indicators in desktop views
+- Fix pasting with Command\-V in the macOS query editor
+- Keep the collection focus outline consistent after quick search
+- Reuse the existing Electron profile and retain saved credentials on macOS
+- Update tar to 8\.1\.9 for Electron packaging
+- Upgrade Vite and semver to patched versions \(\#54\)
+- Disable spell checking and autocorrection in the desktop and web apps \(\#51\)
+
+### Performance
+
+- Cache time zone options and refresh them when the local date, language, or system time zone changes
+- Generate the time zone list only when you open the selector
+
+### Other Updates
+
+- Fix Windows build paths and share dependency caches across workflows
+- Run macOS CI jobs on the local Mac runner \(\#59\)
+- Add desktop interaction tests and compare performance on pull requests \(\#57\)
+- Test selection transitions and pasting in the query editor
+- Complete the desktop migration to NSH
+- Add Oxlint checks to keep spell checking and autocorrection disabled \(\#56\)
+- Enforce Oxlint and Oxfmt checks across JavaScript and TypeScript files \(\#55\)
+- Upgrade the project to pnpm 12\.31\.0
+- Improve the reliability of daily checks for app shutdown, chart fields, and Explorer navigation
+
 ## [v26.12.3](https://github.com/rrbe/AMDM/releases/tag/v26.12.3) — 2026-12-22
 
 ### Fixes
