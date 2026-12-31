@@ -31,6 +31,7 @@ interface SearchableSelectProps<T extends string, Multiple extends boolean = fal
   onChange: (value: Multiple extends true ? T[] : T) => void
   options: ReadonlyArray<SearchableSelectOption<T>>
   matches: (option: SearchableSelectOption<T>, query: string) => boolean
+  onOpen?: () => void
   triggerContent: ReactNode
   placeholder: string
   emptyMessage: string
@@ -47,6 +48,7 @@ function SearchableSelectInner<T extends string, Multiple extends boolean = fals
     onChange,
     options,
     matches,
+    onOpen,
     triggerContent,
     placeholder,
     emptyMessage,
@@ -69,12 +71,13 @@ function SearchableSelectInner<T extends string, Multiple extends boolean = fals
     [matches, options, query]
   )
 
-  useImperativeHandle(ref, () => ({ open: () => setOpen(true) }), [])
-
   const updateOpen = (nextOpen: boolean): void => {
     setOpen(nextOpen)
-    if (!nextOpen) setQuery('')
+    if (nextOpen) onOpen?.()
+    else setQuery('')
   }
+
+  useImperativeHandle(ref, () => ({ open: () => updateOpen(true) }))
 
   return (
     <Combobox.Root<T, Multiple>
