@@ -62,3 +62,49 @@ it('downloads once in the background and schedules a verified update for quit', 
   expect(native).toHaveBeenCalledWith('installOnQuit', {})
   expect(native.mock.calls.filter(([method]) => method === 'downloadUpdate')).toHaveLength(1)
 })
+
+it('remembers a skipped version on scheduled checks but still offers it manually', async () => {
+  vi.useFakeTimers()
+  vi.stubGlobal('__HAS_FEED__', true)
+  preferences.automaticUpdateChecks = true
+  registerUpdatesIpc()
+  const update = { version: '27.1.1', canInstall: true, notes: '更新說明' }
+  native.mockReset().mockResolvedValueOnce(update).mockResolvedValueOnce(1)
+  await handlers.get(IPC.updatesCheck)()
+  expect(native.mock.calls[1][1]).toMatchObject({ buttons: ['下載更新', '略過此版本', '稍後提醒'] })
+  native.mockResolvedValueOnce(update)
+  await vi.advanceTimersByTimeAsync(30000)
+  expect(handlers.get(IPC.updatesGetState)().phase).toBe('idle')
+  native
+    .mockResolvedValueOnce(update)
+    .mockResolvedValueOnce(0)
+    .mockResolvedValueOnce(true)
+    .mockResolvedValueOnce(0)
+  await handlers.get(IPC.updatesCheck)()
+  expect(native).toHaveBeenLastCalledWith('restartUpdate', {})
+})
+
+it('can cancel a transfer and retry it without an overlapping check', async () => {
+  vi.useFakeTimers()
+  vi.stubGlobal('__HAS_FEED__', true)
+  registerUpdatesIpc()
+  const update = { version: '27.1.2', canInstall: true }
+  const download = Promise.withResolvers<boolean>()
+  native
+    .mockReset()
+    .mockResolvedValueOnce(update)
+    .mockResolvedValueOnce(0)
+    .mockReturnValueOnce(download.promise)
+  const check = handlers.get(IPC.updatesCheck)()
+  await vi.advanceTimersByTimeAsync(0)
+  expect(handlers.get(IPC.updatesGetState)().phase).toBe('downloading')
+  expect(await handlers.get(IPC.updatesCheck)()).toBe(false)
+  native.mockResolvedValueOnce(true)
+  expect(await handlers.get(IPC.updatesCancelDownload)()).toBe(true)
+  download.resolve(false)
+  await check
+  expect(handlers.get(IPC.updatesGetState)().phase).toBe('available')
+  native.mockResolvedValueOnce(0).mockResolvedValueOnce(true).mockResolvedValueOnce(3)
+  await handlers.get(IPC.updatesShowAvailable)()
+  expect(handlers.get(IPC.updatesGetState)().phase).toBe('downloaded')
+})

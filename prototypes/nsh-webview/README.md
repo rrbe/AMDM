@@ -18,6 +18,13 @@ keeps connections, history, saved queries and preferences in its own profile.
 
 On macOS, startup reuses the Electron profile and converts stored credentials through Keychain. The original encrypted file is retained as `connections.electron.json`. If only the preview profile has data, AMDM continues using it.
 
+On Windows and Linux the installer and AppImage include a migration helper that
+runs on the first upgrade when an Electron profile exists and the NSH profile
+directory is absent. The helper uses Electron 44.9.1 safeStorage inside a dedicated
+process to re-encrypt the four connection secret fields using the NSH credential
+store. It stages the new profile before renaming it into place and leaves the
+source files intact. Portable builds and NSH self-updates contain only the NSH app.
+
 To transfer credentials between profiles, export an AMDM backup with secrets and a passphrase
 from the previous installation before replacing it, then import it in NSH. Keep the backup and passphrase private. The Linux desktop needs a
 running Secret Service to store credentials.
@@ -77,8 +84,8 @@ See the [desktop benchmark](../../benchmarks/README.md#desktop-interactions) for
 
 The build reads its version from `package.json`. Setting `NSH_UPDATE_PUBLIC_KEY`
 enables signed updates from `rrbe/AMDM` GitHub Releases. Local builds without
-a key keep checks disabled. NSH handles the prompt, download, verification
-and installation. Automatic checks run 30 seconds after startup and every
+a key keep checks disabled. AMDM localizes the prompts and tracks download progress.
+NSH verifies and installs the download. Automatic checks run 30 seconds after startup and every
 six hours when enabled.
 
 To enable the NSH release channel, generate a dedicated key pair outside
@@ -87,7 +94,6 @@ the GitHub Actions repository variable `NSH_UPDATE_PUBLIC_KEY` and the
 contents of `update.secret` in the secret `NSH_UPDATE_PRIVATE_KEY`. Keep a
 secure backup of the key pair for subsequent releases.
 
-On a version tag, the release workflow packages the macOS arm64, Windows x64
-and Linux x64 archives. With the keys configured, the publishing job signs a
-single `latest.json` and uploads it with `latest.json.sig` and the archives.
-Pull requests exercise signing with disposable keys.
+The [release jobs](../../docs/development.md#update-artifacts) also require the original
+`SPARKLE_ED_PRIVATE_KEY` GitHub secret for the Apple Silicon and Intel migration
+feeds. CI exercises NSH signing with disposable keys.

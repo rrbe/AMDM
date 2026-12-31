@@ -3,7 +3,9 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 config=${XDG_CONFIG_HOME:-$HOME/.config}
 if [[ -d "$config/amdm" && ! -d "$config/AMDM Preview" ]]; then
-  "$here/legacy/electron"
+  # A read-only AppImage cannot provide Chromium's setuid helper. The
+  # offline converter runs only its main process and opens no WebViews.
+  "$here/legacy/electron" --no-sandbox --disable-gpu --disable-background-networking
 fi
 # The AppImage mount is read-only. Keep the live installation on a writable
 # filesystem, and preserve a newer version installed by the NSH updater.

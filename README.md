@@ -55,9 +55,26 @@ URL for pasting. Passwords are excluded by default; AMDM backups can encrypt the
 entire contents. SSH private keys and TLS certificates are referenced by path and
 must be moved separately. Standard URLs omit SSH tunnels, names, and colors.
 
-## macOS installation
+## Installation and updates
 
-Download the macOS arm64 archive for Apple Silicon. Before replacing an older installation, export your connections with a passphrase and import them in the new app.
+Choose your installer from [GitHub Releases](https://github.com/rrbe/AMDM/releases/latest).
+
+| System | Installer |
+|---|---|
+| macOS 14 or later, Apple Silicon | `arm64-mac.dmg` or `arm64-mac.zip` |
+| macOS 14 or later, Intel | `x64-mac.dmg` or `x64-mac.zip` |
+| Windows x64 | `AMDM.Setup.*.exe` |
+| Linux x64 | `.AppImage` with GTK 4, WebKitGTK 6 and Secret Service |
+
+Electron users can check for updates in Settings. Export a passphrase-protected
+connection backup first. Use the installer or AppImage for the first Windows
+or Linux upgrade to import the old profile. Existing NSH profiles are preserved.
+Import additional connections from a backup. Quit AMDM before replacing it
+manually. Extract portable archives to their own writable directory.
+
+Automatic checks download available updates in the background. In Settings,
+choose to restart and install or install on quit. To replace an earlier build
+of 26.12.4 with the rebuilt package of the same version, install it manually once.
 
 macOS builds use ad-hoc signing and are not notarized. On first launch, select Open Anyway in Privacy & Security or run `xattr -dr com.apple.quarantine /Applications/AMDM.app`.
 

@@ -3,6 +3,8 @@ $dir = Join-Path $env:RUNNER_TEMP 'AMDM'
 gh release download v26.12.3 -p AMDM.Setup.26.12.3.exe -D $env:RUNNER_TEMP
 $old = Join-Path $env:RUNNER_TEMP 'AMDM.Setup.26.12.3.exe'
 $new = (Get-Item dist/release/*.exe).FullName
+$checksum = gh release view v26.12.3 --json assets --jq '.assets[] | select(.name=="AMDM.Setup.26.12.3.exe") | .digest'
+if ("sha256:$((Get-FileHash $old).Hash)" -ne $checksum) { throw 'Unexpected installer digest' }
 foreach ($exe in @($old, $new)) {
     $install = Start-Process $exe -ArgumentList "/S /D=$dir" -PassThru -Wait
     if ($install.ExitCode -ne 0 -or !(Test-Path "$dir/AMDM.exe")) { throw "Installation failed for $exe" }

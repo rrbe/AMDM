@@ -1,4 +1,8 @@
 {
+  "migrate Linux profiles and shorten Windows installer tool paths": {
+    "en": "Import saved Linux profiles on first launch and fix Windows installer generation",
+    "zh": "在 Linux 首次启动时迁移已有资料，并修复 Windows 安装程序构建"
+  },
   "verify installer upgrades and native desktop architectures": {
     "en": "Verify installer upgrades and Mac architectures before publishing desktop updates",
     "zh": "发布前验证安装包升级流程和 Mac 架构"

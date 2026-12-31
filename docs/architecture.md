@@ -14,7 +14,7 @@ The Web edition implements the same Renderer API through authenticated HTTP RPC 
 
 ## Application updates
 
-- The desktop Node service schedules checks using the user's preferences. NSH handles prompts, download, verification and installation. See [Update artifacts](development.md#update-artifacts).
+- The desktop Node service schedules checks using the user's preferences. It publishes update state to the settings screen and prompts in the active language. NSH handles download, verification and installation. See [Update artifacts](development.md#update-artifacts).
 
 ## Testability
 

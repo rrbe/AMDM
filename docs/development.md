@@ -63,7 +63,28 @@ Run `pnpm build:web` as well before `pnpm test:e2e`. The browser suite uses inst
 
 ## Update artifacts
 
-Each release publishes NSH archives for macOS arm64, Windows x64 and Linux x64. With the [update keys](../prototypes/nsh-webview/README.md#updates) configured, the publishing job also signs and uploads `latest.json` and `latest.json.sig`. The manifest must cover all three archives.
+The [Release workflow](../.github/workflows/release.yml) builds macOS arm64 and x64,
+Windows x64 and Linux x64 on native runners. The signed NSH manifest covers all
+four archives. It includes Chinese notes and a digest for the English notes.
+Stable releases supply the preceding stable archives to `nsh update-manifest`
+for differential updates. Keep [the signing keys](../prototypes/nsh-webview/README.md#updates)
+backed up outside the repository.
+
+Each release also serves the feeds older clients read from `releases/latest/download`.
+Both Mac ZIPs carry the original Sparkle public key and bundle identifier.
+The Mac jobs verify the architecture, signatures, disk images and reconstructed
+applications for the last three Electron releases. They publish smaller verified
+patches and both languages of each appcast. Windows and Linux use the original
+installer identity, YAML feeds and block maps. The Windows launcher keeps the
+NSIS uninstaller outside the self-updating directory. The AppImage installs its
+payload to `$XDG_DATA_HOME/amdm/appimage/AMDM` (default `~/.local/share/amdm/appimage/AMDM`)
+and preserves newer NSH updates.
+
+To verify a rebuild of the current release, run `gh workflow run release.yml --ref master -f tag=v<version>`.
+The tag must be on master and match the package version. The default manual run
+stages a verified artifact. With `-F publish=true` the workflow replaces the latest
+release assets after validation and records the source commit in its body.
+The original tag stays fixed.
 
 ## Release notes and changelog
 

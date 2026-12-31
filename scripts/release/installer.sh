@@ -30,7 +30,8 @@ helper="$stage/legacy/resources/app"
 mkdir -p "$helper"
 echo '{"name":"amdm","version":"26.12.3","main":"legacy-profile.cjs"}' > "$helper/package.json"
 cp scripts/release/legacy-profile.cjs prototypes/nsh-webview/{credential-key,storage}.cjs out/nsh/runtime/keyring.node "$helper/"
-pnpm dlx electron-builder@27.0.0-alpha.17 "$target" --x64 --config scripts/release/installer.yml --prepackaged "$stage" --publish never
+# Keep the NSIS template include paths below the Windows path limit.
+pnpm --config.node-linker=hoisted dlx electron-builder@27.0.0-alpha.17 "$target" --x64 --config scripts/release/installer.yml --prepackaged "$stage" --publish never
 if [[ $RUNNER_OS == Windows ]]; then
   cp dist/installer/{*.exe,*.exe.blockmap,latest.yml} "$out/"
 else

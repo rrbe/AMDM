@@ -53,9 +53,24 @@ pnpm test:nsh                        # 运行包内与桌面交互测试
 列表，以及供 Robo 3T 粘贴使用的 URL。默认不包含密码；AMDM 备份可整体加密。
 SSH 私钥和 TLS 证书仅保留路径，文件需另外迁移；标准 URL 不包含 SSH 隧道、连接名称和颜色。
 
-## macOS 安装
+## 安装与升级
 
-Apple Silicon 用户请下载 macOS arm64 压缩包。替换旧版前，请先设置备份口令并导出连接，再在新版中导入。
+从 [GitHub Releases](https://github.com/rrbe/AMDM/releases/latest) 下载适合当前系统的版本。
+
+| 系统 | 安装包 |
+|---|---|
+| macOS 14 及以上，Apple Silicon | `arm64-mac.dmg` 或 `arm64-mac.zip` |
+| macOS 14 及以上，Intel | `x64-mac.dmg` 或 `x64-mac.zip` |
+| Windows x64 | `AMDM.Setup.*.exe` |
+| Linux x64 | `.AppImage`，需要 GTK 4、WebKitGTK 6 和 Secret Service |
+
+使用 Electron 版的用户可在设置中检查更新。建议先用口令加密并导出连接备份。
+Windows 和 Linux 首次迁移请使用安装程序或 AppImage，以便导入旧版资料。
+如果已经使用过 NSH 版，已有的独立资料目录会保留，其他连接可通过备份导入。
+手动安装时请先退出应用。使用便携压缩包时，请解压至独立的可写目录。
+
+开启自动检查后，应用会在后台下载可用更新。可在设置中选择安装并重启或退出时安装。
+已安装 26.12.4 早期构建的用户需要手动安装一次本次重建的同版本安装包。
 
 macOS 版本使用 ad-hoc 签名且未经 Apple 公证。首次打开时请在“隐私与安全性”中点击“仍要打开”,或执行 `xattr -dr com.apple.quarantine /Applications/AMDM.app`。
 
