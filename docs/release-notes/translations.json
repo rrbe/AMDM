@@ -1,4 +1,8 @@
 {
+  "build Apple Silicon releases on the local Mac runner": {
+    "en": "Use the project Mac for Apple Silicon releases and a native Intel runner for x64",
+    "zh": "在项目的 Mac 上构建 Apple Silicon 版本，并使用原生 Intel 构建机构建 x64 版本"
+  },
   "migrate Linux profiles and shorten Windows installer tool paths": {
     "en": "Import saved Linux profiles on first launch and fix Windows installer generation",
     "zh": "在 Linux 首次启动时迁移已有资料，并修复 Windows 安装程序构建"
